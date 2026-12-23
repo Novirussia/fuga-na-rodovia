@@ -1,0 +1,219 @@
+/* ---------- estado ---------- */
+let P,
+  cops,
+  boxes,
+  oils,
+  strips,
+  units,
+  shots,
+  skids,
+  parts,
+  wrecks,
+  T,
+  score,
+  state = 'menu',
+  spawnT,
+  unitT,
+  spikeT,
+  level,
+  biome,
+  msgT = 0,
+  shake = 0,
+  pulse = 0,
+  bust = 0,
+  flash = 0,
+  overT = 0,
+  nextBox,
+  best = 0;
+let nextGas = 0,
+  heli = null,
+  heliT = 0,
+  kills = 0,
+  got = 0,
+  dist = 0,
+  endId = 0;
+let camX = 0,
+  camY = 0,
+  lookX = 0,
+  lookY = 0,
+  zoom = 1;
+try {
+  best = +localStorage.getItem('fuga-best') || 0;
+} catch (e) {}
+function car(x, y, a, o) {
+  return Object.assign({ x, y, a, px: x, py: y, pa: a, vx: 0, vy: 0, steer: 0, flash: 0, stun: 0 }, o);
+}
+function reset() {
+  const a = Math.atan2(-1, -0.17);
+  const m = myCar();
+  P = car(0, 0, a, { ...m, max: m.hp, nitro: 0, shield: 0, oil: 0, oilT: 0, flat: 0, fuel: 100 });
+  P.vx = Math.cos(a) * 200;
+  P.vy = Math.sin(a) * 200;
+  cops = [];
+  boxes = [];
+  oils = [];
+  strips = [];
+  units = [];
+  shots = [];
+  skids = [];
+  parts = [];
+  wrecks = [];
+  cells.clear();
+  T = 0;
+  score = 0;
+  kills = got = dist = earned = 0;
+  heli = null;
+  heliT = 0;
+  spawnT = 1.2;
+  unitT = 14;
+  spikeT = 10;
+  level = 1;
+  biome = 0;
+  bust = 0;
+  shake = 0;
+  pulse = 0;
+  flash = 0;
+  overT = 0;
+  camX = P.x;
+  camY = P.y;
+  lookX = lookY = 0;
+  zoom = baseZ;
+  nextBox = -330;
+  addBox(nextBox, 'N');
+  nextBox = -1600;
+  nextGas = -2600;
+}
+function say(t) {
+  $('msg').textContent = t;
+  msgT = 1.8;
+}
+function addBox(y, k) {
+  const ks = Object.keys(ITEMS).filter((k) => k !== 'G');
+  boxes.push({ x: roadX(y) + rnd(-95, 95), y, k: k || ks[(Math.random() * ks.length) | 0] });
+}
+function part(t, x, y, vx, vy, life, r, col) {
+  if (parts.length > 260) parts.shift();
+  parts.push({ t, x, y, vx, vy, life, max: life, r, col, a: rnd(0, TAU), va: rnd(-12, 12) });
+}
+function sparks(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU),
+      v = rnd(120, 420);
+    part(1, x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.15, 0.45), 2, '#ffdf7a');
+  }
+}
+function debris(x, y, n, col) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU),
+      v = rnd(60, 330);
+    part(2, x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(0.7, 1.6), rnd(3, 8), i % 3 ? col : '#9fc4e0');
+  }
+}
+function smoke(x, y, col, r) {
+  part(0, x, y, rnd(-25, 25), rnd(-25, 25), rnd(0.5, 1), r, col);
+}
+function explode(c) {
+  sparks(c.x, c.y, 26);
+  debris(c.x, c.y, 18, '#2b313d');
+  for (let i = 0; i < 12; i++)
+    part(3, c.x + rnd(-16, 16), c.y + rnd(-16, 16), rnd(-90, 90), rnd(-90, 90), rnd(0.3, 0.8), rnd(20, 40));
+  for (let i = 0; i < 8; i++) smoke(c.x + rnd(-20, 20), c.y + rnd(-20, 20), '#22252b', rnd(12, 24));
+  part(4, c.x, c.y, 0, 0, 0.45, 110, '#ffd25a');
+  wrecks.push({
+    x: c.x,
+    y: c.y,
+    a: c.a,
+    vx: c.vx * 0.7,
+    vy: c.vy * 0.7,
+    va: rnd(6, 11) * (Math.random() < 0.5 ? -1 : 1),
+    sp: c.t.sp,
+    life: 6,
+  });
+  if (wrecks.length > 8) wrecks.shift();
+  const d = Math.hypot(c.x - P.x, c.y - P.y);
+  if (d < 700) {
+    shake = Math.max(shake, 12 * (1 - d / 700));
+    boom();
+  }
+}
+function hurt(d) {
+  if (P.shield > 0 || state !== 'play') return;
+  P.hp -= d;
+  P.flash = 0.12;
+  shake = Math.min(14, shake + d * 0.7);
+}
+
+/* coloca a viatura fora da tela: frente, lados ou trás */
+function place(c) {
+  const R = Math.hypot(W, H) / 2 / zoom + 90,
+    head = Math.atan2(P.vy, P.vx),
+    q = Math.random();
+  const rel =
+    q < 0.3 ? rnd(-0.6, 0.6) : q < 0.72 ? rnd(0.9, 2.2) * (Math.random() < 0.5 ? -1 : 1) : rnd(2.4, 3.9);
+  c.x = c.px = P.x + Math.cos(head + rel) * R;
+  c.y = c.py = P.y + Math.sin(head + rel) * R;
+  c.a = c.pa = Math.atan2(P.y - c.y, P.x - c.x);
+  c.vx = Math.cos(c.a) * c.t.max * pace() * 0.6;
+  c.vy = Math.sin(c.a) * c.t.max * pace() * 0.6;
+  c.aim = c.burst = 0;
+}
+function spawnCop() {
+  const avail = TYPES.filter((t) => T >= t.at),
+    t = Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0];
+  const c = car(0, 0, 0, {
+    t,
+    l: t.l,
+    w: t.w,
+    mass: t.mass,
+    hp: t.hp,
+    max: t.hp,
+    off: rnd(-35, 35),
+    cool: rnd(1, 2.5),
+    aim: 0,
+    burst: 0,
+    skill: rnd(2, 4),
+    charge: 0,
+  });
+  place(c);
+  cops.push(c);
+}
+function spawnUnit() {
+  const y = P.y - (Math.max(H / zoom, 800) * 0.75 + rnd(150, 500)),
+    s = Math.random() < 0.5 ? -1 : 1;
+  units.push(
+    car(roadX(y) + s * (ROAD / 2 + 22), y, -Math.PI / 2 + s * -0.5, {
+      t: SUV,
+      l: 58,
+      w: 32,
+      mass: 5,
+      hp: 70,
+      max: 70,
+      cool: 0.6,
+      aim: 0,
+      burst: 0,
+      side: s,
+      fixed: true,
+    }),
+  );
+}
+function spawnSpikes() {
+  const y = P.y - (Math.max(H / zoom, 800) * 0.65 + rnd(100, 400)),
+    s = Math.random() < 0.5 ? -1 : 1;
+  strips.push({ x: roadX(y) + s * rnd(45, 80), y, len: rnd(120, 165), life: 25 });
+  units.push(
+    car(roadX(y) + s * (ROAD / 2 + 24), y + 34, -Math.PI / 2, {
+      t: VIAT,
+      l: 50,
+      w: 26,
+      mass: 4,
+      hp: 45,
+      max: 45,
+      cool: 99,
+      aim: 0,
+      burst: 0,
+      side: s,
+      fixed: true,
+      quiet: true,
+    }),
+  );
+}

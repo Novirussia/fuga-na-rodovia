@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://*.supabase.co"
+    />
+    <title>Fuga na rodovia</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="c"></canvas>
+      <div id="zone">
+        <div id="stick"><div id="knob"></div></div>
+      </div>
+      <button id="bDrift">DRIFT</button>
+      <div id="hud">
+        <div>
+          <div class="small">LATARIA</div>
+          <div class="bar" id="life"><i></i></div>
+          <div class="bar" id="bust"><i></i></div>
+          <div class="small cash" id="money">$ 0</div>
+          <div class="small">GASOLINA</div>
+          <div class="bar" id="fuel"><i></i></div>
+          <div class="small" id="fx"></div>
+        </div>
+        <div id="right">
+          <div class="big" id="score">0</div>
+          <div class="small" id="time">0:00</div>
+          <div id="stars">★</div>
+        </div>
+      </div>
+      <button id="mute">Som: ligado</button>
+      <div id="msg"></div>
+      <div id="screen">
+        <div id="card">
+          <h1 id="title">Fuga na<br />rodovia</h1>
+          <canvas id="heroCar" width="360" height="240" aria-hidden="true"></canvas>
+          <p id="heroStats"></p>
+          <button id="go">Fugir</button>
+          <div class="row">
+            <button class="ghost openShop">Loja</button>
+            <button class="ghost openRank">Ranking</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="end" hidden>
+      <div style="margin: auto; text-align: center; width: 100%; max-width: 360px">
+        <h1 id="why">Fim da fuga</h1>
+        <div>Sua pontuação</div>
+        <div id="final">0</div>
+        <div id="record"></div>
+        <dl id="stats">
+          <dt>Dinheiro ganho</dt>
+          <dd id="sCash" class="cash"></dd>
+          <dt>Tempo de fuga</dt>
+          <dd id="sTime"></dd>
+          <dt>Viaturas destruídas</dt>
+          <dd id="sKills"></dd>
+          <dt>Caixas coletadas</dt>
+          <dd id="sBoxes"></dd>
+          <dt>Distância</dt>
+          <dd id="sDist"></dd>
+          <dt>Recorde</dt>
+          <dd id="sBest"></dd>
+        </dl>
+        <form id="saveScore" hidden>
+          <input id="playerName" maxlength="16" placeholder="Seu apelido" aria-label="Seu apelido" required />
+          <button class="shop-btn">Salvar</button>
+        </form>
+        <p id="saveMsg" class="info"></p>
+        <button id="again">Fugir de novo</button><br /><button class="ghost openShop">Loja</button>
+        <button class="ghost openRank">Ranking</button>
+      </div>
+    </div>
+    <div id="rank" hidden>
+      <div id="rankBox">
+        <h2>Ranking</h2>
+        <p id="rankStatus" class="info"></p>
+        <ol id="rankList"></ol>
+        <button class="ghost" id="closeRank">Voltar</button>
+      </div>
+    </div>
+    <div id="shop" hidden>
+      <div id="shopBox">
+        <div id="shopTop">
+          <h2>Loja</h2>
+          <span class="cash" id="wallet"></span
+          ><button class="ghost" id="closeShop" style="margin: 0">Voltar</button>
+        </div>
+        <p class="info">
+          Destrua viaturas e pegue caixas para ganhar dinheiro. Cada carro tem um limite de melhorias.
+        </p>
+        <div id="list"></div>
+      </div>
+    </div>
+    <script src="js/config.js"></script>
+    <script src="js/sprites.js"></script>
+    <script src="js/garage.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/ranking-config.js"></script>
+    <script src="js/ranking.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/controls.js"></script>
+  </body>
+</html>

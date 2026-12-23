@@ -1,0 +1,561 @@
+/* ---------- física ---------- */
+function drive(c, dt, steer, thr, max, turn, grip) {
+  c.steer += (steer - c.steer) * Math.min(1, dt * (c === P ? 30 : 12));
+  let fx = Math.cos(c.a),
+    fy = Math.sin(c.a),
+    f = c.vx * fx + c.vy * fy,
+    s = -c.vx * fy + c.vy * fx;
+  const sp = Math.hypot(c.vx, c.vy);
+  c.a += c.steer * turn * clamp(0.6 + sp / 300, 0, 1) * dt;
+  fx = Math.cos(c.a);
+  fy = Math.sin(c.a);
+  /* a velocidade acompanha o nariz aos poucos: é isso que faz o drift */
+  f = c.vx * fx + c.vy * fy;
+  s = -c.vx * fy + c.vy * fx;
+  if (f < max) f = Math.min(max, f + thr * dt);
+  else f -= (f - max) * 1.8 * dt;
+  const s2 = s * Math.exp(-grip * dt);
+  f += (Math.abs(s) - Math.abs(s2)) * (f >= 0 ? 0.55 : 0);
+  s = s2;
+  c.vx = fx * f - fy * s;
+  c.vy = fy * f + fx * s;
+  c.x += c.vx * dt;
+  c.y += c.vy * dt;
+  return s;
+}
+function collide(a, b) {
+  const dx0 = b.x - a.x,
+    dy0 = b.y - a.y;
+  if (dx0 * dx0 + dy0 * dy0 > 5600) return 0;
+  const r = (a.w + b.w) / 2,
+    ax = Math.cos(a.a),
+    ay = Math.sin(a.a),
+    bx = Math.cos(b.a),
+    by = Math.sin(b.a),
+    ao = (a.l - a.w) / 2,
+    bo = (b.l - b.w) / 2;
+  let top = 0;
+  for (let i = -1; i < 2; i += 2)
+    for (let j = -1; j < 2; j += 2) {
+      const px = a.x + ax * ao * i,
+        py = a.y + ay * ao * i;
+      let dx = b.x + bx * bo * j - px,
+        dy = b.y + by * bo * j - py;
+      const d = Math.hypot(dx, dy);
+      if (d >= r || d < 0.01) continue;
+      dx /= d;
+      dy /= d;
+      const ma = a.fixed ? 0 : 1 / a.mass,
+        mb = b.fixed ? 0 : 1 / b.mass,
+        sum = ma + mb || 1,
+        over = ((r - d) * 0.8) / sum;
+      a.x -= dx * over * ma;
+      a.y -= dy * over * ma;
+      b.x += dx * over * mb;
+      b.y += dy * over * mb;
+      const rel = (a.vx - b.vx) * dx + (a.vy - b.vy) * dy;
+      if (rel > 0) {
+        const k = (1.35 * rel) / sum;
+        a.vx -= k * dx * ma;
+        a.vy -= k * dy * ma;
+        b.vx += k * dx * mb;
+        b.vy += k * dy * mb;
+        if (rel > 110) {
+          const x = px + (dx * r) / 2,
+            y = py + (dy * r) / 2;
+          sparks(x, y, Math.min(18, (rel / 25) | 0));
+          debris(x, y, Math.min(8, (rel / 60) | 0), '#b9c0cc');
+          a.flash = b.flash = 0.1;
+        }
+        top = Math.max(top, rel);
+      } else top = Math.max(top, 0.1);
+    }
+  return top;
+}
+function hitProps(c) {
+  const i = Math.floor(c.y / 150);
+  for (let k = i - 1; k <= i + 1; k++)
+    for (const o of cell(k)) {
+      let dx = c.x - o.x,
+        dy = c.y - o.y;
+      const m = o.r + c.w * 0.6;
+      if (Math.abs(dx) > m || Math.abs(dy) > m) continue;
+      const d = Math.hypot(dx, dy);
+      if (d >= m || d < 0.01) continue;
+      dx /= d;
+      dy /= d;
+      c.x += dx * (m - d);
+      c.y += dy * (m - d);
+      const v = c.vx * dx + c.vy * dy;
+      if (v < 0) {
+        c.vx -= 1.4 * v * dx;
+        c.vy -= 1.4 * v * dy;
+        if (-v > 90) {
+          sparks(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 8);
+          debris(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 4, '#8a7a66');
+          c.flash = 0.1;
+          if (c === P) hurt(-v * 0.035);
+          else c.hp += v * 0.12;
+        }
+      }
+    }
+}
+function segHit(c, s) {
+  return Math.abs(c.y - s.y) < c.l * 0.45 && Math.abs(c.x - s.x) < s.len / 2 + c.w * 0.3;
+}
+function updateHeli(dt) {
+  if (!heli) {
+    heliT -= dt;
+    if (heliT <= 0 && T > 110) {
+      const a = rnd(0, TAU);
+      heli = {
+        x: P.x + Math.cos(a) * 900,
+        y: P.y + Math.sin(a) * 900,
+        a: 0,
+        o: a,
+        life: 16,
+        cool: 1.5,
+        aim: 0,
+        burst: 0,
+      };
+      say('Helicóptero na área!');
+    }
+    return;
+  }
+  const h = heli;
+  h.life -= dt;
+  h.o += dt * 0.5;
+  const out = h.life < 0,
+    tx = P.x + Math.cos(h.o) * (out ? 1600 : 230),
+    ty = P.y + Math.sin(h.o) * (out ? 1600 : 230),
+    k = 1 - Math.exp(-(out ? 0.8 : 2.2) * dt);
+  h.x += (tx - h.x) * k + (out ? 0 : P.vx * dt * 0.85);
+  h.y += (ty - h.y) * k + (out ? 0 : P.vy * dt * 0.85);
+  h.a = Math.atan2(P.y - h.y, P.x - h.x);
+  if (!out) aimAt(h, dt, 460);
+  if (h.life < -3) {
+    heli = null;
+    heliT = rnd(14, 22);
+  }
+}
+function aimAt(c, dt, dist) {
+  const d = Math.hypot(P.x - c.x, P.y - c.y);
+  if (c.aim > 0) {
+    c.aim -= dt;
+    if (c.aim <= 0) {
+      c.burst = 3;
+      c.shotT = 0;
+      const t = d / 850;
+      c.sa = Math.atan2(P.y + P.vy * t * 0.75 - c.y, P.x + P.vx * t * 0.75 - c.x);
+    }
+  } else if (c.burst > 0) {
+    c.shotT -= dt;
+    if (c.shotT <= 0) {
+      c.burst--;
+      c.shotT = 0.11;
+      const a = c.sa + rnd(-0.05, 0.05);
+      shots.push({
+        x: c.x + Math.cos(a) * 30,
+        y: c.y + Math.sin(a) * 30,
+        vx: Math.cos(a) * 850,
+        vy: Math.sin(a) * 850,
+        life: 1,
+      });
+      part(3, c.x + Math.cos(a) * 32, c.y + Math.sin(a) * 32, 0, 0, 0.08, 16);
+      beep(150, 0.08, 0, 0.05, 'sawtooth');
+    }
+  } else {
+    c.cool -= dt;
+    if (c.cool <= 0 && d < dist && d > 110) {
+      c.aim = 0.6;
+      c.cool = rnd(2, 3.2) / Math.min(2, harm() * 0.8 + 0.2);
+    }
+  }
+}
+
+const input = { x: 0, y: 0, drift: false },
+  keys = {};
+function control() {
+  let x = input.x,
+    y = input.y;
+  const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0),
+    ky = (keys.dn ? 1 : 0) - (keys.up ? 1 : 0);
+  if (kx || ky) {
+    const h = Math.hypot(kx, ky);
+    x = kx / h;
+    y = ky / h;
+  }
+  return Math.hypot(x, y) > 0.12 ? clamp(wrap(Math.atan2(y, x) - P.a) * 4, -1, 1) : 0;
+}
+function update(dt) {
+  for (const c of [P, ...cops, ...units]) {
+    c.px = c.x;
+    c.py = c.y;
+    c.pa = c.a;
+    c.flash -= dt;
+  }
+  const alive = state === 'play';
+  msgT -= dt;
+  if (msgT <= 0 && $('msg').textContent) $('msg').textContent = '';
+  if (alive) {
+    T += dt;
+    score += dt * 12;
+  } else overT += dt;
+  const lv = 1 + Math.floor(T / 18);
+  if (lv > level) {
+    const n = TYPES.find((t) => t.at && t.at > T - 18 && t.at <= T);
+    level = lv;
+    say(n ? 'Chegou: ' + n.name + '!' : 'Procurado nível ' + lv);
+  }
+  const b = biomeAt(P.y);
+  if (b !== biome) {
+    biome = b;
+    say(BIOMES[b].name);
+  }
+
+  /* jogador */
+  P.nitro -= dt;
+  P.shield -= dt;
+  P.flat -= dt;
+  const drift = alive && (input.drift || keys.d),
+    off = Math.abs(P.x - roadX(P.y)) > ROAD / 2;
+  if (alive) {
+    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4));
+    if (P.fuel <= 0) P.nitro = 0;
+  }
+  const dry = P.fuel <= 0;
+  let max = P.nitro > 0 ? P.vmax * 1.42 : P.vmax;
+  if (off) max *= 0.9;
+  if (P.flat > 0) max *= 0.66;
+  if (!alive || dry) max = 0;
+  const grip = (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1);
+  const slip = drive(
+    P,
+    dt,
+    alive ? control() : 0,
+    alive && !dry ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
+    max,
+    drift ? P.turn * 1.2 : P.turn,
+    grip,
+  );
+  const sp = Math.hypot(P.vx, P.vy),
+    fx = Math.cos(P.a),
+    fy = Math.sin(P.a);
+  if (alive) dist += sp * dt;
+  if (Math.abs(slip) > 75 && sp > 150) {
+    if (alive) score += Math.abs(slip) * dt * 0.25;
+    for (const k of [-10, 10])
+      skids.push({
+        x: P.x - fx * 17 - fy * k,
+        y: P.y - fy * 17 + fx * k,
+        dx: -P.vx * dt * 1.3,
+        dy: -P.vy * dt * 1.3,
+        life: 3,
+      });
+    if (Math.random() < 0.5)
+      smoke(P.x - fx * 24, P.y - fy * 24, off ? BIOMES[biome].speck : '#d8dbe0', rnd(5, 9));
+  }
+  if (P.nitro > 0) part(3, P.x - fx * 28, P.y - fy * 28, -fx * 60, -fy * 60, 0.22, 13);
+  if (P.hp < P.max * 0.45 && Math.random() < (P.hp < P.max * 0.25 ? 0.4 : 0.15))
+    smoke(P.x + fx * 16, P.y + fy * 16, '#2a2d33', rnd(6, 11));
+  if (P.oil > 0) {
+    P.oil -= dt;
+    P.oilT -= dt;
+    if (P.oilT <= 0) {
+      P.oilT = 0.09;
+      oils.push({ x: P.x - fx * 32, y: P.y - fy * 32, life: 7 });
+    }
+  }
+
+  if (alive) {
+    spawnT -= dt;
+    if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14)) {
+      spawnCop();
+      spawnT = Math.max(0.4, 2.6 - T / 65);
+    }
+    unitT -= dt;
+    if (unitT <= 0) {
+      spawnUnit();
+      unitT = Math.max(4, 15 - T / 15);
+    }
+    spikeT -= dt;
+    if (spikeT <= 0) {
+      spawnSpikes();
+      spikeT = Math.max(3.5, 13 - T / 18);
+    }
+    if (P.y < nextBox + Math.max(H / zoom, 900)) {
+      if (P.y < nextBox - 600) nextBox = P.y - 900;
+      addBox(nextBox);
+      nextBox -= rnd(1100, 1700);
+    } else if (P.vy > 100 && !boxes.some((o) => o.y > P.y && o.y < P.y + 1800))
+      addBox(P.y + Math.max(H / zoom, 900) * 0.7);
+  }
+
+  if (alive) updateHeli(dt);
+  if (alive) {
+    /* galões: um a cada trecho, e um extra quando o tanque está baixo */
+    const gas = (y) => boxes.push({ x: roadX(y) + rnd(-95, 95), y, k: 'G' });
+    if (P.y < nextGas + Math.max(H / zoom, 900)) {
+      gas(Math.min(nextGas, P.y - 700));
+      nextGas = Math.min(nextGas, P.y - 700) - rnd(7000, 9500);
+    }
+    if (P.fuel < 28 && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
+      const dir = P.vy > 100 ? 1 : -1;
+      gas(P.y + dir * Math.max(H / zoom, 900) * 0.65);
+    }
+  }
+  let touching = false;
+  for (const c of cops) {
+    const d = Math.hypot(P.x - c.x, P.y - c.y),
+      lead = Math.min(d / 900, 0.55);
+    let diff = wrap(
+      Math.atan2(P.y + P.vy * lead - c.y, P.x + P.vx * lead + (d > 180 ? c.off : 0) - c.x) - c.a,
+    );
+    const ci = Math.floor(c.y / 150),
+      ca = Math.cos(c.a),
+      sa = Math.sin(c.a);
+    for (let k = ci - 1; k <= ci + 1; k++)
+      for (const o of cell(k)) {
+        const dx = o.x - c.x,
+          dy = o.y - c.y,
+          ahead = dx * ca + dy * sa,
+          side = dy * ca - dx * sa;
+        if (ahead > 0 && ahead < 150 && Math.abs(side) < o.r + c.w * 0.7) diff += side > 0 ? -0.8 : 0.8;
+      }
+    c.stun -= dt;
+    if (c.stun > 0) {
+      c.a += 8 * dt * Math.min(c.stun, 1);
+      drive(c, dt, 0, 0, 0, 0, 0.9);
+      if (Math.random() < 0.25) smoke(c.x, c.y, '#cfd3da', 8);
+    } else {
+      const boost = d > 650 ? 1.3 : 1;
+      drive(
+        c,
+        dt,
+        clamp(diff * 3, -1, 1),
+        c.t.acc * boost * pace(),
+        c.t.max * pace() * boost * (Math.abs(diff) > 1.6 ? 0.55 : 1),
+        c.t.turn,
+        Math.abs(diff) > 1 ? 3 : 6,
+      );
+      if (c.t.gun && alive) aimAt(c, dt, 520);
+      if (alive && (c.t.ram || c.t.spiker)) {
+        c.skill -= dt;
+        c.charge -= dt;
+        if (c.skill <= 0) {
+          if (c.t.ram && d < 420 && Math.abs(diff) < 0.6) {
+            c.charge = 0.9;
+            c.skill = rnd(3, 5);
+          } else if (c.t.spiker && d < 650 && (c.x - P.x) * P.vx + (c.y - P.y) * P.vy > 0) {
+            strips.push({ x: c.x - ca * 55, y: c.y - sa * 55, len: 110, life: 9, owner: c });
+            c.skill = rnd(3.5, 5.5);
+          }
+        }
+        if (c.charge > 0) {
+          c.vx += ca * 700 * dt;
+          c.vy += sa * 700 * dt;
+          part(3, c.x - ca * 32, c.y - sa * 32, 0, 0, 0.2, 12);
+        }
+      }
+    }
+    for (const o of oils)
+      if (c.stun <= 0 && Math.abs(o.x - c.x) < 26 && Math.abs(o.y - c.y) < 26) c.stun = 1.4;
+    for (const s of strips)
+      if (c.stun <= 0 && s.owner !== c && segHit(c, s)) {
+        c.stun = 1.6;
+        c.hp -= 15;
+        sparks(c.x, c.y, 8);
+      }
+    hitProps(c);
+    if (c.hp < c.max * 0.55 && Math.random() < 0.2)
+      smoke(c.x + ca * 14, c.y + sa * 14, '#30333a', rnd(5, 10));
+    if (c.hp < c.max * 0.25 && Math.random() < 0.25)
+      part(3, c.x + ca * 14 + rnd(-6, 6), c.y + sa * 14 + rnd(-6, 6), 0, -20, 0.3, 11);
+    const h = collide(P, c);
+    if (h) {
+      touching = true;
+      if (h > 80) {
+        hurt(Math.min(22, h * 0.022 * c.t.dmg * harm()));
+        c.hp -= h * (P.shield > 0 ? 0.3 : 0.09) * (drift ? 1.5 : 1);
+      }
+    }
+  }
+  for (const u of units) {
+    if (!u.quiet && alive) {
+      aimAt(u, dt, 640);
+      const d = Math.hypot(u.x - P.x, u.y - P.y);
+      if (d < 520) u.seen = true;
+      if (u.seen && d > 300) {
+        u.chase = true;
+        Object.assign(u, { fixed: false, mass: SUV.mass, off: rnd(-35, 35), skill: 3, charge: 0 });
+        cops.push(u);
+      }
+    }
+    const h = collide(P, u);
+    if (h > 80) {
+      hurt(h * 0.02);
+      u.hp -= h * 0.18;
+    }
+    for (const c of cops) {
+      const q = collide(c, u);
+      if (q > 110) {
+        c.hp -= q * 0.13;
+        u.hp -= q * 0.1;
+      }
+    }
+  }
+  for (let i = 0; i < cops.length; i++)
+    for (let j = i + 1; j < cops.length; j++) {
+      const h = collide(cops[i], cops[j]);
+      if (h > 110) {
+        cops[i].hp -= h * 0.13;
+        cops[j].hp -= h * 0.13;
+      }
+    }
+  for (const w of wrecks) {
+    const c = w;
+    if (Math.hypot(c.vx, c.vy) > 60) {
+      const dx = P.x - c.x,
+        dy = P.y - c.y;
+      if (dx * dx + dy * dy < 1400) hurt(0.3);
+    }
+  }
+  hitProps(P);
+
+  for (const s of strips) {
+    s.life -= dt;
+    if (!s.used && alive && segHit(P, s)) {
+      s.used = true;
+      if (P.shield <= 0) {
+        P.flat = P.flatT;
+        hurt(12 * harm());
+        say('PNEU FURADO!');
+        sparks(P.x, P.y, 20);
+        boom();
+      }
+    }
+  }
+  for (const s of shots) {
+    const ox = s.x,
+      oy = s.y;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.life -= dt;
+    /* testa o trecho percorrido pela bala */
+    const dx = s.x - ox,
+      dy = s.y - oy,
+      t = clamp(((P.x - ox) * dx + (P.y - oy) * dy) / (dx * dx + dy * dy), 0, 1);
+    if (Math.hypot(ox + dx * t - P.x, oy + dy * t - P.y) < 17) {
+      s.life = 0;
+      sparks(P.x, P.y, 7);
+      hurt(4 * harm());
+    }
+  }
+
+  const dead = (c) => {
+    if (c.hp <= 0) {
+      explode(c);
+      if (alive) {
+        const p = Math.round(100 * c.mass);
+        score += p;
+        kills++;
+        const $$ = pay(c.mass * 150);
+        earn($$);
+        say('Viatura destruída! + $ ' + $$);
+      }
+      return true;
+    }
+    return false;
+  };
+  cops = cops.filter((c) => !dead(c));
+  for (const c of cops)
+    if (alive && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
+  units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
+  boxes = boxes.filter((o) => {
+    if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
+      let cash = pay(100);
+      if (o.k === 'G') {
+        P.fuel = Math.min(100, P.fuel + 45);
+        say('GASOLINA!');
+      } else if (o.k === '$') {
+        cash += pay(800);
+        say('MALOTE! + ' + cashFmt(cash));
+      } else if (o.k === 'N') {
+        P.nitro = 3.5;
+        say('NITRO!');
+      } else if (o.k === 'E') {
+        P.shield = 7;
+        say('ESCUDO!');
+      } else if (o.k === '+') {
+        P.hp = Math.min(P.max, P.hp + P.max * 0.35);
+        P.flat = 0;
+        say('REPARO!');
+      } else if (o.k === 'O') {
+        P.oil = 3;
+        say('ÓLEO NA PISTA!');
+      } else {
+        pulse = 0.5;
+        say('PULSO!');
+        for (const c of [...cops, ...units])
+          if (Math.hypot(c.x - P.x, c.y - P.y) < 520) {
+            c.stun = 2.6;
+            c.hp -= 25;
+            c.aim = c.burst = 0;
+          }
+      }
+      earn(cash);
+      score += 25;
+      got++;
+      for (let i = 0; i < 14; i++) part(1, o.x, o.y, rnd(-220, 220), rnd(-220, 220), 0.45, 3, ITEMS[o.k]);
+      part(4, o.x, o.y, 0, 0, 0.35, 60, ITEMS[o.k]);
+      beep(660, 0.08);
+      beep(990, 0.12, 0.08);
+      return false;
+    }
+    return Math.abs(o.y - P.y) < 2200;
+  });
+  for (const w of wrecks) {
+    w.life -= dt;
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    w.a += w.va * dt;
+    const k = Math.exp(-2.2 * dt);
+    w.vx *= k;
+    w.vy *= k;
+    w.va *= k;
+    if (Math.random() < 0.3)
+      part(3, w.x + rnd(-12, 12), w.y + rnd(-8, 8), rnd(-10, 10), -25, 0.4, rnd(9, 16));
+    if (Math.random() < 0.18) smoke(w.x, w.y, '#1d2025', rnd(8, 15));
+  }
+  wrecks = wrecks.filter((w) => w.life > 0);
+  oils = oils.filter((o) => (o.life -= dt) > 0);
+  strips = strips.filter((s) => s.life > 0 && Math.abs(s.y - P.y) < 2200);
+  shots = shots.filter((s) => s.life > 0);
+  for (const s of skids) s.life -= dt;
+  while (skids.length && (skids[0].life <= 0 || skids.length > 320)) skids.shift();
+  for (const p of parts) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.a += p.va * dt;
+    const k = Math.exp(-(p.t === 2 ? 3 : 1.5) * dt);
+    p.vx *= k;
+    p.vy *= k;
+    if (p.t === 2) p.va *= k;
+  }
+  parts = parts.filter((p) => p.life > 0);
+
+  shake *= Math.exp(-7 * dt);
+  pulse -= dt;
+  flash -= dt;
+  if (alive) {
+    bust = clamp(bust + dt * (sp < 120 && touching ? 0.6 : -0.5), 0, 1);
+    siren(dt);
+    if (P.hp <= 0) {
+      flash = 0.25;
+      explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { sp: P.sp } });
+      over('Carro destruído');
+    } else if (bust >= 1) over('Você foi preso');
+    else if (dry && Math.hypot(P.vx, P.vy) < 35) over('Sem combustível');
+  }
+}
