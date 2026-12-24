@@ -9,7 +9,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://*.supabase.co"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://speadqmofewkhsptsvbe.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <title>Fuga na rodovia</title>
     <link rel="stylesheet" href="css/style.css" />
@@ -22,6 +22,9 @@
       <canvas id="c"></canvas>
       <div id="zone">
         <div id="stick"><div id="knob"></div></div>
+      </div>
+      <div id="pad" hidden>
+        <i data-dir="up">▲</i><i data-dir="left">◀</i><i data-dir="right">▶</i><i data-dir="down">▼</i>
       </div>
       <button id="bDrift">DRIFT</button>
       <div id="hud">
@@ -51,6 +54,7 @@
           <div class="row">
             <button class="ghost openShop">Loja</button>
             <button class="ghost openRank">Ranking</button>
+            <button class="ghost openOptions">Controles</button>
           </div>
         </div>
       </div>
@@ -82,6 +86,18 @@
         <p id="saveMsg" class="info"></p>
         <button id="again">Fugir de novo</button><br /><button class="ghost openShop">Loja</button>
         <button class="ghost openRank">Ranking</button>
+        <button class="ghost openOptions">Controles</button>
+      </div>
+    </div>
+    <div id="options" hidden>
+      <div id="optionsBox">
+        <div id="optionsTop">
+          <h2>Controles</h2>
+          <button class="ghost" id="closeOptions">Voltar</button>
+        </div>
+        <div id="modes" role="radiogroup" aria-label="Tipo de controle"></div>
+        <p class="info" id="padStatus" role="status"></p>
+        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift.</p>
       </div>
     </div>
     <div id="rank" hidden>
@@ -121,6 +137,7 @@
     <script src="js/audio.js"></script>
     <script src="natal/natal.js"></script>
     <script src="js/controls.js"></script>
+    <script src="js/options.js"></script>
     <script src="dev/dev.js"></script>
   </body>
 </html>

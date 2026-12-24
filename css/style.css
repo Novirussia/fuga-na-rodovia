@@ -409,11 +409,104 @@ h1 {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
 }
 
 /* o painel só aparece depois que a partida começa */
-#game.menu > :is(#hud, #mute, #zone, #bDrift) {
+#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift) {
   visibility: hidden;
+}
+
+/* ---------- controles ---------- */
+#pad {
+  position: absolute;
+  left: max(18px, env(safe-area-inset-left, 0px));
+  bottom: 24px;
+  width: 174px;
+  height: 174px;
+  touch-action: none;
+}
+#pad i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  box-sizing: border-box;
+  border: 3px solid #fff7;
+  border-radius: 12px;
+  background: #0006;
+  color: var(--paper);
+  font: 22px var(--body);
+  pointer-events: none;
+}
+#pad i.on {
+  background: var(--amber);
+  color: var(--ink);
+}
+#pad [data-dir='up'] {
+  left: 58px;
+  top: 0;
+}
+#pad [data-dir='left'] {
+  left: 0;
+  top: 58px;
+}
+#pad [data-dir='right'] {
+  right: 0;
+  top: 58px;
+}
+#pad [data-dir='down'] {
+  left: 58px;
+  bottom: 0;
+}
+#options {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: auto;
+  padding: 18px 16px;
+  background: #10141df7;
+}
+#optionsBox {
+  max-width: 380px;
+  margin: auto;
+}
+#optionsTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#optionsTop h2 {
+  margin: 0;
+  font: 400 24px var(--display);
+  color: var(--amber);
+}
+#optionsTop .ghost {
+  margin: 0;
+}
+.mode {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px;
+  border: 2px solid #333c50;
+  border-radius: 10px;
+  background: #1c2230;
+  color: var(--paper);
+  text-align: left;
+}
+.mode[aria-checked='true'] {
+  border-color: var(--amber);
+}
+.mode b {
+  display: block;
+  margin-bottom: 4px;
+  font: 18px var(--display);
+}
+.mode span {
+  font: 13px/1.4 var(--body);
+  opacity: 0.85;
 }

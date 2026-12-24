@@ -89,7 +89,7 @@ function say(t) {
 }
 function addBox(y, k) {
   const ks = Object.keys(ITEMS).filter((k) => k !== 'G');
-  boxes.push({ x: roadX(y) + rnd(-95, 95), y, k: k || ks[(Math.random() * ks.length) | 0] });
+  boxes.push({ x: roadX(y) + rnd(-0.36, 0.36) * ROAD, y, k: k || ks[(Math.random() * ks.length) | 0] });
 }
 function part(t, x, y, vx, vy, life, r, col) {
   if (parts.length > 260) parts.shift();
@@ -202,7 +202,7 @@ function spawnUnit() {
 function spawnSpikes() {
   const y = P.y - (Math.max(H / zoom, 800) * 0.65 + rnd(100, 400)),
     s = Math.random() < 0.5 ? -1 : 1;
-  strips.push({ x: roadX(y) + s * rnd(45, 80), y, len: rnd(120, 165), life: 25 });
+  strips.push({ x: roadX(y) + s * rnd(0.16, 0.26) * ROAD, y, len: rnd(150, 210), life: 25 });
   units.push(
     car(roadX(y) + s * (ROAD / 2 + 24), y + 34, -Math.PI / 2, {
       t: VIAT,

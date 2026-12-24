@@ -115,4 +115,4 @@ const SUV = TYPES.find((t) => t.model === POLICE.suv),
 /* dificuldade: velocidade, dano e valor das recompensas sobem com o tempo */
 const pace = () => clamp(0.8 + T / 400, 0.8, 1.28),
   harm = () => 1 + T / 110,
-  pay = (v) => Math.round((v * (1 + T / 60)) / 10) * 10;
+  pay = (v) => Math.round((v * (1 + T / 90)) / 10) * 10;

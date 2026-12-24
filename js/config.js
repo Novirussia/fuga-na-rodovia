@@ -40,10 +40,10 @@ function resize() {
     c.width = W * D;
     c.height = H * D;
   }
-  camDist = Math.max(520 / (2 * Math.tan(FOV / 2) * (W / H)), 1020);
+  camDist = Math.max(580 / (2 * Math.tan(FOV / 2) * (W / H)), 1020);
   baseZ = H / (0.85 * camDist); // pontos da tela por unidade do mundo
 }
 addEventListener('resize', resize);
 resize();
-const ROAD = 350,
+const ROAD = 470, // três faixas para cada lado
   roadX = (y) => Math.sin(y / 1400) * 140 + Math.sin(y / 3100) * 220;

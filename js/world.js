@@ -78,7 +78,7 @@ function palette(y) {
 }
 /* altura do terreno: plano na pista, com morros longe dela. Igual a relief() em gl.js */
 function groundAt(x, y) {
-  let m = clamp((Math.abs(x - roadX(y)) - 240) / 400, 0, 1);
+  let m = clamp((Math.abs(x - roadX(y)) - ROAD / 2 - 65) / 400, 0, 1);
   if (!m) return 0;
   m *= m * (3 - 2 * m);
   return m * (30 + 22 * Math.sin(x * 0.0061 + Math.sin(y * 0.0037) * 1.3) + 15 * Math.sin(y * 0.0083 + x * 0.004));

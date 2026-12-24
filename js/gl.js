@@ -208,13 +208,16 @@ const ortho = (r, depth) =>
 
 /* ---------- shaders ---------- */
 const MAX_LIGHTS = 8;
-const HEAD = '#version 300 es\nprecision highp float;precision highp sampler2DShadow;\n';
+const HEAD = `#version 300 es
+precision highp float;precision highp sampler2DShadow;
+const float HALF=${ROAD / 2}.;
+`;
 /* relevo: igual a groundAt() em world.js */
 const RELIEF = `
 uniform vec2 uOrigin;
 float roadX(float y){return sin(y/1400.)*140.+sin(y/3100.)*220.;}
 float relief(vec2 p){
-  float m=smoothstep(240.,640.,abs(p.x-roadX(p.y)));
+  float m=smoothstep(HALF+65.,HALF+465.,abs(p.x-roadX(p.y)));
   return m*(30.+22.*sin(p.x*.0061+sin(p.y*.0037)*1.3)+15.*sin(p.y*.0083+p.x*.004));
 }`;
 const LIGHTING = `
@@ -335,23 +338,23 @@ void main(){
   float d=vP.x-roadX(vP.y),e=abs(d),aa=max(fwidth(d),.5);
   float h0=relief(vP),hx=relief(vP+vec2(6.,0.)),hy=relief(vP+vec2(0.,6.));
   vec3 n=normalize(vec3(h0-hx,6.,h0-hy));
-  float off=smoothstep(175.,190.,e);
+  float off=smoothstep(HALF,HALF+15.,e);
   n=normalize(n+vec3(a.g-.5,0.,a.b-.5)*(.25+.55*off)*mix(.6,1.,uSnow)+vec3(b.g-.5,0.,b.b-.5)*.35);
   vec3 land=mix(uSpeck,uGround,smoothstep(.25,.7,a.r*.65+b.r*.35));
-  land=mix(uEdge,land,smoothstep(184.,235.,e+(a.r-.5)*50.));
+  land=mix(uEdge,land,smoothstep(HALF+9.,HALF+60.,e+(a.r-.5)*50.));
   float gloss=uSnow*.12*off;
-  vec3 road=uRoad*(.82+.36*b.r)*(1.-.16*band(abs(e-44.)-22.,7.,8.)*(.5+a.r));
+  vec3 road=uRoad*(.82+.36*b.r)*(1.-.16*band(abs(mod(e,HALF/3.)-HALF/6.)-20.,6.,8.)*(.5+a.r));
   float worn=.55+.45*smoothstep(.28,.5,b.r);
   vec3 white=vec3(.88,.86,.78),yellow=vec3(1.,.5,.03);
   road=mix(road,yellow,band(e-5.,2.,aa)*worn);
-  road=mix(road,white,band(e-163.,2.5,aa)*worn);
+  road=mix(road,white,band(e-HALF+12.,2.5,aa)*worn);
   float dash=step(mod(vP.y,80.),38.);
-  road=mix(road,white,band(e-87.5,2.5,aa)*dash*worn);
-  float ice=uSnow*smoothstep(.5,.72,a.r+smoothstep(95.,175.,e)*.22-.04);
+  road=mix(road,white,max(band(e-HALF/3.,2.5,aa),band(e-HALF*2./3.,2.5,aa))*dash*worn);
+  float ice=uSnow*smoothstep(.5,.72,a.r+smoothstep(HALF*.55,HALF,e)*.22-.04);
   road=mix(road,uEdge*.9,ice*.75);
   float curb=step(1.,mod(vP.y/40.,2.));
   vec3 kerb=mix(vec3(.78,.05,.04),vec3(.9,.88,.82),curb);
-  float onRoad=1.-smoothstep(175.-aa,175.+aa,e),onKerb=1.-smoothstep(185.-aa,185.+aa,e);
+  float onRoad=1.-smoothstep(HALF-aa,HALF+aa,e),onKerb=1.-smoothstep(HALF+10.-aa,HALF+10.+aa,e);
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
   gloss=mix(gloss,.1+.25*ice,onRoad);
   o=vec4(finish(light(c,n,gloss,vW),vW),1.);

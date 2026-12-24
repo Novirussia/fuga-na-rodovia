@@ -34,6 +34,60 @@ function boom() {
   s.connect(f).connect(v).connect(AC.destination);
   s.start();
 }
+/* ---------- tiros ---------- */
+let shotSound, hitSound;
+/* monta um som curto a partir de uma fórmula: fn(tempo, ruído, ruído grave) */
+function recipe(seconds, fn) {
+  const rate = AC.sampleRate,
+    buf = AC.createBuffer(1, rate * seconds, rate),
+    d = buf.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < d.length; i++) {
+    const n = Math.random() * 2 - 1;
+    low += (n - low) * 0.12;
+    d[i] = Math.tanh(fn(i / rate, n, low)) * Math.min(1, (d.length - i) / 800);
+  }
+  return buf;
+}
+/* toca um som num ponto do mapa: longe fica baixo e abafado, e vem do lado certo */
+function playAt(buffer, x, y, volume, speed = 1) {
+  const d = Math.hypot(x - P.x, y - P.y),
+    near = clamp(1 - d / 1100, 0.08, 1),
+    src = AC.createBufferSource(),
+    air = AC.createBiquadFilter(),
+    pan = AC.createStereoPanner(),
+    vol = AC.createGain();
+  src.buffer = buffer;
+  src.playbackRate.value = speed;
+  air.type = 'lowpass';
+  air.frequency.value = 900 + 11000 * near * near;
+  pan.pan.value = clamp((x - P.x) / 500, -0.85, 0.85);
+  vol.gain.value = volume * near;
+  src.connect(air).connect(pan).connect(vol).connect(AC.destination);
+  src.start();
+}
+/* estalo seco, pancada grave do cano e o eco morrendo na estrada */
+function gunshot(c) {
+  if (!AC || muted) return;
+  shotSound ||= recipe(0.75, (t, n, low) => {
+    const crack = n * Math.exp(-t * 130) * 2.6,
+      blast = low * Math.exp(-t * 24) * 7,
+      thump = Math.sin(TAU * (46 * t + 5.5 * (1 - Math.exp(-t * 26)))) * Math.exp(-t * 19) * 1.5,
+      echo = t > 0.07 ? low * (Math.exp(-(t - 0.07) * 7) * 0.8 + (t > 0.19 ? Math.exp(-(t - 0.19) * 9) * 0.6 : 0)) : 0;
+    return crack + blast + thump + echo;
+  });
+  playAt(shotSound, c.x, c.y, 0.3, rnd(0.92, 1.08));
+}
+/* bala na lataria */
+function bulletHit() {
+  if (!AC || muted) return;
+  hitSound ||= recipe(0.32, (t, n) => {
+    const ring = (f, k, a) => Math.sin(TAU * f * t) * Math.exp(-t * k) * a;
+    return n * Math.exp(-t * 160) * 1.4 + ring(2130, 22, 0.5) + ring(3370, 30, 0.35) + ring(5210, 38, 0.2) + ring(240, 40, 0.9);
+  });
+  playAt(hitSound, P.x, P.y, 0.16, rnd(0.85, 1.2));
+}
+
 /* ---------- sirene de viatura ----------
    Imita o circuito de uma sirene eletrônica de verdade: o tom sobe carregando e desce
    descarregando, sai quase quadrado do amplificador e passa pela corneta do alto-falante.

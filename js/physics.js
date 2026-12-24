@@ -167,7 +167,7 @@ function aimAt(c, dt, dist) {
         life: 1,
       });
       part(3, c.x + Math.cos(a) * 32, c.y + Math.sin(a) * 32, 0, 0, 0.08, 16);
-      beep(150, 0.08, 0, 0.05, 'sawtooth');
+      gunshot(c);
     }
   } else {
     c.cool -= dt;
@@ -299,7 +299,7 @@ function update(dt) {
   if (alive) updateHeli(dt);
   if (alive) {
     /* galões: um a cada trecho, e um extra quando o tanque está baixo */
-    const gas = (y) => boxes.push({ x: roadX(y) + rnd(-95, 95), y, k: 'G' });
+    const gas = (y) => boxes.push({ x: roadX(y) + rnd(-0.36, 0.36) * ROAD, y, k: 'G' });
     if (P.y < nextGas + Math.max(H / zoom, 900)) {
       gas(Math.min(nextGas, P.y - 700));
       nextGas = Math.min(nextGas, P.y - 700) - rnd(7000, 9500);
@@ -453,6 +453,7 @@ function update(dt) {
     if (Math.hypot(ox + dx * t - P.x, oy + dy * t - P.y) < 17) {
       s.life = 0;
       sparks(P.x, P.y, 7);
+      bulletHit();
       hurt(4 * harm());
     }
   }
@@ -464,7 +465,7 @@ function update(dt) {
         const p = Math.round(100 * c.mass);
         score += p;
         kills++;
-        const $$ = pay(c.mass * 150);
+        const $$ = pay(c.mass * 85);
         earn($$);
         say('Viatura destruída! + $ ' + $$);
       }
@@ -478,12 +479,12 @@ function update(dt) {
   units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
-      let cash = pay(100);
+      let cash = pay(60);
       if (o.k === 'G') {
         P.fuel = Math.min(100, P.fuel + 45);
         say('GASOLINA!');
       } else if (o.k === '$') {
-        cash += pay(800);
+        cash += pay(450);
         say('MALOTE! + ' + cashFmt(cash));
       } else if (o.k === 'N') {
         P.nitro = 3.5;
