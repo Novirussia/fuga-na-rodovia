@@ -289,6 +289,14 @@ const spikeMesh = new Mesh((m) => {
   m.box(0, 0, 0, 12, 1.6, 12, DARK);
   for (const s of [-1, 1]) for (const x of [-3, 3]) m.cone(x, 1.4, s * 3.4, 2, 0, 8, 5, '#dfe5ee', PAINT);
 });
+const barrierMesh = new Mesh((m) => {
+  for (const s of [-1, 1]) {
+    m.box(s * 20, 0, 0, 3, 17, 3, '#8d95a1', SATIN);
+    m.box(s * 20, 0, 0, 4, 2, 16, '#30343c');
+    m.ball(s * 20, 20, 0, 2.6, '#ff9a1f', BLINK, 7);
+  }
+  for (let i = 0; i < 6; i++) for (const y of [5, 12]) m.box(-21 + i * 8.4, y, 0, 8.4, 5, 2, i % 2 ? '#f4f5f7' : '#ff5a1a', PAINT);
+});
 const bitMesh = new Mesh((m) => m.box(0, -0.5, 0, 1, 1, 0.7, '#ffffff', SATIN));
 
 /* ---------- cenário ---------- */

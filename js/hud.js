@@ -69,6 +69,8 @@ function drawHud(px, py, now) {
   };
   for (const c of cops) arrow(c.x, c.y, '#ff2d20');
   if (heli && heli.life > 0) arrow(heli.x, heli.y, '#3b8cff', 'H');
+  const wall = units.find((u) => u.block);
+  if (wall && (wall.y - py) * P.vy > 0 && Math.hypot(wall.x - px, wall.y - py) < 1700) arrow(roadX(wall.y), wall.y, '#ff9a1f', '!');
   let nb,
     nd = 1e9,
     ng,
@@ -93,7 +95,7 @@ function drawHud(px, py, now) {
   }
 
   set('score', Math.floor(score), txt);
-  set('money', cashFmt(save.money), txt);
+  set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   set('stars', '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {

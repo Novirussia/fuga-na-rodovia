@@ -174,6 +174,7 @@ function drawEffects(px, py, ph, now) {
     for (let i = 0; i < n; i++) put(spikeMesh, q.x + (i - (n - 1) / 2) * 12, 0, q.y);
     decal(CELL.ring, q.x, q.y, 26 + Math.sin(now / 150) * 4, '#ff3b30', 0.5, true);
   }
+  for (const o of barriers) put(barrierMesh, o.x, groundAt(o.x, o.y), o.y, o.a);
   for (const o of boxes) {
     const y = groundAt(o.x, o.y),
       up = 9 + Math.sin(now / 260 + o.x) * 4;

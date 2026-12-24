@@ -107,8 +107,8 @@ function over(why) {
   $('sBoxes').textContent = got;
   $('sDist').textContent = (dist / 8000).toFixed(1).replace('.', ',') + ' km';
   $('sBest').textContent = best.toLocaleString('pt-BR');
-  offerScore(s, T);
-  endPlay(why);
+  const id = play;
+  offerScore(s, endPlay(why), id);
   clearTimeout(endId);
   endId = setTimeout(() => {
     $('end').hidden = false;
@@ -125,8 +125,9 @@ function start() {
   clearTimeout(endId);
   reset();
   state = 'play';
-  startRun();
   startPlay();
+  playId = null;
+  play.then((id) => (playId = id));
   $('game').classList.remove('menu');
   $('screen').style.display = 'none';
   $('end').hidden = true;
@@ -151,6 +152,7 @@ $('closeShop').onclick = () => {
 renderHome();
 
 reset();
+walletReady = syncWallet();
 const STEP = 1 / 60;
 let last = performance.now(),
   acc = 0;

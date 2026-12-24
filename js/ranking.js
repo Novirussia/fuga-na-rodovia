@@ -1,5 +1,4 @@
 /* ---------- ranking ---------- */
-const online = () => Boolean(RANKING.url && RANKING.key);
 let pending = null; // resultado da última partida, ainda não salvo
 
 function localScores() {
@@ -25,21 +24,12 @@ function bestPerName(list) {
 
 async function api(path, options = {}) {
   const res = await fetch(RANKING.url + '/rest/v1/' + path, {
+    signal: AbortSignal.timeout(9000),
     ...options,
     headers: { apikey: RANKING.key, 'Content-Type': 'application/json', ...options.headers },
   });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res;
-}
-
-const rpc = (name, body) => api('rpc/' + name, { method: 'POST', body: JSON.stringify(body) });
-let currentRun = Promise.resolve(null); // código da partida, emitido pelo servidor
-function startRun() {
-  currentRun = online()
-    ? rpc('start_run', {})
-        .then((r) => r.json())
-        .catch(() => null)
-    : Promise.resolve(null);
 }
 
 async function showRanking() {
@@ -49,14 +39,12 @@ async function showRanking() {
   list.textContent = '';
   status.textContent = 'Carregando...';
   let rows = bestPerName(localScores()),
-    note = 'Somente neste aparelho.';
-  if (online()) {
-    try {
-      rows = await (await api('scores?select=name,score&order=score.desc&limit=20')).json();
-      note = 'Ranking global.';
-    } catch (e) {
-      note = 'Sem conexão com o ranking global. Mostrando o deste aparelho.';
-    }
+    note;
+  try {
+    rows = await (await api('scores?select=name,score&order=score.desc&limit=20')).json();
+    note = 'Ranking global.';
+  } catch (e) {
+    note = 'Sem conexão com o ranking global. Mostrando o deste aparelho.';
   }
   list.textContent = '';
   for (const row of rows.slice(0, 20)) {
@@ -71,36 +59,57 @@ async function showRanking() {
   status.textContent = rows.length ? note : 'Nenhuma pontuação ainda. ' + note;
 }
 
-function offerScore(value, seconds) {
-  pending = value > 0 ? { score: value, duration: Math.floor(seconds), run: currentRun } : null;
-  $('saveScore').hidden = !pending;
-  $('saveMsg').textContent = '';
+function keepLocal(name, score) {
   try {
-    $('playerName').value = localStorage.getItem('fuga-name') || '';
+    localStorage.setItem('fuga-rank', JSON.stringify(bestPerName([...localScores(), { name, score }])));
   } catch (e) {}
+}
+function savedName() {
+  try {
+    return localStorage.getItem('fuga-name') || '';
+  } catch (e) {
+    return '';
+  }
+}
+/* só oferece o ranking global quando o servidor confirmou a partida */
+async function offerScore(value, done, id) {
+  pending = null;
+  $('saveScore').hidden = true;
+  $('saveMsg').textContent = value > 0 ? 'Conferindo a partida...' : '';
+  const r = await done;
+  if (done !== playDone) return; // já começou outra fuga
+  $('saveMsg').textContent = '';
+  if (value <= 0 || !r || r.test) return;
+  if (r.ok) {
+    pending = { score: value, id: await id };
+    $('playerName').value = savedName();
+    $('saveScore').hidden = false;
+    return;
+  }
+  $('sCash').textContent = 'não contou';
+  if (r.offline) keepLocal(savedName() || 'Você', value);
+  $('saveMsg').textContent = r.offline
+    ? 'Modo offline: a pontuação e o recorde ficaram neste aparelho. O ranking global e o dinheiro não contam.'
+    : 'Esta partida não passou na conferência do servidor.';
 }
 
 async function saveScore(event) {
   event.preventDefault();
   const name = $('playerName').value.trim().slice(0, 16);
   if (!pending || !name) return;
-  const { score, duration, run } = pending;
+  const { score, id } = pending;
   pending = null;
   $('saveScore').hidden = true;
-  const list = bestPerName([...localScores(), { name, score }]);
+  keepLocal(name, score);
   try {
     localStorage.setItem('fuga-name', name);
-    localStorage.setItem('fuga-rank', JSON.stringify(list));
   } catch (e) {}
-  $('saveMsg').textContent = 'Pontuação salva.';
-  if (!online()) return;
+  $('saveMsg').textContent = 'Enviando...';
   try {
-    const id = await run;
-    if (!id) throw new Error('partida sem código do servidor');
-    await rpc('submit_score', { p_run: id, p_name: name, p_score: score, p_duration: duration });
+    await call('rank_run', { p_id: id, p_name: name });
     $('saveMsg').textContent = 'Enviada. O ranking guarda o melhor resultado de cada apelido.';
   } catch (e) {
-    $('saveMsg').textContent = 'Salva só no aparelho: o ranking global não aceitou ou está fora do ar.';
+    $('saveMsg').textContent = 'Salva só no aparelho: não consegui enviar ao ranking global.';
   }
 }
 

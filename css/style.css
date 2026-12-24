@@ -194,6 +194,9 @@ h1 {
   margin: 0 0 10px;
   color: var(--amber);
 }
+#netStatus:empty {
+  display: none;
+}
 #card p {
   margin: 8px 0;
   line-height: 1.45;

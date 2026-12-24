@@ -13,7 +13,7 @@ function make(tag, cls, text, parent) {
   if (parent) parent.append(e);
   return e;
 }
-const devCall = (name, body = {}) => rpc(name, { p_key: dev.key, ...body });
+const devCall = (name, body = {}) => call(name, { p_key: dev.key, ...body });
 const clock = (s) =>
   s >= 3600 ? num(s / 3600, 1) + ' h' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
@@ -51,7 +51,8 @@ async function devOpen() {
   make('p', 'info', 'Carregando...', devFrame('Desenvolvedor'));
   let data = null;
   try {
-    data = await (await devCall('dev_stats')).json();
+    data = await devCall('dev_stats');
+    data.blocked = await devCall('dev_blocked');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!dev.ready) return devLogin(offline ? 'Sem conexão com o servidor.' : 'Senha errada.');
@@ -107,6 +108,7 @@ function devPanel(data) {
     data.cars.map(([id, v]) => [(CARS.find((c) => c.id === id) || { name: id }).name, v]),
   );
   bars('Como as partidas terminam', data.reasons);
+  bars('Trapaças barradas', data.blocked);
 
   make('h3', '', 'Ranking', root);
   if (!data.scores.length) make('p', 'info', 'Nada ainda.', root);
@@ -153,6 +155,7 @@ function devControls(root, data) {
   const garage = (fn) => () => {
     fn();
     persist();
+    devCall('dev_wallet', { p_device: deviceId(), p_money: save.money, p_owned: save.owned }).catch(() => say('Sem conexão: não salvou'));
     if (state === 'menu') reset();
   };
   let box = group('Garagem · ' + cashFmt(save.money));
@@ -189,7 +192,10 @@ function devControls(root, data) {
   box = group('Trapaças');
   const flip = (k) => () => {
     dev[k] = !dev[k];
-    if (dev[k] && state === 'play') dev.cheated = true;
+    if (dev[k] && state === 'play') {
+      dev.cheated = true;
+      playId = null;
+    }
   };
   add(box, 'Imortal', flip('god'), dev.god);
   add(box, 'Gasolina infinita', flip('fuel'), dev.fuel);
@@ -199,12 +205,14 @@ function devControls(root, data) {
     return make('p', 'info', 'Durante a partida, abra o botão DEV para mudar tempo, região, polícia e itens.', root);
   const live = (fn) => () => {
     dev.cheated = true;
+    playId = null;
     fn();
   };
   box = group('Partida · ' + clock(T));
   add(box, '+ 30 s', live(() => (T += 30)));
   add(box, '+ 2 min', live(() => (T += 120)));
   add(box, 'Destruir viaturas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
+  add(box, 'Bloqueio na rodovia', live(spawnBlock));
   add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
   box = group('Região');
   BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
@@ -237,6 +245,7 @@ function devTravel(i) {
   shots = [];
   boxes = [];
   skids = [];
+  barriers = [];
   oils = [];
   heli = null;
   nextBox = P.y - 700;
@@ -252,7 +261,7 @@ function devUnlock() {
   open.id = 'devOpen';
   open.onclick = devOpen;
 
-  const base = { update, reset, over, offerScore, endPlay };
+  const base = { update, reset, over, endPlay };
   update = (dt) => {
     if (!devBox.hidden) return; // painel aberto pausa a partida
     if (state === 'play') {
@@ -286,8 +295,7 @@ function devUnlock() {
     $('sBest').textContent = keep.toLocaleString('pt-BR');
     $('record').textContent = 'Partida de teste: não conta';
   };
-  offerScore = (value, seconds) => base.offerScore(dev.cheated ? 0 : value, seconds);
-  endPlay = (why) => (dev.cheated ? undefined : base.endPlay(why));
+  endPlay = (why) => (dev.cheated ? (playDone = Promise.resolve({ test: true })) : base.endPlay(why));
 }
 
 const devRoute = () => {

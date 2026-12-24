@@ -169,7 +169,7 @@ function makeSiren() {
     src.start();
     return { src, vol };
   };
-  return { wail: voice(sirenLoop(5.2, 2, 620, 1480)), yelp: voice(sirenLoop(2.4, 8, 680, 1450)), air, pan, out, dry, wet };
+  return { wail: voice(sirenLoop(5.2, 2, 620, 1480)), yelp: voice(sirenLoop(2.4, 8, 680, 1450)), pack: voice(sirenLoop(6.4, 3, 560, 1300)), air, pan, out, dry, wet };
 }
 let sirens = null,
   yelping = false;
@@ -178,9 +178,11 @@ function siren() {
   if (!AC) return;
   if (!sirens) sirens = makeSiren();
   let c = null,
-    d = 1e4;
+    d = 1e4,
+    crowd = 0;
   for (const q of cops) {
     const e = Math.hypot(q.x - P.x, q.y - P.y);
+    crowd += clamp(1.4 - e / 1000, 0, 1);
     if (e < d) {
       d = e;
       c = q;
@@ -188,8 +190,10 @@ function siren() {
   }
   const S = sirens,
     to = (param, v, s = 0.12) => param.setTargetAtTime(v, AC.currentTime, s),
-    near = clamp(1 - d / 1300, 0, 1);
-  to(S.out.gain, muted ? 0 : 0.05 * near ** 1.5, 0.2);
+    near = clamp(1 - d / 1300, 0, 1),
+    more = clamp((crowd - 1) / 7, 0, 1); // de uma viatura até oito em volta
+  to(S.out.gain, muted ? 0 : (0.035 + 0.085 * more) * near ** 1.3, 0.3);
+  to(S.pack.vol.gain, crowd > 2 ? 0.25 + 0.55 * more : 0, 0.5); // coro das outras viaturas
   if (!c) return;
   yelping = d < (yelping ? 330 : 230);
   to(S.wail.vol.gain, yelping ? 0 : 1, 0.05);

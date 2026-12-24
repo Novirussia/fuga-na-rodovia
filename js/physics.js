@@ -148,7 +148,7 @@ function aimAt(c, dt, dist) {
   if (c.aim > 0) {
     c.aim -= dt;
     if (c.aim <= 0) {
-      c.burst = 3;
+      c.burst = Math.min(7 + Math.floor(T / 14), 18); // rajada cresce com o tempo
       c.shotT = 0;
       const t = d / 850;
       c.sa = Math.atan2(P.y + P.vy * t * 0.75 - c.y, P.x + P.vx * t * 0.75 - c.x);
@@ -157,8 +157,10 @@ function aimAt(c, dt, dist) {
     c.shotT -= dt;
     if (c.shotT <= 0) {
       c.burst--;
-      c.shotT = 0.11;
-      const a = c.sa + rnd(-0.05, 0.05);
+      c.shotT = 0.08;
+      /* a mira corrige devagar durante a rajada: dá para escapar mudando de direção */
+      c.sa += clamp(wrap(Math.atan2(P.y - c.y, P.x - c.x) - c.sa), -0.03, 0.03);
+      const a = c.sa + rnd(-0.08, 0.08);
       shots.push({
         x: c.x + Math.cos(a) * 30,
         y: c.y + Math.sin(a) * 30,
@@ -288,6 +290,13 @@ function update(dt) {
       spawnSpikes();
       spikeT = Math.max(3.5, 13 - T / 18);
     }
+    blockT -= dt;
+    if (blockT <= 0 && Math.abs(P.vy) > 120 && Math.abs(P.x - roadX(P.y)) < ROAD) {
+      spawnBlock();
+      blockT = Math.max(24, 46 - T / 10);
+      unitT = Math.max(unitT, 7);
+      spikeT = Math.max(spikeT, 7);
+    }
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);
@@ -333,12 +342,12 @@ function update(dt) {
       drive(c, dt, 0, 0, 0, 0, 0.9);
       if (Math.random() < 0.25) smoke(c.x, c.y, '#cfd3da', 8);
     } else {
-      const boost = d > 650 ? 1.3 : 1;
+      const boost = d > 480 ? 1.35 : 1;
       drive(
         c,
         dt,
         clamp(diff * 3, -1, 1),
-        c.t.acc * boost * pace(),
+        c.t.acc * boost * pace() * 1.25,
         c.t.max * pace() * boost * (Math.abs(diff) > 1.6 ? 0.55 : 1),
         c.t.turn,
         Math.abs(diff) > 1 ? 3 : 6,
@@ -366,7 +375,7 @@ function update(dt) {
     for (const o of oils)
       if (c.stun <= 0 && Math.abs(o.x - c.x) < 26 && Math.abs(o.y - c.y) < 26) c.stun = 1.4;
     for (const s of strips)
-      if (c.stun <= 0 && s.owner !== c && segHit(c, s)) {
+      if (c.stun <= 0 && s.owner !== c && !s.block && segHit(c, s)) {
         c.stun = 1.6;
         c.hp -= 15;
         sparks(c.x, c.y, 8);
@@ -403,7 +412,7 @@ function update(dt) {
     }
     for (const c of cops) {
       const q = collide(c, u);
-      if (q > 110) {
+      if (q > 110 && !u.block) {
         c.hp -= q * 0.13;
         u.hp -= q * 0.1;
       }
@@ -440,6 +449,15 @@ function update(dt) {
       }
     }
   }
+  barriers = barriers.filter((o) => {
+    if (Math.abs(o.x - P.x) < 34 && Math.abs(o.y - P.y) < 24) {
+      debris(o.x, o.y, 10, '#ff7a1a');
+      sparks(o.x, o.y, 6);
+      hurt(2);
+      return false;
+    }
+    return Math.abs(o.y - P.y) < 2200;
+  });
   for (const s of shots) {
     const ox = s.x,
       oy = s.y;
@@ -454,7 +472,7 @@ function update(dt) {
       s.life = 0;
       sparks(P.x, P.y, 7);
       bulletHit();
-      hurt(4 * harm());
+      hurt(1.8 * harm());
     }
   }
 

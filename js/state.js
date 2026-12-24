@@ -9,12 +9,14 @@ let P,
   skids,
   parts,
   wrecks,
+  barriers,
   T,
   score,
   state = 'menu',
   spawnT,
   unitT,
   spikeT,
+  blockT,
   level,
   biome,
   msgT = 0,
@@ -58,6 +60,7 @@ function reset() {
   skids = [];
   parts = [];
   wrecks = [];
+  barriers = [];
   cells.clear();
   T = 0;
   score = 0;
@@ -67,6 +70,7 @@ function reset() {
   spawnT = 1.2;
   unitT = 14;
   spikeT = 10;
+  blockT = 40;
   level = 1;
   biome = 0;
   bust = 0;
@@ -156,8 +160,8 @@ function place(c) {
     c.y = c.py = P.y + Math.sin(head + rel) * R;
   } while (R < 1350 && onScreen(c.x, c.y, 60));
   c.a = c.pa = Math.atan2(P.y - c.y, P.x - c.x);
-  c.vx = Math.cos(c.a) * c.t.max * pace() * 0.6;
-  c.vy = Math.sin(c.a) * c.t.max * pace() * 0.6;
+  c.vx = Math.cos(c.a) * c.t.max * pace() * 0.85;
+  c.vy = Math.sin(c.a) * c.t.max * pace() * 0.85;
   c.aim = c.burst = 0;
 }
 function spawnCop(type) {
@@ -219,4 +223,37 @@ function spawnSpikes() {
       quiet: true,
     }),
   );
+}
+/* bloqueio: viaturas fecham um lado da via e uma fileira de spikes fecha o outro.
+   Dá para sair pelo acostamento, encarar os spikes ou abrir caminho na batida */
+function spawnBlock() {
+  const dir = P.vy > 100 ? 1 : -1,
+    y = P.y + dir * (Math.max(H / zoom, 900) * 0.95 + 200),
+    s = Math.random() < 0.5 ? -1 : 1,
+    half = ROAD / 2,
+    n = 4;
+  for (let i = 0; i < n; i++) {
+    const t = i % 2 ? SUV : VIAT,
+      x = roadX(y) + s * (i + 0.5) * (half / n);
+    units.push(
+      car(x, y + rnd(-7, 7), (i % 2 ? Math.PI : 0) + rnd(-0.14, 0.14), {
+        t,
+        l: t.l,
+        w: t.w,
+        mass: 5,
+        hp: 80,
+        max: 80,
+        cool: rnd(0.2, 1),
+        aim: 0,
+        burst: 0,
+        side: s,
+        fixed: true,
+        block: true,
+        quiet: t === VIAT,
+      }),
+    );
+    barriers.push({ x, y: y - dir * 74, a: rnd(-0.1, 0.1) });
+  }
+  strips.push({ x: roadX(y) - s * half * 0.5, y, len: half - 8, life: 40, block: true });
+  say('BLOQUEIO NA RODOVIA!');
 }

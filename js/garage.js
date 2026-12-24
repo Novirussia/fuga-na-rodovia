@@ -154,10 +154,9 @@ const persist = () => {
 };
 const cashFmt = (v) => '$ ' + v.toLocaleString('pt-BR');
 let earned = 0;
+/* o ganho da fuga só entra na carteira quando o servidor confirma */
 function earn(v) {
-  save.money += v;
   earned += v;
-  persist();
 }
 function stats(c, u) {
   const n = (k) => Math.min(u[k] || 0, c.lim);
@@ -184,17 +183,39 @@ const SHOW = {
   pneu: [['Pneu furado dura', (s) => num(s.flatT, 1) + ' s']],
 };
 let notice = null;
-function buy(c, u, key, label, price) {
-  const before = stats(c, u);
-  save.money -= price;
-  u[key] = (u[key] || 0) + 1;
-  const after = stats(c, u);
-  notice = {
-    title: label + ' nível ' + u[key] + ' instalado no ' + c.name,
-    lines: SHOW[key].map(([n, f]) => n + ': ' + f(before) + ' → ' + f(after)),
-  };
+let buying = false;
+/* tenta comprar no servidor; done() monta o aviso de sucesso */
+async function checkout(car, up, done) {
+  if (buying) return;
+  buying = true;
+  const ok = await purchase(car, up);
+  buying = false;
+  notice = ok ? done() : { title: 'A compra não foi feita.', lines: ['Confira a internet e tente de novo.'] };
   changed();
 }
+const buyUpgrade = (c, u, key, label) => {
+  const before = stats(c, u);
+  return checkout(c.id, key, () => {
+    const now = save.owned[c.id],
+      after = stats(c, now);
+    return {
+      title: label + ' nível ' + now[key] + ' instalado no ' + c.name,
+      lines: SHOW[key].map(([n, f]) => n + ': ' + f(before) + ' → ' + f(after)),
+    };
+  });
+};
+const buyCar = (c) =>
+  checkout(c.id, null, () => {
+    save.car = c.id;
+    return {
+      title: 'Você comprou o ' + c.name + '!',
+      lines: [
+        'Velocidade: ' + num(c.speed * 0.4) + ' km/h',
+        'Lataria: ' + c.hp + ' pts',
+        'Melhorias até o nível ' + c.lim,
+      ],
+    };
+  });
 
 /* foto do carro, tirada uma vez só */
 function carPhoto(c) {
@@ -237,20 +258,7 @@ function renderShop() {
     const now = stats(c, u || {});
     el('div', 'info', num(now.vmax * 0.4) + ' km/h · Lataria ' + now.hp, t);
     if (!u)
-      btn(head, cashFmt(c.price), save.money < c.price, () => {
-        save.money -= c.price;
-        save.owned[c.id] = {};
-        save.car = c.id;
-        notice = {
-          title: 'Você comprou o ' + c.name + '!',
-          lines: [
-            'Velocidade: ' + num(c.speed * 0.4) + ' km/h',
-            'Lataria: ' + c.hp + ' pts',
-            'Melhorias até o nível ' + c.lim,
-          ],
-        };
-        changed();
-      });
+      btn(head, cashFmt(c.price), save.money < c.price, () => buyCar(c));
     else
       btn(head, sel ? 'Em uso' : 'Usar', sel, () => {
         save.car = c.id;
@@ -278,7 +286,7 @@ function renderShop() {
           t2,
         );
       btn(grid, n >= c.lim ? 'Máximo' : cashFmt(price), n >= c.lim || save.money < price, () =>
-        buy(c, u, key, label, price),
+        buyUpgrade(c, u, key, label),
       );
     }
   }

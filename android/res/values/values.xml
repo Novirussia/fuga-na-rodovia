@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Fuga na rodovia</string>
+  <color name="ink">#10141d</color>
+  <color name="icon_back">#2b3a55</color>
+  <style name="Game" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/ink</item>
+    
+  </style>
+</resources>
