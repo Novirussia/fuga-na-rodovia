@@ -8,7 +8,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - run: git clone -q --depth 1 -b apk "https://github.com/${{ github.repository }}" .
       - run: ./android/build.sh
       - name: Guarda o APK sem assinatura
         run: |
