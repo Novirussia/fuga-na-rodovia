@@ -2,8 +2,7 @@
 let AC,
   noise,
   muted = false,
-  sirenT = 0,
-  sirenHi = false,
+  sirens = null,
   lastBoom = 0;
 function beep(f, d, delay = 0, vol = 0.05, type = 'square') {
   if (!AC || muted) return;
@@ -36,19 +35,48 @@ function boom() {
   s.connect(f).connect(v).connect(AC.destination);
   s.start();
 }
-function siren(dt) {
-  sirenT -= dt;
-  if (sirenT > 0) return;
-  sirenT = 0.45;
-  let n = 1e4;
-  for (const c of cops) n = Math.min(n, Math.hypot(c.x - P.x, c.y - P.y));
-  if (n < 900) {
-    sirenHi = !sirenHi;
-    beep(sirenHi ? 880 : 620, 0.4, 0, 0.03 * (1 - n / 1000), 'triangle');
-  }
+/* sirene: um oscilador cujo tom sobe e desce (o LFO faz a varredura) */
+function sirenVoice(base, depth) {
+  const osc = AC.createOscillator(),
+    lfo = AC.createOscillator(),
+    sweep = AC.createGain(),
+    filter = AC.createBiquadFilter(),
+    vol = AC.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.value = base;
+  lfo.type = 'triangle';
+  lfo.frequency.value = 0.3;
+  sweep.gain.value = depth;
+  filter.type = 'lowpass';
+  filter.frequency.value = 2200;
+  vol.gain.value = 0;
+  lfo.connect(sweep).connect(osc.frequency);
+  osc.connect(filter).connect(vol).connect(AC.destination);
+  osc.start();
+  lfo.start();
+  return { lfo, vol };
 }
+/* as duas viaturas mais próximas tocam: longe é o toque longo, perto é o rápido */
+function siren() {
+  if (!AC) return;
+  if (!sirens) sirens = [sirenVoice(950, 320), sirenVoice(820, 250)];
+  const near = cops.map((c) => Math.hypot(c.x - P.x, c.y - P.y)).sort((a, b) => a - b);
+  sirens.forEach((s, i) => {
+    const d = near[i] ?? Infinity,
+      level = muted || d > 1500 ? 0 : 0.012 + 0.04 * clamp(1 - d / 1100, 0, 1);
+    s.vol.gain.setTargetAtTime(level * (i ? 0.6 : 1), AC.currentTime, 0.12);
+    s.lfo.frequency.setTargetAtTime(d < 260 ? 3.4 + i : 0.3 + i * 0.13, AC.currentTime, 0.08);
+  });
+}
+function sirenOff() {
+  if (sirens) for (const s of sirens) s.vol.gain.setTargetAtTime(0, AC.currentTime, 0.1);
+}
+document.addEventListener('visibilitychange', () => {
+  if (AC) AC[document.hidden ? 'suspend' : 'resume']();
+});
 $('mute').onclick = (e) => {
   muted = !muted;
+  if (muted) sirenOff();
   e.target.textContent = 'Som: ' + (muted ? 'desligado' : 'ligado');
   e.target.blur();
 };

@@ -73,6 +73,8 @@ function collide(a, b) {
   return top;
 }
 function hitProps(c) {
+  // viatura fora da tela atravessa o cenário, para chegar sempre até você
+  if (c !== P && Math.hypot(c.x - P.x, c.y - P.y) > Math.hypot(W, H) / 2 / zoom + 40) return;
   const i = Math.floor(c.y / 150);
   for (let k = i - 1; k <= i + 1; k++)
     for (const o of cell(k)) {
@@ -87,15 +89,18 @@ function hitProps(c) {
       c.x += dx * (m - d);
       c.y += dy * (m - d);
       const v = c.vx * dx + c.vy * dy;
-      if (v < 0) {
+      if (v < 0 && c !== P) {
+        // viatura só desliza em volta: cenário não causa dano nela
+        c.vx -= v * dx;
+        c.vy -= v * dy;
+      } else if (v < 0) {
         c.vx -= 1.4 * v * dx;
         c.vy -= 1.4 * v * dy;
         if (-v > 90) {
           sparks(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 8);
           debris(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 4, '#8a7a66');
           c.flash = 0.1;
-          if (c === P) hurt(-v * 0.035);
-          else c.hp += v * 0.12;
+          hurt(-v * 0.035);
         }
       }
     }
@@ -550,7 +555,7 @@ function update(dt) {
   flash -= dt;
   if (alive) {
     bust = clamp(bust + dt * (sp < 120 && touching ? 0.6 : -0.5), 0, 1);
-    siren(dt);
+    siren();
     if (P.hp <= 0) {
       flash = 0.25;
       explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { sp: P.sp } });

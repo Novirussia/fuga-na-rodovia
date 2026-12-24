@@ -86,6 +86,7 @@ addEventListener('blur', () => {
 
 function over(why) {
   state = 'over';
+  sirenOff();
   release();
   setD(false);
   $('msg').textContent = '';

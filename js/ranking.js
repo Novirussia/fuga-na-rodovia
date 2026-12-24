@@ -11,6 +11,18 @@ function localScores() {
   }
 }
 
+/* um lugar por apelido: fica só o melhor resultado de cada um */
+function bestPerName(list) {
+  const seen = new Set();
+  return [...list]
+    .sort((a, b) => b.score - a.score)
+    .filter((row) => {
+      const key = String(row.name).toLowerCase();
+      return !seen.has(key) && seen.add(key);
+    })
+    .slice(0, 20);
+}
+
 async function api(path, options = {}) {
   const res = await fetch(RANKING.url + '/rest/v1/' + path, {
     ...options,
@@ -36,7 +48,7 @@ async function showRanking() {
   $('rank').hidden = false;
   list.textContent = '';
   status.textContent = 'Carregando...';
-  let rows = localScores(),
+  let rows = bestPerName(localScores()),
     note = 'Somente neste aparelho.';
   if (online()) {
     try {
@@ -75,7 +87,7 @@ async function saveScore(event) {
   const { score, duration, run } = pending;
   pending = null;
   $('saveScore').hidden = true;
-  const list = [...localScores(), { name, score }].sort((a, b) => b.score - a.score).slice(0, 20);
+  const list = bestPerName([...localScores(), { name, score }]);
   try {
     localStorage.setItem('fuga-name', name);
     localStorage.setItem('fuga-rank', JSON.stringify(list));
@@ -86,7 +98,7 @@ async function saveScore(event) {
     const id = await run;
     if (!id) throw new Error('partida sem código do servidor');
     await rpc('submit_score', { p_run: id, p_name: name, p_score: score, p_duration: duration });
-    $('saveMsg').textContent = 'Enviada ao ranking global.';
+    $('saveMsg').textContent = 'Enviada. O ranking guarda o melhor resultado de cada apelido.';
   } catch (e) {
     $('saveMsg').textContent = 'Salva só no aparelho: o ranking global não aceitou ou está fora do ar.';
   }
