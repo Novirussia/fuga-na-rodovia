@@ -1,0 +1,112 @@
+/* ---------- painel do desenvolvedor ---------- */
+#dev {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  overflow: auto;
+  padding: 18px 16px;
+  background: #10141dfa;
+}
+#dev > div {
+  max-width: 460px;
+  margin: auto;
+}
+#dev h2,
+#dev h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  color: var(--amber);
+}
+#dev h2 {
+  margin: 0;
+}
+#dev h3 {
+  margin: 24px 0 8px;
+}
+#dev .ghost {
+  margin: 0;
+}
+.dev-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dev-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.dev-tiles div {
+  padding: 10px;
+  border-radius: 8px;
+  background: #1c2230;
+  font-size: 12px;
+}
+.dev-tiles b {
+  display: block;
+  font: 20px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.dev-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dev-btns .shop-btn {
+  min-width: 0;
+  background: #2b3448;
+  color: var(--paper);
+}
+.dev-btns .shop-btn.on {
+  background: var(--green);
+  color: var(--ink);
+}
+.dev-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  border-radius: 5px;
+  font-size: 14px;
+  background: linear-gradient(#34466b, #34466b) 0 0 / var(--part, 0%) 100% no-repeat #1c2230;
+}
+.dev-row span {
+  overflow-wrap: anywhere;
+}
+.dev-row b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.dev-row button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--red);
+  color: #fff;
+}
+#dev form {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+#dev input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  font: 16px var(--body);
+}
+#devOpen {
+  position: fixed;
+  z-index: 4;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 142px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 13px var(--display);
+}

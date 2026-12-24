@@ -1,0 +1,309 @@
+/* ---------- painel do desenvolvedor ----------
+   Abre com #dev no endereço. A senha é conferida no servidor; aqui não fica nenhuma cópia dela. */
+const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false };
+const devBox = document.createElement('div');
+devBox.id = 'dev';
+devBox.hidden = true;
+document.body.append(devBox);
+
+function make(tag, cls, text, parent) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+}
+const devCall = (name, body = {}) => rpc(name, { p_key: dev.key, ...body });
+const clock = (s) =>
+  s >= 3600 ? num(s / 3600, 1) + ' h' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+function devFrame(title) {
+  devBox.textContent = '';
+  devBox.hidden = false;
+  const root = make('div', '', null, devBox),
+    top = make('div', 'dev-top', null, root);
+  make('h2', '', title, top);
+  make('button', 'ghost', 'Fechar', top).onclick = () => {
+    devBox.hidden = true;
+    if (state === 'menu') renderHome();
+  };
+  return root;
+}
+function devLogin(message = '') {
+  const root = devFrame('Desenvolvedor'),
+    form = make('form', '', null, root),
+    input = make('input', '', null, form);
+  input.type = 'password';
+  input.placeholder = 'Senha';
+  input.setAttribute('aria-label', 'Senha');
+  input.autocomplete = 'current-password';
+  make('button', 'shop-btn', 'Entrar', form);
+  make('p', 'info', message, root);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    dev.key = input.value.trim();
+    devOpen();
+  };
+}
+async function devOpen() {
+  sirenOff();
+  if (!dev.key) return devLogin();
+  make('p', 'info', 'Carregando...', devFrame('Desenvolvedor'));
+  let data = null;
+  try {
+    data = await (await devCall('dev_stats')).json();
+  } catch (e) {
+    const offline = !/^HTTP 4/.test(e.message);
+    if (!dev.ready) return devLogin(offline ? 'Sem conexão com o servidor.' : 'Senha errada.');
+  }
+  if (data) {
+    try {
+      localStorage.setItem('fuga-dev', dev.key);
+    } catch (e) {}
+    devUnlock();
+  }
+  if (!devBox.hidden) devPanel(data);
+}
+
+function devPanel(data) {
+  const root = devFrame('Desenvolvedor');
+  devControls(make('div', '', null, root), data);
+  if (!data) return make('p', 'info', 'Estatísticas indisponíveis: sem conexão.', root);
+  const n = (v) => Number(v).toLocaleString('pt-BR');
+  make('h3', '', 'Estatísticas', root);
+  const tiles = make('div', 'dev-tiles', null, root);
+  for (const [label, value] of [
+    ['Jogadores', n(data.players)],
+    ['Jogadores hoje', n(data.players_today)],
+    ['Jogadores em 7 dias', n(data.players_week)],
+    ['Partidas', n(data.runs)],
+    ['Partidas hoje', n(data.runs_today)],
+    ['Jogando agora (aprox.)', n(data.active)],
+    ['Tempo médio', clock(data.avg_time)],
+    ['Maior fuga', clock(data.max_time)],
+    ['Tempo total jogado', clock(data.total_time)],
+    ['Pontuação média', n(data.avg_score)],
+    ['Maior pontuação', n(data.max_score)],
+    ['Viaturas destruídas', n(data.kills)],
+  ]) {
+    const t = make('div', '', null, tiles);
+    make('b', '', value, t);
+    t.append(label);
+  }
+  const bars = (title, rows, show) => {
+    make('h3', '', title, root);
+    if (!rows.length) make('p', 'info', 'Nada ainda.', root);
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    for (const r of rows) {
+      const line = make('div', 'dev-row', null, root);
+      line.style.setProperty('--part', (r[1] / max) * 100 + '%');
+      make('span', '', r[0], line);
+      make('b', '', show ? show(r) : n(r[1]), line);
+    }
+  };
+  bars('Últimos 7 dias', data.days, (r) => n(r[1]) + ' partidas · ' + n(r[2]) + ' jogadores');
+  bars(
+    'Carros mais usados',
+    data.cars.map(([id, v]) => [(CARS.find((c) => c.id === id) || { name: id }).name, v]),
+  );
+  bars('Como as partidas terminam', data.reasons);
+
+  make('h3', '', 'Ranking', root);
+  if (!data.scores.length) make('p', 'info', 'Nada ainda.', root);
+  for (const s of data.scores) {
+    const line = make('div', 'dev-row', null, root);
+    make('span', '', s.name, line);
+    make('b', '', n(s.score), line);
+    const del = make('button', '', 'Apagar', line);
+    del.onclick = async () => {
+      if (del.textContent === 'Apagar') return (del.textContent = 'Confirmar?');
+      del.disabled = true;
+      try {
+        await devCall('dev_delete_score', { p_id: s.id });
+        line.remove();
+      } catch (e) {
+        del.disabled = false;
+        del.textContent = 'Falhou';
+      }
+    };
+  }
+  make('button', 'ghost', 'Sair do modo desenvolvedor', make('p', '', null, root)).onclick = () => {
+    try {
+      localStorage.removeItem('fuga-dev');
+    } catch (e) {}
+    location.replace(location.pathname);
+  };
+}
+
+function devControls(root, data) {
+  const redraw = () => {
+    root.textContent = '';
+    devControls(root, data);
+  };
+  const group = (title) => {
+    make('h3', '', title, root);
+    return make('div', 'dev-btns', null, root);
+  };
+  const add = (box, label, fn, on) => {
+    make('button', 'shop-btn' + (on ? ' on' : ''), label, box).onclick = () => {
+      fn();
+      redraw();
+    };
+  };
+  const garage = (fn) => () => {
+    fn();
+    persist();
+    if (state === 'menu') reset();
+  };
+  let box = group('Garagem · ' + cashFmt(save.money));
+  add(box, '+ $ 100 mil', garage(() => (save.money += 1e5)));
+  add(box, '+ $ 1 milhão', garage(() => (save.money += 1e6)));
+  add(box, 'Zerar dinheiro', garage(() => (save.money = 0)));
+  add(
+    box,
+    'Liberar todos os carros',
+    garage(() => {
+      for (const c of CARS) save.owned[c.id] = save.owned[c.id] || {};
+    }),
+  );
+  const level = (v) =>
+    garage(() => {
+      const c = CARS.find((c) => c.id === save.car);
+      for (const [key] of UPS) save.owned[c.id][key] = v ? c.lim : 0;
+    });
+  add(box, 'Melhorias no máximo', level(true));
+  add(box, 'Tirar melhorias', level(false));
+
+  box = group('Carro em uso');
+  for (const c of CARS)
+    add(
+      box,
+      c.name,
+      garage(() => {
+        save.owned[c.id] = save.owned[c.id] || {};
+        save.car = c.id;
+      }),
+      save.car === c.id,
+    );
+
+  box = group('Trapaças');
+  const flip = (k) => () => {
+    dev[k] = !dev[k];
+    if (dev[k] && state === 'play') dev.cheated = true;
+  };
+  add(box, 'Imortal', flip('god'), dev.god);
+  add(box, 'Gasolina infinita', flip('fuel'), dev.fuel);
+  add(box, 'Sem polícia', flip('calm'), dev.calm);
+
+  if (state !== 'play')
+    return make('p', 'info', 'Durante a partida, abra o botão DEV para mudar tempo, região, polícia e itens.', root);
+  const live = (fn) => () => {
+    dev.cheated = true;
+    fn();
+  };
+  box = group('Partida · ' + clock(T));
+  add(box, '+ 30 s', live(() => (T += 30)));
+  add(box, '+ 2 min', live(() => (T += 120)));
+  add(box, 'Destruir viaturas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
+  add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
+  box = group('Região');
+  BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
+  box = group('Chamar polícia');
+  for (const t of TYPES)
+    add(
+      box,
+      t.name,
+      live(() => {
+        spawnCop(t);
+      }),
+    );
+  box = group('Soltar item na frente');
+  const names = { G: 'Gasolina', $: 'Malote', N: 'Nitro', E: 'Escudo', '+': 'Reparo', P: 'Pulso', O: 'Óleo' };
+  for (const k in ITEMS)
+    add(box, names[k] || k, live(() => boxes.push({ x: P.x + P.vx * 0.6, y: P.y + P.vy * 0.6, k })));
+}
+
+/* leva o carro para o começo da próxima faixa daquela região */
+function devTravel(i) {
+  let n = Math.floor(-P.y / SPAN) + 1;
+  while (((n % 4) + 4) % 4 !== i) n++;
+  P.y = P.py = -(n * SPAN + 60);
+  P.x = P.px = roadX(P.y);
+  camX = P.x;
+  camY = P.y;
+  cops = [];
+  units = [];
+  strips = [];
+  shots = [];
+  boxes = [];
+  skids = [];
+  oils = [];
+  heli = null;
+  nextBox = P.y - 700;
+  nextGas = P.y - 2600;
+}
+
+/* só depois da senha certa: liga as trapaças e o botão DEV.
+   Partida com trapaça não entra no ranking, no recorde nem nas estatísticas. */
+function devUnlock() {
+  if (dev.ready) return;
+  dev.ready = true;
+  const open = make('button', '', 'DEV', document.body);
+  open.id = 'devOpen';
+  open.onclick = devOpen;
+
+  const base = { update, reset, over, offerScore, endPlay };
+  update = (dt) => {
+    if (!devBox.hidden) return; // painel aberto pausa a partida
+    if (state === 'play') {
+      if (dev.god) {
+        P.hp = P.max;
+        bust = P.flat = 0;
+      }
+      if (dev.fuel) P.fuel = 100;
+      if (dev.calm) {
+        cops = [];
+        units = [];
+        strips = [];
+        heli = null;
+        spawnT = unitT = spikeT = heliT = 1;
+      }
+    }
+    base.update(dt);
+  };
+  reset = () => {
+    base.reset();
+    dev.cheated = dev.god || dev.fuel || dev.calm;
+  };
+  over = (why) => {
+    const keep = best;
+    base.over(why);
+    if (!dev.cheated) return;
+    best = keep;
+    try {
+      localStorage.setItem('fuga-best', keep);
+    } catch (e) {}
+    $('sBest').textContent = keep.toLocaleString('pt-BR');
+    $('record').textContent = 'Partida de teste: não conta';
+  };
+  offerScore = (value, seconds) => base.offerScore(dev.cheated ? 0 : value, seconds);
+  endPlay = (why) => (dev.cheated ? undefined : base.endPlay(why));
+}
+
+const devRoute = () => {
+  if (location.hash !== '#dev') return;
+  history.replaceState(null, '', location.pathname);
+  devOpen();
+};
+addEventListener('hashchange', devRoute);
+addEventListener('load', async () => {
+  try {
+    dev.key = localStorage.getItem('fuga-dev') || '';
+  } catch (e) {}
+  if (location.hash === '#dev') return devRoute();
+  if (!dev.key) return;
+  try {
+    await devCall('dev_stats');
+    devUnlock();
+  } catch (e) {}
+});

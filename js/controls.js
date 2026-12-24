@@ -73,7 +73,7 @@ const MAP = {
 for (const ev of ['keydown', 'keyup'])
   addEventListener(ev, (e) => {
     const k = MAP[e.key.toLowerCase()];
-    if (k && state === 'play') {
+    if (k && state === 'play' && !/INPUT/.test(e.target.tagName)) {
       keys[k] = ev === 'keydown';
       e.preventDefault();
     }
@@ -108,6 +108,7 @@ function over(why) {
   $('sDist').textContent = (dist / 8000).toFixed(1).replace('.', ',') + ' km';
   $('sBest').textContent = best.toLocaleString('pt-BR');
   offerScore(s, T);
+  endPlay(why);
   clearTimeout(endId);
   endId = setTimeout(() => {
     $('end').hidden = false;
@@ -125,6 +126,7 @@ function start() {
   reset();
   state = 'play';
   startRun();
+  startPlay();
   $('screen').style.display = 'none';
   $('end').hidden = true;
   $('go').blur();

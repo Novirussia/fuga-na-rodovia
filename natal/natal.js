@@ -295,22 +295,3 @@ const tag = document.createElement('p');
 tag.className = 'natal-tag';
 tag.textContent = 'ESPECIAL DE NATAL';
 $('title').before(tag);
-
-/* presente por link: entrega o trenó neste aparelho (aqui fica só o resumo do código) */
-async function redeemGift() {
-  const code = new URLSearchParams(location.hash.slice(1)).get('presente');
-  if (!code || !crypto.subtle) return;
-  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
-  const hex = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  if (hex !== 'b35639fc5ecdc09ee0c62bf148eb33b56efd2507866de160879c239bfc8af1b1') return;
-  save.owned.treno = save.owned.treno || {};
-  save.car = 'treno';
-  persist();
-  history.replaceState(null, '', location.pathname);
-  if (state === 'menu') {
-    reset();
-    renderHome();
-  }
-}
-addEventListener('hashchange', redeemGift);
-addEventListener('load', redeemGift); // depois que o resto do jogo carregou

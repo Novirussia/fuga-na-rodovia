@@ -157,9 +157,9 @@ function place(c) {
   c.vy = Math.sin(c.a) * c.t.max * pace() * 0.6;
   c.aim = c.burst = 0;
 }
-function spawnCop() {
+function spawnCop(type) {
   const avail = TYPES.filter((t) => T >= t.at),
-    t = Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0];
+    t = type || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
   const c = car(0, 0, 0, {
     t,
     l: t.l,
