@@ -13,6 +13,6 @@ jobs:
       - name: Guarda o APK sem assinatura
         run: |
           mkdir /tmp/o && cp android/out/fuga.apk /tmp/o/ && cd /tmp/o
-          git init -q -b apk-build && git add . 
+          git init -q --object-format=sha256 -b apk-build && git add . 
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "APK sem assinatura"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-build
