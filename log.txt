@@ -1,0 +1,1 @@
+12-24 14:35:50.824  2379  2411 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
