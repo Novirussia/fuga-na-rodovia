@@ -1,0 +1,6 @@
+12-24 14:44:15.835   507   542 I ActivityManager: Start proc 2329:com.android.webview:webview_service/u0a103 for service {com.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-24 14:44:15.877  2304  2343 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-24 14:44:15.927   507  2244 I ActivityManager: Start proc 2368:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {io.github.novirussia.fuga/org.chromium.content.app.SandboxedProcessService0:0}
+12-24 14:44:15.943  2368  2368 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=1 isBundle=false processName=com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-24 14:44:16.087  2304  2362 W chromium: [WARNING:display_webview.cc(32)] WebView overlays are enabled!
+12-24 14:45:07.829  2368  2384 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
