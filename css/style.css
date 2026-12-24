@@ -35,6 +35,15 @@ canvas {
   width: 100%;
   height: 100%;
 }
+#c3d,
+#c {
+  position: absolute;
+  inset: 0;
+}
+/* bordas levemente escuras */
+#c {
+  background: radial-gradient(ellipse at center, transparent 58%, #05081055 100%);
+}
 #hud {
   position: absolute;
   top: 10px;
@@ -162,15 +171,22 @@ button:focus-visible {
 #screen {
   position: absolute;
   inset: 0;
-  background: #10141de0;
+  background: linear-gradient(#10141dd0, #10141d00 34%, #10141d00 60%, #10141de6 84%);
   display: flex;
   overflow: auto;
   padding: 20px;
   z-index: 3;
 }
 #card {
-  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
   max-width: 360px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 5vh 0 3vh;
+  box-sizing: border-box;
   text-align: center;
 }
 h1 {
@@ -181,26 +197,6 @@ h1 {
 #card p {
   margin: 8px 0;
   line-height: 1.45;
-}
-#card ul {
-  list-style: none;
-  padding: 0;
-  margin: 14px 0;
-  text-align: left;
-  display: grid;
-  gap: 5px;
-  font-size: 13px;
-}
-#card li b {
-  display: inline-block;
-  width: 22px;
-  height: 22px;
-  line-height: 22px;
-  text-align: center;
-  border-radius: 5px;
-  margin-right: 8px;
-  color: var(--ink);
-  font-family: var(--display);
 }
 [hidden] {
   display: none !important;
@@ -398,11 +394,10 @@ h1 {
   -webkit-user-select: text;
 }
 
+/* espaço por onde se vê o carro */
 #heroCar {
-  display: block;
-  width: 180px;
-  height: 120px;
-  margin: 18px auto 6px;
+  flex: 1;
+  min-height: 150px;
 }
 #heroStats {
   opacity: 0.85;
@@ -416,4 +411,9 @@ h1 {
   display: flex;
   justify-content: center;
   gap: 10px;
+}
+
+/* o painel só aparece depois que a partida começa */
+#game.menu > :is(#hud, #mute, #zone, #bDrift) {
+  visibility: hidden;
 }

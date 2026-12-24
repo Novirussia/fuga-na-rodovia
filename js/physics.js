@@ -74,7 +74,7 @@ function collide(a, b) {
 }
 function hitProps(c) {
   // viatura fora da tela atravessa o cenário, para chegar sempre até você
-  if (c !== P && Math.hypot(c.x - P.x, c.y - P.y) > Math.hypot(W, H) / 2 / zoom + 40) return;
+  if (c !== P && !onScreen(c.x, c.y, 40)) return;
   const i = Math.floor(c.y / 150);
   for (let k = i - 1; k <= i + 1; k++)
     for (const o of cell(k)) {
@@ -258,7 +258,7 @@ function update(dt) {
         life: 3,
       });
     if (Math.random() < 0.5)
-      smoke(P.x - fx * 24, P.y - fy * 24, off ? BIOMES[biome].speck : '#d8dbe0', rnd(5, 9));
+      smoke(P.x - fx * 24, P.y - fy * 24, off || BIOMES[biome].snow ? BIOMES[biome].speck : '#d8dbe0', rnd(5, 9));
   }
   if (P.nitro > 0) part(3, P.x - fx * 28, P.y - fy * 28, -fx * 60, -fy * 60, 0.22, 13);
   if (P.hp < P.max * 0.45 && Math.random() < (P.hp < P.max * 0.25 ? 0.4 : 0.15))
@@ -558,7 +558,7 @@ function update(dt) {
     siren();
     if (P.hp <= 0) {
       flash = 0.25;
-      explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { sp: P.sp } });
+      explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { model: P.model } });
       over('Carro destruído');
     } else if (bust >= 1) over('Você foi preso');
     else if (dry && Math.hypot(P.vx, P.vy) < 35) over('Sem combustível');

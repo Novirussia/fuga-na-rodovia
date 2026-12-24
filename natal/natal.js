@@ -1,201 +1,283 @@
 /* ---------- especial de Natal ----------
    Tudo do evento fica nesta pasta. Para desligar, tire as duas linhas de natal/ do index.html. */
 
-/* mapa: Polo Norte */
-Object.assign(BIOMES[0], { name: 'Polo Norte', ground: '#e8f1f8', speck: '#c9dcea', edge: '#ffffff', road: '#657183' });
-Object.assign(BIOMES[1], { name: 'Bosque de Natal', ground: '#d5e6ee', speck: '#b8d0de', edge: '#f2f8fc', road: '#586576' });
-Object.assign(BIOMES[2], { name: 'Vila do Papai Noel', ground: '#8795b8', speck: '#7886aa', edge: '#c8d3ea', road: '#3c455c', dark: 0.24 });
-Object.assign(BIOMES[3], { name: 'Geleiras', ground: '#d3eaf5', speck: '#aed3e8', edge: '#e9f7ff', road: '#5d738a' });
-BIOMES.forEach((b, i) => {
-  GROUND[i] = tile(b.ground, b.speck, '#ffffff', i === 0);
-  ASPHALT[i] = tile(b.road, '#0000002e', '#ffffff30');
+/* mapa: Polo Norte, com luz fria de inverno */
+const winter = { edge: '#dfe9f2', road: '#565f6c', snow: 0.75, night: 0, air: 'snow' };
+Object.assign(BIOMES[0], winter, {
+  name: 'Polo Norte',
+  ground: '#e9f1f8',
+  speck: '#c6d7e6',
+  sun: [1.9, 1.55, 1.25],
+  sky: [0.44, 0.58, 0.86],
+  bounce: [0.3, 0.34, 0.44],
+  fog: [0.72, 0.72, 0.86],
 });
-const drift_ = [
-  blob(10, '#c9dae6', 12, 0.8, 2, '#fff'),
-  blob(5, '#8fc3dd', 8, 0.85, 3, '#d8f2ff'),
-  blob(4, '#2f6255', 10, 0.45, 4),
-];
-DECO.fill(drift_);
+Object.assign(BIOMES[1], winter, {
+  name: 'Bosque de Natal',
+  ground: '#dfe9f3',
+  speck: '#b9cde0',
+  sun: [1.7, 1.15, 0.8],
+  sky: [0.38, 0.42, 0.7],
+  bounce: [0.28, 0.25, 0.36],
+  fog: [0.62, 0.46, 0.56],
+  night: 0.25,
+});
+Object.assign(BIOMES[2], winter, {
+  name: 'Vila do Papai Noel',
+  ground: '#a9b8d6',
+  speck: '#8698bd',
+  edge: '#b9c6df',
+  road: '#40475a',
+  sun: [0.4, 0.5, 0.85],
+  sky: [0.22, 0.28, 0.54],
+  bounce: [0.14, 0.15, 0.26],
+  fog: [0.05, 0.075, 0.17],
+  night: 1,
+});
+Object.assign(BIOMES[3], winter, {
+  name: 'Geleiras',
+  ground: '#d5ebf6',
+  speck: '#a3cbe2',
+  edge: '#d9edf8',
+  sun: [1.7, 1.75, 1.8],
+  sky: [0.42, 0.64, 0.9],
+  bounce: [0.26, 0.38, 0.48],
+  fog: [0.5, 0.72, 0.88],
+  snow: 0.95,
+});
 
-/* enfeites do cenário */
-const gift = (col, ribbon, label) =>
-  sprite(48, 48, (x) => {
-    rr(x, -18, -14, 36, 34, 5, '#10141d');
-    rr(x, -16, -12, 32, 30, 3, col);
-    x.fillStyle = ribbon;
-    x.fillRect(-3.5, -12, 7, 30);
-    x.fillRect(-16, -0.5, 32, 7);
-    rr(x, -17, -15, 34, 8, 2, col);
-    x.fillStyle = ribbon;
-    x.fillRect(-3.5, -15, 7, 8);
-    for (const s of [-1, 1]) {
-      x.beginPath();
-      x.ellipse(s * 7, -18, 8, 4.5, s * 0.45, 0, TAU);
-      x.fill();
-    }
-    circ0(x, 0, -16, 3.5, '#ffd23f');
-    if (label) {
-      circ0(x, 0, 4, 10, '#fff');
-      x.fillStyle = '#10141d';
-      x.font = '15px Impact,"Arial Black",sans-serif';
-      x.textAlign = 'center';
-      x.textBaseline = 'middle';
-      x.fillText(label, 0, 5);
-    }
+/* ---------- modelos ---------- */
+const FESTIVE = ['#ff3a2a', '#ffd23f', '#3fb8ff', '#4fe07a'];
+const GOLD = '#ffc93a',
+  RED = '#d21f2b',
+  SNOW = '#f6faff';
+function giftBox(m, w, h, col, ribbon) {
+  m.box(0, 0, 0, w, h, w, col, SATIN);
+  m.box(0, h - 5, 0, w + 2.4, 5.4, w + 2.4, col, PAINT);
+  m.box(0, 0, 0, w * 0.2, h + 0.9, w + 3, ribbon, PAINT);
+  m.box(0, 0, 0, w + 3, h + 0.9, w * 0.2, ribbon, PAINT);
+  for (const s of [-1, 1]) {
+    const q = w * 0.27;
+    m.rod([0, h + 1, 0], [s * q, h + 7, s * 2], 1.2, ribbon, PAINT, 6, 3.2);
+    m.rod([s * q, h + 7, s * 2], [s * q * 1.5, h + 3, s * 3], 3.2, ribbon, PAINT, 6, 1);
+  }
+  m.ball(0, h + 2.4, 0, 2.6, ribbon, PAINT, 8);
+}
+/* caixas de item viram presentes; a letra continua flutuando em cima */
+for (const k in ITEMS)
+  boxMesh[k] = new Mesh((m) => {
+    if (k !== 'G') return giftBox(m, 26, 22, ITEMS[k], '$OP'.includes(k) ? RED : '#ffffff');
+    jerrycan(m);
+    for (const s of [-1, 1]) m.rod([-3, 29, 0], [-3, 34, s * 8], 1, '#2faf5f', PAINT, 6, 3.4);
   });
 
-/* caixas de item viram presentes (a letra continua mostrando o que tem dentro) */
-for (const k in ITEMS)
-  if (k !== 'G') boxSprite[k] = gift(ITEMS[k], k === '$' || k === 'O' || k === 'P' ? '#d8252f' : '#fff', k);
-const gasCan = boxSprite.G;
-boxSprite.G = sprite(48, 48, (x) => {
-  x.drawImage(gasCan, -24, -24, 48, 48);
-  for (const s of [-1, 1]) path(x, [0, -14, s * 11, -21, s * 11, -8], '#2faf5f');
-  circ0(x, 0, -14, 4, '#ffd23f');
+const giftPile = (a, b, c) =>
+  new Mesh((m) => {
+    m.at(0, -3, 0, 1, 0.3, () => giftBox(m, 32, 26, a, GOLD));
+    m.at(-3, 24, 2, 1, 1.1, () => giftBox(m, 20, 16, b, SNOW));
+    m.at(20, -3, 17, 1, 0.8, () => giftBox(m, 17, 14, c, RED));
+  });
+const snowman = new Mesh((m) => {
+  m.ball(0, 9, 0, 14, SNOW, SATIN, 12, 0.92);
+  m.ball(0, 28, 0, 10, SNOW, SATIN, 12);
+  m.ball(0, 43, 0, 7.4, SNOW, SATIN, 12);
+  m.cone(0, 48, 0, 9.5, 9.5, 1.4, 12, '#1a1d25', SATIN);
+  m.cone(0, 49, 0, 6, 5.6, 9, 12, '#1a1d25', SATIN);
+  m.cone(0, 49.4, 0, 6.3, 6.3, 2.4, 12, RED, SATIN);
+  m.cone(0, 34.5, 0, 8, 6.6, 4, 12, RED, SATIN);
+  m.box(7, 25, 3.4, 2.6, 11, 4, RED, SATIN);
+  m.rod([6.5, 43, 0], [15, 42, 0], 1.7, '#ff8a1f', MATTE, 6, 0.2);
+  for (const s of [-1, 1]) {
+    m.ball(6.4, 45.4, s * 2.6, 1.1, '#10141d', GLASS, 6);
+    m.rod([0, 30, s * 8], [3, 38, s * 21], 0.9, '#5a3d27');
+  }
+  for (const y of [23, 28, 33]) m.ball(9.6 - Math.abs(28 - y) * 0.2, y, 0, 1.2, '#10141d', SATIN, 6);
 });
-
-const LIGHTS = ['#ff4438', '#ffd23f', '#54c8ff', '#63e08a'];
-function xmasTree(x, y, kx, ky, sc, n) {
-  const h = 85 * sc,
-    set = L.snowpine;
-  g.globalAlpha = 0.25;
-  img(set[0], x + h * 0.32, y + h * 0.26, 0, sc);
-  g.globalAlpha = 1;
-  for (let i = 0; i < set.length; i++) {
-    const q = (h * i) / (set.length - 1);
-    img(set[i], x + kx * q, y + ky * q - q * 0.12, 0, sc);
-  }
-  const blink = (performance.now() / 420) | 0;
-  for (let i = 0; i < 9; i++) {
-    const f = i / 9,
-      a = i * 2.4 + n * 7,
-      r = 24 * (1 - f) * sc,
-      q = h * f;
-    circ(g, x + kx * q + Math.cos(a) * r, y + ky * q - q * 0.12 + Math.sin(a) * r, 3 * sc, LIGHTS[(i + blink) % 4]);
-  }
-  const tx = x + kx * h,
-    ty = y + ky * h - h * 0.12;
-  g.fillStyle = '#ffd23f';
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI) / 5 - Math.PI / 2,
-      r = (i % 2 ? 4 : 10) * sc;
-    g.lineTo(tx + Math.cos(a) * r, ty + Math.sin(a) * r);
-  }
-  g.fill();
-}
-function snowman(x, y, kx, ky, sc) {
-  circ(g, x + 9, y + 9, 13 * sc, '#0003');
-  circ(g, x, y, 14 * sc, '#f7fbff');
-  circ(g, x + kx * 20, y + ky * 20 - 8 * sc, 10 * sc, '#fff');
-  const hx = x + kx * 40,
-    hy = y + ky * 40 - 16 * sc;
-  circ(g, hx, hy, 8 * sc, '#fff');
-  circ(g, hx - 3 * sc, hy, 1.5 * sc, '#10141d');
-  circ(g, hx + 3 * sc, hy, 1.5 * sc, '#10141d');
-  pole(hx, hy + 2 * sc, hx, hy + 9 * sc, 3 * sc, '#ff8a1f');
-  pole(hx - 8 * sc, hy - 5 * sc, hx + 8 * sc, hy - 5 * sc, 4 * sc, '#d8252f');
-  pole(hx, hy - 7 * sc, hx, hy - 12 * sc, 9 * sc, '#d8252f');
-}
-const giftPile = [gift('#d8252f', '#ffd23f'), gift('#1f8a4c', '#fff'), gift('#2f74ff', '#ffd23f')];
-const basicProp = prop3d;
-prop3d = function (o) {
-  const { x, y, sc } = o,
-    kx = (x - camX) * 0.0023,
-    ky = (y - camY) * 0.0016;
-  if (o.b === 2) {
-    if (o.t) {
-      // poste com pisca-pisca
-      basicProp(o);
-      const blink = (performance.now() / 300) | 0;
-      for (let i = 1; i < 6; i++)
-        circ(g, x + kx * i * 12 + (i % 2 ? 5 : -5), y + ky * i * 12, 3, LIGHTS[(i + blink) % 4]);
-      return;
+const candyCane = new Mesh((m) => {
+  let last = [0, -14, 0];
+  const spine = [];
+  for (let i = 0; i <= 9; i++) spine.push([0, i * 6, 0]);
+  for (let i = 1; i <= 7; i++) spine.push([11 - Math.cos((i / 6) * Math.PI) * 11, 54 + Math.sin((i / 6) * Math.PI) * 11, 0]);
+  spine.forEach((p, i) => {
+    m.rod(last, p, 3.6, i % 2 ? RED : SNOW, PAINT, 8);
+    last = p;
+  });
+});
+const xmasTree = new Mesh((m) => {
+  const layers = PINE('#17512f', '#1e6339', '#2a7a48');
+  conifer(m, layers, '#5a3d27', SNOW);
+  layers.forEach(([y, r], i) => {
+    for (let k = 0; k < 9 - i * 2; k++) {
+      const a = (k / (9 - i * 2)) * TAU + i;
+      m.ball(Math.cos(a) * r * 0.86, y + 2.5, Math.sin(a) * r * 0.86, 2.3, FESTIVE[(k + i) % 4], BLINK, 6);
     }
-    // casa de madeira com telhado coberto de neve
-    const s = 38 * sc,
-      h = 50 + o.v * 80,
-      lx = kx * h,
-      ly = ky * h,
-      wall = ['#9c3b33', '#7a4a2e', '#2f6b4a', '#8a2f45'][(o.v * 40) & 3];
-    g.fillStyle = '#0004';
-    g.fillRect(x - s + 14, y - s + 18, s * 2, s * 2);
-    if (lx > 0) face(x - s, y - s, x - s, y + s, lx, ly, wall, '#ffd977aa');
-    else face(x + s, y - s, x + s, y + s, lx, ly, wall, '#ffd977aa');
-    if (ly > 0) face(x - s, y - s, x + s, y - s, lx, ly, wall, '#ffd977aa');
-    else face(x - s, y + s, x + s, y + s, lx, ly, wall, '#ffd977aa');
-    const rx = x + lx,
-      ry = y + ly;
-    g.fillStyle = '#fff';
-    g.fillRect(rx - s - 4, ry - s - 4, s * 2 + 8, s + 4);
-    g.fillStyle = '#dbe8f4';
-    g.fillRect(rx - s - 4, ry, s * 2 + 8, s + 4);
-    pole(rx - s - 4, ry, rx + s + 4, ry, 3, '#b3c8dd');
-    g.fillStyle = '#6b3a2a';
-    g.fillRect(rx + s * 0.35, ry - s * 0.65, s * 0.35, s * 0.35);
-    for (let i = 0; i < 7; i++) circ(g, rx - s + (i * s) / 3, ry + s + 3, 2.6, LIGHTS[i % 4]);
-    return;
+  });
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + Math.PI / 2;
+    m.rod([0, 93, 0], [Math.cos(a) * 7.5, 93 + Math.sin(a) * 7.5, 0], 2.6, GOLD, LIT, 5, 0.2);
   }
-  if (o.b === 0 && o.t) return snowman(x, y, kx, ky, sc);
-  if (o.b === 0) {
-    g.globalAlpha = 0.25;
-    img(giftPile[0], x + 14, y + 14, 0, sc * 1.1);
-    g.globalAlpha = 1;
-    const i = (o.v * 97) | 0;
-    img(giftPile[i % 3], x, y, o.v - 0.5, sc * 1.2);
-    img(giftPile[(i + 1) % 3], x + kx * 34, y + ky * 34 - 8, 0.5 - o.v, sc * 0.8);
-    return;
-  }
-  if (o.b === 1) return xmasTree(x, y, kx, ky, sc, o.v);
-  basicProp(o);
-};
-
-/* trenó do Papai Noel: visto de cima, aponta para a direita */
-function reindeer(x, px, py, nose) {
-  for (const s of [-1, 1]) {
-    pole_(x, px - 6, py + s * 3, px - 9, py + s * 8, 2.2, '#4a2e18');
-    pole_(x, px + 5, py + s * 3, px + 9, py + s * 8, 2.2, '#4a2e18');
-    pole_(x, px + 9, py, px + 12, py + s * 8, 1.6, '#d9b98a');
-    pole_(x, px + 11, py + s * 5, px + 15, py + s * 7, 1.4, '#d9b98a');
-  }
-  x.fillStyle = '#8a5a30';
-  x.beginPath();
-  x.ellipse(px - 1, py, 10, 5.5, 0, 0, TAU);
-  x.fill();
-  circ0(x, px + 9, py, 4.2, '#a06d3c');
-  circ0(x, px + 13, py, 2, nose);
-}
-function pole_(x, x1, y1, x2, y2, w, col) {
-  x.strokeStyle = col;
-  x.lineWidth = w;
-  x.lineCap = 'round';
-  x.beginPath();
-  x.moveTo(x1, y1);
-  x.lineTo(x2, y2);
-  x.stroke();
-}
-const sleighSprite = sprite(96, 46, (x) => {
-  for (const s of [-1, 1]) {
-    pole_(x, -44, s * 17, -6, s * 17, 3.5, '#ffd23f');
-    pole_(x, -6, s * 17, 0, s * 12, 3.5, '#ffd23f');
-    pole_(x, -6, s * 8, 34, s * 9, 1.2, '#5a3316');
-  }
-  reindeer(x, 14, -10, '#2a1a10');
-  reindeer(x, 14, 10, '#2a1a10');
-  reindeer(x, 32, 0, '#ff2d20');
-  rr(x, -44, -15, 40, 30, 9, '#10141d');
-  rr(x, -42, -13, 36, 26, 8, '#c81e29');
-  rr(x, -40, -11, 32, 3, 2, '#ffd23f');
-  rr(x, -40, 8, 32, 3, 2, '#ffd23f');
-  circ0(x, -33, 0, 10, '#6b3a1e'); // saco de presentes
-  rr(x, -38, -7, 7, 7, 1, '#2f74ff');
-  rr(x, -33, 0, 7, 7, 1, '#1f8a4c');
-  circ0(x, -17, 0, 8.5, '#e8262f'); // Papai Noel
-  circ0(x, -13, 0, 5.5, '#fff');
-  circ0(x, -16, 0, 4.5, '#f0bd96');
-  circ0(x, -18, 0, 4.5, '#d8252f');
-  circ0(x, -23, -3, 2.5, '#fff');
 });
+const cabin = (wall, roof) =>
+  new Mesh((m) => {
+    const w = 32,
+      d = 27;
+    m.box(0, -30, 0, w * 2, 72, d * 2, wall, MATTE);
+    for (let y = 3; y < 40; y += 7) m.box(0, y, 0, w * 2 + 1.6, 1.3, d * 2 + 1.6, '#3a2418');
+    // oitão e telhado com neve
+    const gable = (x) => [
+      [x, 42, -d],
+      [x, 66, 0],
+      [x, 42, d],
+    ];
+    m.loft([gable(-w), gable(w)], wall, MATTE);
+    for (const s of [-1, 1]) {
+      const plank = (x, o, t) => [
+        [x, 36 + o, s * (d + 7)],
+        [x, 67 + o, 0],
+        [x, 67 + o + t, 0],
+        [x, 36 + o + t, s * (d + 7)],
+      ];
+      m.loft([plank(-w - 6, 0, 3), plank(w + 6, 0, 3)], roof, MATTE);
+      m.loft([plank(-w - 5, 3, 5), plank(w + 5, 3, 5)], SNOW, SATIN);
+      for (let i = 0; i < 11; i++) m.ball(-w - 4 + i * 7.4, 35, s * (d + 8), 2, FESTIVE[i % 4], BLINK, 6);
+      for (const x of [-16, 16]) {
+        m.box(x, 13, s * d, 14, 14, 2, '#ffcf70', LIT);
+        m.box(x, 13, s * (d + 1), 1.4, 14, 1.6, '#f4f5f7');
+        m.box(x, 19.4, s * (d + 1), 14, 1.4, 1.6, '#f4f5f7');
+        m.box(x, 11, s * (d + 1.5), 17, 2.4, 4, SNOW, SATIN);
+      }
+      m.box(s * w, 0, 0, 2, 24, 14, RED, SATIN);
+      m.cone(s * (w + 1.4), 26, 0, 3.4, 3.4, 1, 10, '#2faf5f');
+    }
+    m.box(17, 52, -9, 11, 30, 11, '#8a4a3a');
+    m.box(17, 82, -9, 14, 4, 14, SNOW, SATIN);
+  });
+const partyLamp = new Mesh((m) => {
+  lampPost(m, '#ffd98a');
+  for (let i = 0; i < 9; i++) {
+    const a = i * 1.9;
+    m.ball(Math.cos(a) * 3.6, 6 + i * 7.5, Math.sin(a) * 3.6, 1.9, FESTIVE[i % 4], BLINK, 5);
+  }
+  m.ball(0, 80, 0, 4, SNOW, SATIN, 7, 0.6);
+});
+const iceberg = (seed) =>
+  new Mesh((m) => {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.26 + seed,
+        r = i ? 12 : 0,
+        h = i ? 20 + hash(i, seed) * 22 : 56;
+      m.cone(Math.cos(a) * r, -12, Math.sin(a) * r, 10 - (i ? 2 : 0), 1.6, h + 12, 6, i % 2 ? '#7cc4e8' : '#a9ddf5', GLASS, 0.92, seed + i);
+    }
+    m.ball(0, 0, 0, 22, SNOW, SATIN, 10, 0.24);
+  });
+const lamp = PROPS[2][1];
+PROPS[0] = [
+  { mesh: [giftPile(RED, '#1f8a4c', '#2f74ff'), giftPile('#1f8a4c', '#7a3cff', GOLD), giftPile('#2f74ff', RED, SNOW)] },
+  { mesh: [snowman, candyCane] },
+];
+PROPS[1] = [{ mesh: [xmasTree] }, { mesh: [xmasTree, candyCane, snowman] }];
+PROPS[2] = [
+  { mesh: [cabin('#7a4a2e', '#5b2a22'), cabin('#8f3430', '#40281f'), cabin('#2f5f48', '#4a2a20')] },
+  { ...lamp, mesh: [partyLamp] },
+];
+PROPS[3] = [{ mesh: [iceberg(1), iceberg(2), iceberg(3)] }, { mesh: PROPS[3][1].mesh }];
+DECO.fill(DECO[3]);
+
+/* ---------- trenó do Papai Noel ---------- */
+const sleighMesh = new Mesh((m) => {
+  for (const s of [-1, 1]) {
+    m.rod([-24, 2, s * 11], [14, 2, s * 11], 1.3, GOLD, PAINT);
+    m.rod([14, 2, s * 11], [21, 6, s * 11], 1.3, GOLD, PAINT);
+    m.rod([21, 6, s * 11], [20, 13, s * 11], 1.3, GOLD, PAINT);
+    for (const x of [-16, 8]) m.rod([x, 2, s * 11], [x, 8, s * 10], 1, GOLD, PAINT);
+  }
+  const hull = (x, w, y0, y1) => [
+    [x, y0, -w * 0.8],
+    [x, y0, w * 0.8],
+    [x, y1, w],
+    [x, y1, -w],
+  ];
+  m.loft([hull(-26, 11, 11, 28), hull(-22, 12, 7, 26), hull(-6, 12, 6, 17), hull(9, 11.5, 7, 16), hull(17, 9, 10, 22)], RED, PAINT);
+  for (const s of [-1, 1]) {
+    m.rod([-26, 28.4, s * 11], [-7, 18, s * 12], 1.1, GOLD, PAINT);
+    m.rod([-7, 18, s * 12], [17, 22.4, s * 9], 1.1, GOLD, PAINT);
+  }
+  m.rod([17, 22.4, -9], [17, 22.4, 9], 1.1, GOLD, PAINT);
+  // saco de presentes
+  m.ball(-17, 27, 0, 11, '#8a5a2e', MATTE, 10, 0.95);
+  m.at(-20, 34, -4, 0.36, 0.5, () => giftBox(m, 24, 20, '#2f74ff', GOLD));
+  m.at(-14, 34, 5, 0.32, 1.2, () => giftBox(m, 24, 22, '#1f8a4c', SNOW));
+  // Papai Noel
+  m.ball(0, 22, 0, 8.2, RED, SATIN, 12, 1.05);
+  m.cone(0, 19.6, 0, 8.5, 8.3, 2.4, 12, '#15171d', SATIN);
+  m.ball(1, 32.6, 0, 4.9, '#f0bd96', SATIN, 10);
+  m.ball(3, 30.2, 0, 4.6, SNOW, MATTE, 10, 1.1);
+  m.cone(0.4, 34.6, 0, 5.4, 5, 2.4, 12, SNOW, MATTE);
+  m.rod([0.4, 36.6, 0], [-3, 43, 0], 4.6, RED, SATIN, 10, 1.4);
+  m.ball(-4, 43.6, 0, 1.9, SNOW, MATTE, 7);
+  for (const s of [-1, 1]) {
+    m.ball(5.4, 33.6, s * 1.9, 0.8, '#10141d', GLASS, 5);
+    m.rod([0, 26, s * 6.6], [9, 22.5, s * 6], 2.4, RED, SATIN, 7);
+    m.ball(10.4, 22.4, s * 5.8, 2.3, '#1a1d25', SATIN, 6);
+    m.rod([10.4, 22.4, s * 5.8], [36, 17, s * 6], 0.5, '#4a2e18');
+  }
+});
+const reindeerMesh = (nose) =>
+  new Mesh((m) => {
+    m.ball(0, 14, 0, 5, '#8a5a30', MATTE, 9, 0.95, 1.75);
+    m.rod([6, 16, 0], [11, 23, 0], 2.8, '#8a5a30', MATTE, 7, 2.2);
+    m.ball(13.4, 24, 0, 3, '#9c6a3c', MATTE, 8, 0.9, 1.4);
+    m.ball(17.6, 23.6, 0, 1.4, nose, nose === RED ? LIT : SATIN, 6);
+    m.ball(-8.6, 16, 0, 2, SNOW, MATTE, 6);
+    m.cone(4, 10, 0, 5.4, 5.4, 1.6, 9, RED, SATIN);
+    for (const s of [-1, 1]) {
+      m.rod([12, 26, s * 1.4], [10, 34, s * 6], 0.75, '#d9b98a', MATTE, 5);
+      m.rod([11, 30, s * 3.6], [14, 34, s * 4.4], 0.6, '#d9b98a', MATTE, 5);
+      m.rod([10.4, 32, s * 5], [7.4, 36, s * 5], 0.6, '#d9b98a', MATTE, 5);
+    }
+  });
+const legMesh = new Mesh((m) => m.rod([0, 0, 0], [0, -11, 0], 1.3, '#5b3a1e', MATTE, 6, 0.9));
+const deer = reindeerMesh('#2a1a10'),
+  rudolph = reindeerMesh(RED);
+/* renas galopando à frente do trenó; "fly" recolhe as patas no ar */
+const TEAM = [
+  [35, -8, deer],
+  [35, 8, deer],
+  [57, 0, rudolph],
+];
+function putSleigh(model, x, y, z, a, s = {}) {
+  const { pitch = 0, roll = 0, flash = 0, tint, now = 0, spin = 0, scale = 1, team = TEAM } = s,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    base = { roll, flash, tint, s: scale };
+  put(sleighMesh, x, y, z, a, { ...base, pitch });
+  team.forEach(([dx, dz, mesh], i) => {
+    const gait = spin / 26 + i * 1.7,
+      px = x + (ca * dx - sa * dz) * scale,
+      pz = z + (sa * dx + ca * dz) * scale,
+      py = y + (Math.abs(Math.sin(gait)) * 3.4 + dx * Math.sin(pitch)) * scale;
+    put(mesh, px, py, pz, a, { ...base, pitch: pitch + Math.sin(gait) * 0.07 });
+    for (const fx of [-5, 5])
+      for (const fz of [-2.6, 2.6])
+        put(legMesh, px + (ca * fx - sa * fz) * scale, py + 11.5 * scale, pz + (sa * fx + ca * fz) * scale, a, {
+          ...base,
+          pitch: Math.sin(gait + (fx > 0 ? 0 : 2.4) + fz * 0.2) * 0.75,
+        });
+  });
+}
+function stardust(x, y, z, a, len, now) {
+  for (let i = 0; i < 22; i++) {
+    const q = (now / 750 + i / 22) % 1,
+      side = Math.sin(i * 5 + now / 260) * 15 * (0.4 + q);
+    billboard(CELL.star, x - Math.cos(a) * (22 + q * len) - Math.sin(a) * side, y + 14 + Math.sin(i * 3 + now / 300) * 8, z - Math.sin(a) * (22 + q * len) + Math.cos(a) * side, 7 * (1.1 - q), i % 2 ? '#ffd86a' : '#a6e6ff', 1 - q, true, i + now / 400);
+  }
+}
+const SLEIGH = {
+  draw(model, x, y, z, a, s) {
+    putSleigh(model, x, y, z, a, s);
+    if (s.now && s.lift) stardust(x, y, z, a, 90, s.now);
+  },
+};
 CARS.push({
   id: 'treno',
   name: 'Trenó do Papai Noel',
@@ -203,9 +285,9 @@ CARS.push({
   price: 200000,
   lim: 5,
   base: 22000,
-  sp: sleighSprite,
+  model: SLEIGH,
   l: 62,
-  w: 30,
+  w: 28,
   speed: 640,
   acc: 1150,
   turn: 6.6,
@@ -214,79 +296,26 @@ CARS.push({
 });
 CARS.sort((a, b) => a.price - b.price);
 loadSave(); // agora que o trenó existe, quem já o comprou o recebe de volta
-
-const basicCar = myCar;
-myCar = () => ({ ...basicCar(), sleigh: save.car === 'treno' });
 const basicHit = segHit;
-segHit = (c, s) => !(c === P && P.sleigh) && basicHit(c, s);
-const basicDraw = drawCar;
-drawCar = function (c, sp, k, now) {
-  if (c !== P || !c.sleigh) return basicDraw(c, sp, k, now);
-  const x = lerp(c.px, c.x, k),
-    y = lerp(c.py, c.y, k),
-    a = c.pa + wrap(c.a - c.pa) * k;
-  g.save();
-  g.translate(x, y);
-  g.fillStyle = '#0003';
-  g.beginPath();
-  g.ellipse(8, 12, 34, 14, a, 0, TAU);
-  g.fill();
-  g.rotate(a);
-  /* rastro de pó mágico */
-  for (let i = 0; i < 14; i++) {
-    const q = (now / 600 + i / 14) % 1;
-    g.globalAlpha = 1 - q;
-    circ(g, -44 - q * 70, Math.sin(i * 5 + now / 200) * 14 * q, 2.6, i % 2 ? '#ffd23f' : '#8fe0ff');
-  }
-  g.globalAlpha = 1;
-  g.drawImage(sp, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
-  if (c.flash > 0) {
-    g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 0.55;
-    g.drawImage(sp, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
-  }
-  g.restore();
-};
+segHit = (c, s) => !(c === P && P.model === SLEIGH) && basicHit(c, s);
 
-/* céu: neve caindo e o Papai Noel passando por cima */
+/* ---------- Papai Noel passando por cima do mapa ---------- */
+const BIG_TEAM = [...TEAM.slice(0, 2), [57, -8, deer], [57, 8, deer], [79, 0, rudolph]];
 season = {
-  sky(now) {
-    g.fillStyle = '#ffffffd9';
-    for (let i = 0; i < 80; i++) {
-      const v = 18 + hash(i, 7) * 55,
-        x = (((hash(i, 1) * W + Math.sin(now / 900 + i) * 25 - camX * 0.3) % W) + W) % W,
-        y = (((hash(i, 2) * H + (now * v) / 1000 - camY * 0.3) % H) + H) % H;
-      g.beginPath();
-      g.arc(x, y, 0.8 + hash(i, 3) * 1.8, 0, TAU);
-      g.fill();
-    }
-    const every = 16000,
-      flight = 6000,
+  scene(now) {
+    if (state === 'menu') return;
+    const every = 15000,
       n = Math.floor(now / every),
-      t = (now % every) / flight;
+      t = (now % every) / 6500;
     if (t > 1) return;
-    const right = hash(n, 9) < 0.5,
-      x = right ? lerp(-130, W + 130, t) : lerp(W + 130, -130, t),
-      y = H * (0.2 + hash(n, 4) * 0.25) + Math.sin(t * 9) * 14,
-      sc = clamp(W / 330, 1.2, 2);
-    g.save();
-    g.translate(x, y);
-    g.globalAlpha = 0.18;
-    g.fillStyle = '#10141d';
-    g.beginPath();
-    g.ellipse(30, 80, 46 * sc, 12 * sc, 0, 0, TAU);
-    g.fill();
-    g.scale(right ? sc : -sc, sc);
-    for (let i = 0; i < 16; i++) {
-      const q = (now / 700 + i / 16) % 1;
-      g.globalAlpha = 1 - q;
-      circ(g, -46 - q * 80, Math.sin(i * 4) * 16 * q, 2, i % 2 ? '#ffd23f' : '#fff');
-    }
-    g.globalAlpha = 1;
-    g.drawImage(sleighSprite, -sleighSprite.w / 2, -sleighSprite.h / 2, sleighSprite.w, sleighSprite.h);
-    g.restore();
+    const dir = hash(n, 9) < 0.5 ? 1 : -1,
+      a = dir > 0 ? -0.22 : Math.PI + 0.22,
+      x = camX + lerp(-820, 820, t) * dir,
+      z = camY - 130 - hash(n, 4) * 260 - t * 180,
+      y = 190 + Math.sin(t * 8) * 16;
+    putSleigh(SLEIGH, x, y, z, a, { pitch: Math.cos(t * 8) * 0.12, spin: now / 3, scale: 1.7, team: BIG_TEAM });
+    stardust(x, y + 8, z, a, 230, now);
+    addLight(x, y, z, 260, '#ffd86a', 1.5);
   },
 };
 

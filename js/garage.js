@@ -1,85 +1,4 @@
 /* ---------- garagem ---------- */
-const muscleSprite = sprite(68, 42, (x) => {
-  const l = 54,
-    w = 27;
-  body(x, l, w, ['#9a5a00', '#ffb224'], 0.85);
-  x.fillStyle = '#10141d';
-  for (const s of [-6, 1]) {
-    x.fillRect(6, s, 20, 5);
-    x.fillRect(-26, s, 10, 5);
-  }
-  glass(x, l, w);
-  rr(x, -11, -9.5, 13, 19, 3, sheen(x, w, ['#c47c00', '#ffc24a']));
-  rr(x, 9, -4, 10, 8, 2, '#2a2e38');
-  rr(x, -28, -13, 5, 26, 1, '#10141d');
-  lights(x, l, w);
-});
-const superSprite = sprite(68, 42, (x) => {
-  const l = 54,
-    w = 27;
-  body(x, l, w, ['#055a66', '#19d3e6'], 0.35);
-  path(x, [25, 0, 9, -8, 9, 8], '#08323a');
-  glass(x, l, w);
-  rr(x, -9, -7, 10, 14, 5, '#0d2530');
-  x.fillStyle = '#0d2530';
-  for (const s of [-11, 7]) {
-    x.fillRect(-22, s, 12, 4);
-  }
-  rr(x, -29, -15, 6, 30, 2, '#10141d');
-  rr(x, -28, -14, 2, 28, 1, '#19d3e6');
-  lights(x, l, w);
-});
-const truckSprite = sprite(74, 50, (x) => {
-  const l = 60,
-    w = 32;
-  body(x, l, w, ['#1b1d22', '#4a4f5c'], 0.9);
-  rr(x, -28, -13, 23, 26, 3, '#15171c');
-  x.fillStyle = '#343945';
-  for (let i = -25; i < -8; i += 5) x.fillRect(i, -11, 2, 22);
-  glass(x, l, w);
-  rr(x, -10, -11, 13, 22, 3, '#5b6170');
-  rr(x, 28, -14, 5, 28, 2, '#c9ced8');
-  x.fillStyle = '#ff3b30';
-  x.fillRect(8, -2, 18, 4);
-  lights(x, l, w);
-});
-const hatchSprite = sprite(60, 40, (x) => {
-  body(x, 44, 25, ['#1f6b2e', '#4fd16a'], 0.8);
-  glass(x, 44, 25);
-  rr(x, -13, -9, 16, 18, 4, sheen(x, 25, ['#2a8a3c', '#6fe088']));
-  rr(x, -23, -11, 4, 22, 1, '#10141d');
-  lights(x, 44, 25);
-});
-const rallySprite = sprite(68, 44, (x) => {
-  body(x, 52, 27, ['#0b3a8a', '#2f74ff'], 0.7);
-  x.fillStyle = '#ffd23f';
-  x.fillRect(-20, -12, 34, 4);
-  x.fillRect(-20, 8, 34, 4);
-  glass(x, 52, 27);
-  rr(x, -10, -9, 13, 18, 3, '#f4f5f7');
-  for (const s of [-6, 0, 6]) rr(x, 20, s - 2, 4, 4, 2, '#fff4b8');
-  rr(x, -28, -14, 6, 28, 2, '#ffd23f');
-  lights(x, 52, 27);
-});
-const hyperSprite = sprite(70, 44, (x) => {
-  body(x, 56, 28, ['#3b0a66', '#a43cff'], 0.25);
-  path(x, [26, 0, 6, -10, 6, 10], '#1a0730');
-  glass(x, 56, 28);
-  rr(x, -9, -7, 10, 14, 5, '#12061f');
-  x.fillStyle = '#19e6ff';
-  for (const s of [-12, 10]) x.fillRect(-20, s, 30, 2);
-  rr(x, -30, -16, 6, 32, 2, '#12061f');
-  lights(x, 56, 28);
-});
-const monsterSprite = sprite(82, 62, (x) => {
-  for (const a of [-25, 13]) for (const b of [-24, 13]) rr(x, a, b, 18, 11, 4, '#07080a');
-  body(x, 58, 30, ['#7a0c3d', '#e0246f'], 0.9);
-  glass(x, 58, 30);
-  rr(x, -10, -11, 13, 22, 3, '#b0185a');
-  rr(x, -27, -11, 14, 22, 2, '#15171c');
-  rr(x, 28, -15, 6, 30, 2, '#c9ced8');
-  lights(x, 58, 30);
-});
 const CARS = [
   {
     id: 'hatch',
@@ -88,7 +7,7 @@ const CARS = [
     price: 40000,
     lim: 3,
     base: 7000,
-    sp: hatchSprite,
+    model: PLAYER.hatch,
     l: 44,
     w: 25,
     speed: 525,
@@ -104,7 +23,7 @@ const CARS = [
     price: 180000,
     lim: 4,
     base: 18000,
-    sp: rallySprite,
+    model: PLAYER.rally,
     l: 52,
     w: 27,
     speed: 585,
@@ -120,7 +39,7 @@ const CARS = [
     price: 750000,
     lim: 5,
     base: 55000,
-    sp: hyperSprite,
+    model: PLAYER.hiper,
     l: 56,
     w: 28,
     speed: 690,
@@ -136,7 +55,7 @@ const CARS = [
     price: 1000000,
     lim: 5,
     base: 70000,
-    sp: monsterSprite,
+    model: PLAYER.monstro,
     l: 58,
     w: 36,
     speed: 590,
@@ -145,7 +64,6 @@ const CARS = [
     hp: 400,
     mass: 6,
   },
-
   {
     id: 'classico',
     name: 'Clássico',
@@ -153,7 +71,7 @@ const CARS = [
     price: 0,
     lim: 3,
     base: 3000,
-    sp: redSprite,
+    model: PLAYER.classico,
     l: 50,
     w: 25,
     speed: 500,
@@ -169,7 +87,7 @@ const CARS = [
     price: 100000,
     lim: 4,
     base: 12000,
-    sp: muscleSprite,
+    model: PLAYER.muscle,
     l: 54,
     w: 27,
     speed: 545,
@@ -185,7 +103,7 @@ const CARS = [
     price: 250000,
     lim: 5,
     base: 25000,
-    sp: superSprite,
+    model: PLAYER.super,
     l: 54,
     w: 27,
     speed: 620,
@@ -201,7 +119,7 @@ const CARS = [
     price: 500000,
     lim: 5,
     base: 40000,
-    sp: truckSprite,
+    model: PLAYER.picape,
     l: 60,
     w: 32,
     speed: 570,
@@ -253,7 +171,7 @@ function stats(c, u) {
 }
 function myCar() {
   const c = CARS.find((c) => c.id === save.car);
-  return { sp: c.sp, l: c.l, w: c.w, mass: c.mass, ...stats(c, save.owned[c.id]) };
+  return { model: c.model, l: c.l, w: c.w, mass: c.mass, ...stats(c, save.owned[c.id]) };
 }
 const num = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const SHOW = {
@@ -278,6 +196,11 @@ function buy(c, u, key, label, price) {
   changed();
 }
 
+/* foto do carro, tirada uma vez só */
+function carPhoto(c) {
+  if (!c.photo) c.photo = portrait(() => (c.model.draw || putVehicle)(c.model, 0, 0, 0, 0.12, {}), 288, 156);
+  return c.photo;
+}
 function renderShop() {
   $('wallet').textContent = cashFmt(save.money);
   const list = $('list');
@@ -307,9 +230,7 @@ function renderShop() {
     const pic = el('canvas', '', null, head);
     pic.width = 288;
     pic.height = 156;
-    const x = pic.getContext('2d'),
-      k = Math.min(3.6, 280 / c.sp.w);
-    x.drawImage(c.sp, 144 - (c.sp.w * k) / 2, 78 - (c.sp.h * k) / 2, c.sp.w * k, c.sp.h * k);
+    pic.getContext('2d').drawImage(carPhoto(c), 0, 0);
     const t = el('div', '', null, head);
     el('div', 'name', c.name, t);
     el('div', 'info', c.info, t);

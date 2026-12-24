@@ -2,7 +2,7 @@
 let season = null;
 const $ = (id) => document.getElementById(id);
 const cv = $('c'),
-  g = cv.getContext('2d', { alpha: false });
+  g = cv.getContext('2d');
 const TAU = Math.PI * 2,
   rnd = (a, b) => a + Math.random() * (b - a),
   clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
@@ -12,19 +12,36 @@ const hash = (a, b) => {
   const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return n - Math.floor(n);
 };
+/* cor de cada item: Gasolina, $ malote, Nitro, Escudo, + reparo, Pulso, Óleo */
+const ITEMS = {
+  G: '#ff5a3c',
+  $: '#ffe066',
+  N: '#38d9ff',
+  E: '#b07cff',
+  '+': '#43d17a',
+  P: '#ffb224',
+  O: '#c9ced8',
+};
+/* câmera: vista de cima, inclinada para mostrar a altura das coisas */
+const FOV = 0.66,
+  PITCH = 1.01;
 let W,
   H,
   D,
   baseZ,
-  maxD = 1.5,
+  camDist,
+  maxD = 1.75,
   slow = 0;
 function resize() {
   D = Math.min(devicePixelRatio || 1, maxD);
   W = cv.clientWidth;
   H = cv.clientHeight;
-  cv.width = W * D;
-  cv.height = H * D;
-  baseZ = clamp(Math.min(W, H) / 610, 0.6, 1.1);
+  for (const c of [cv, $('c3d')]) {
+    c.width = W * D;
+    c.height = H * D;
+  }
+  camDist = Math.max(520 / (2 * Math.tan(FOV / 2) * (W / H)), 1020);
+  baseZ = H / (0.85 * camDist); // pontos da tela por unidade do mundo
 }
 addEventListener('resize', resize);
 resize();

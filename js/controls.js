@@ -127,6 +127,7 @@ function start() {
   state = 'play';
   startRun();
   startPlay();
+  $('game').classList.remove('menu');
   $('screen').style.display = 'none';
   $('end').hidden = true;
   $('go').blur();
@@ -139,17 +140,8 @@ for (const b of document.querySelectorAll('.openShop'))
     renderShop();
     $('shop').hidden = false;
   };
-/* tela inicial: carro escolhido, recorde e dinheiro */
+/* tela inicial: o carro escolhido aparece na própria cena */
 function renderHome() {
-  const c = CARS.find((c) => c.id === save.car),
-    x = $('heroCar').getContext('2d'),
-    k = Math.min(4, 232 / c.sp.w);
-  x.clearRect(0, 0, 360, 240);
-  x.save();
-  x.translate(180, 120);
-  x.rotate(-Math.PI / 2);
-  x.drawImage(c.sp, (-c.sp.w * k) / 2, (-c.sp.h * k) / 2, c.sp.w * k, c.sp.h * k);
-  x.restore();
   $('heroStats').textContent = 'Recorde ' + best.toLocaleString('pt-BR') + '  ·  ' + cashFmt(save.money);
 }
 $('closeShop').onclick = () => {
@@ -166,10 +158,13 @@ function loop(now) {
   const fd = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += fd;
-  if (state === 'play' && maxD > 1) {
+  if (state === 'play' && maxD > 0.7) {
     slow = fd > 0.022 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40) {
-      maxD = 1;
+      // aparelho mais fraco: menos pontos na tela e sombra mais leve
+      maxD = maxD > 1 ? 1 : 0.7;
+      slow = 0;
+      shadowSize(1024);
       resize();
     }
   }

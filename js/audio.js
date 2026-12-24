@@ -2,7 +2,6 @@
 let AC,
   noise,
   muted = false,
-  sirens = null,
   lastBoom = 0;
 function beep(f, d, delay = 0, vol = 0.05, type = 'square') {
   if (!AC || muted) return;
@@ -35,42 +34,123 @@ function boom() {
   s.connect(f).connect(v).connect(AC.destination);
   s.start();
 }
-/* sirene de viatura: uma só, com timbre de corneta; o LFO faz o tom subir e descer */
-function sirenVoice() {
-  const osc = AC.createOscillator(),
-    lfo = AC.createOscillator(),
-    sweep = AC.createGain(),
-    low = AC.createBiquadFilter(),
-    high = AC.createBiquadFilter(),
-    vol = AC.createGain();
-  const harmonics = [0, 1, 0.35, 0.18, 0.06];
-  osc.setPeriodicWave(AC.createPeriodicWave(new Float32Array(harmonics.length), new Float32Array(harmonics)));
-  osc.frequency.value = 920;
-  lfo.frequency.value = 0.25;
-  sweep.gain.value = 650; // em centésimos de semitom: varre de uns 630 a 1340 Hz
-  low.type = 'lowpass';
-  low.frequency.value = 2600;
-  high.type = 'highpass';
-  high.frequency.value = 450;
-  vol.gain.value = 0;
-  lfo.connect(sweep).connect(osc.detune);
-  osc.connect(high).connect(low).connect(vol).connect(AC.destination);
-  osc.start();
-  lfo.start();
-  return { lfo, vol };
+/* ---------- sirene de viatura ----------
+   Imita o circuito de uma sirene eletrônica de verdade: o tom sobe carregando e desce
+   descarregando, sai quase quadrado do amplificador e passa pela corneta do alto-falante.
+   "wail" é o toque longo; "yelp" é o rápido, usado de perto. */
+function sirenLoop(seconds, cycles, low, high) {
+  const rate = AC.sampleRate,
+    n = Math.round(rate * seconds),
+    buf = AC.createBuffer(1, n, rate),
+    d = buf.getChannelData(0),
+    freq = new Float32Array(n);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const t = ((i / n) * cycles) % 1,
+      rise = 0.42,
+      v =
+        t < rise
+          ? (1 - Math.exp((-3 * t) / rise)) / (1 - Math.exp(-3))
+          : (Math.exp((-2.2 * (t - rise)) / (1 - rise)) - Math.exp(-2.2)) / (1 - Math.exp(-2.2));
+    freq[i] = low * (high / low) ** v;
+    total += freq[i] / rate;
+  }
+  const fit = Math.round(total) / total; // número inteiro de ondas: o laço não estala
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    phase += (freq[i] * fit) / rate;
+    const w = Math.sin(phase * TAU);
+    d[i] = Math.tanh(3.2 * w + 0.5 * Math.sin(phase * TAU * 2 + 0.6)) * 0.8;
+  }
+  return buf;
 }
-/* só a viatura mais próxima toca: longe é o toque longo, colada é o rápido */
+/* eco da rua */
+function streetEcho() {
+  const n = AC.sampleRate * 1.3,
+    buf = AC.createBuffer(2, n, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let smooth = 0;
+    for (let i = 0; i < n; i++) {
+      smooth += ((Math.random() * 2 - 1) * Math.exp((-5 * i) / n) - smooth) * 0.35;
+      d[i] = i < AC.sampleRate * 0.02 ? 0 : smooth;
+    }
+  }
+  return buf;
+}
+function makeSiren() {
+  const filter = (type, f, q, gain = 0) => {
+    const b = AC.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    b.gain.value = gain;
+    return b;
+  };
+  const chain = [
+    filter('highpass', 480, 0.7),
+    filter('peaking', 1150, 1.4, 7),
+    filter('peaking', 2500, 2, 5),
+    filter('lowpass', 4200, 0.7),
+  ];
+  for (let i = 1; i < chain.length; i++) chain[i - 1].connect(chain[i]);
+  const air = chain[3],
+    pan = AC.createStereoPanner(),
+    out = AC.createGain(),
+    dry = AC.createGain(),
+    wet = AC.createGain(),
+    echo = AC.createConvolver();
+  echo.buffer = streetEcho();
+  out.gain.value = 0;
+  air.connect(dry).connect(pan);
+  air.connect(echo).connect(wet).connect(pan);
+  pan.connect(out).connect(AC.destination);
+  const voice = (buffer) => {
+    const src = AC.createBufferSource(),
+      vol = AC.createGain();
+    src.buffer = buffer;
+    src.loop = true;
+    vol.gain.value = 0;
+    src.connect(vol).connect(chain[0]);
+    src.start();
+    return { src, vol };
+  };
+  return { wail: voice(sirenLoop(5.2, 2, 620, 1480)), yelp: voice(sirenLoop(2.4, 8, 680, 1450)), air, pan, out, dry, wet };
+}
+let sirens = null,
+  yelping = false;
+/* ouve-se a viatura mais próxima: volume, lado, abafamento e efeito Doppler vêm da posição dela */
 function siren() {
   if (!AC) return;
-  if (!sirens) sirens = [sirenVoice()];
-  const d = Math.min(1e4, ...cops.map((c) => Math.hypot(c.x - P.x, c.y - P.y))),
-    level = muted ? 0 : 0.035 * clamp(1 - d / 1100, 0, 1),
-    [s] = sirens;
-  s.vol.gain.setTargetAtTime(level, AC.currentTime, 0.3);
-  s.lfo.frequency.setTargetAtTime(d < 170 ? 3 : 0.25, AC.currentTime, 0.15);
+  if (!sirens) sirens = makeSiren();
+  let c = null,
+    d = 1e4;
+  for (const q of cops) {
+    const e = Math.hypot(q.x - P.x, q.y - P.y);
+    if (e < d) {
+      d = e;
+      c = q;
+    }
+  }
+  const S = sirens,
+    to = (param, v, s = 0.12) => param.setTargetAtTime(v, AC.currentTime, s),
+    near = clamp(1 - d / 1300, 0, 1);
+  to(S.out.gain, muted ? 0 : 0.05 * near ** 1.5, 0.2);
+  if (!c) return;
+  yelping = d < (yelping ? 330 : 230);
+  to(S.wail.vol.gain, yelping ? 0 : 1, 0.05);
+  to(S.yelp.vol.gain, yelping ? 1 : 0, 0.05);
+  to(S.air.frequency, 1300 + 3400 * near);
+  to(S.dry.gain, 0.35 + 0.65 * near);
+  to(S.wet.gain, 0.9 - 0.5 * near);
+  to(S.pan.pan, clamp((c.x - P.x) / 600, -0.8, 0.8));
+  const closing = ((c.vx - P.vx) * (P.x - c.x) + (c.vy - P.vy) * (P.y - c.y)) / (d || 1),
+    doppler = clamp(1 + closing / 5200, 0.93, 1.07);
+  to(S.wail.src.playbackRate, doppler);
+  to(S.yelp.src.playbackRate, doppler);
 }
 function sirenOff() {
-  if (sirens) for (const s of sirens) s.vol.gain.setTargetAtTime(0, AC.currentTime, 0.1);
+  if (sirens) sirens.out.gain.setTargetAtTime(0, AC.currentTime, 0.1);
 }
 document.addEventListener('visibilitychange', () => {
   if (AC) AC[document.hidden ? 'suspend' : 'resume']();

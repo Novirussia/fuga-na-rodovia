@@ -126,7 +126,7 @@ function explode(c) {
     vx: c.vx * 0.7,
     vy: c.vy * 0.7,
     va: rnd(6, 11) * (Math.random() < 0.5 ? -1 : 1),
-    sp: c.t.sp,
+    model: c.t.model,
     life: 6,
   });
   if (wrecks.length > 8) wrecks.shift();
@@ -145,13 +145,16 @@ function hurt(d) {
 
 /* coloca a viatura fora da tela: frente, lados ou trás */
 function place(c) {
-  const R = Math.hypot(W, H) / 2 / zoom + 90,
-    head = Math.atan2(P.vy, P.vx),
+  const head = Math.atan2(P.vy, P.vx),
     q = Math.random();
   const rel =
     q < 0.3 ? rnd(-0.6, 0.6) : q < 0.72 ? rnd(0.9, 2.2) * (Math.random() < 0.5 ? -1 : 1) : rnd(2.4, 3.9);
-  c.x = c.px = P.x + Math.cos(head + rel) * R;
-  c.y = c.py = P.y + Math.sin(head + rel) * R;
+  let R = 450;
+  do {
+    R += 40;
+    c.x = c.px = P.x + Math.cos(head + rel) * R;
+    c.y = c.py = P.y + Math.sin(head + rel) * R;
+  } while (R < 1350 && onScreen(c.x, c.y, 60));
   c.a = c.pa = Math.atan2(P.y - c.y, P.x - c.x);
   c.vx = Math.cos(c.a) * c.t.max * pace() * 0.6;
   c.vy = Math.sin(c.a) * c.t.max * pace() * 0.6;
