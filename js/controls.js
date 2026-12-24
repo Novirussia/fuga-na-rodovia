@@ -160,7 +160,7 @@ function loop(now) {
   const fd = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += fd;
-  if (state === 'play' && maxD > 0.7) {
+  if (state !== 'over' && maxD > 0.7) {
     slow = fd > 0.022 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40) {
       // aparelho mais fraco: menos pontos na tela e sombra mais leve
