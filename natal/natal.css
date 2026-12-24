@@ -1,0 +1,14 @@
+/* ---------- especial de Natal ---------- */
+#go,
+#again {
+  background: #d8252f;
+  color: #fff;
+  box-shadow: 0 5px 0 #1f7a45;
+}
+.natal-tag {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  letter-spacing: 0.08em;
+  color: #8fe0ff;
+  text-align: center;
+}

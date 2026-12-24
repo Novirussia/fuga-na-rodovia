@@ -218,11 +218,17 @@ const UPS = [
   ['pneu', 'Pneus', 'spikes duram menos'],
 ];
 let save = { money: 0, car: 'classico', owned: { classico: {} } };
-try {
-  const d = JSON.parse(localStorage.getItem('fuga-save'));
-  if (d && d.owned && d.owned[d.car] && CARS.some((c) => c.id === d.car))
-    save = { money: +d.money || 0, car: d.car, owned: d.owned };
-} catch (e) {}
+function loadSave() {
+  try {
+    const d = JSON.parse(localStorage.getItem('fuga-save'));
+    if (!d || !d.owned) return;
+    // carro de evento que saiu do ar: volta ao clássico sem perder o dinheiro
+    const ok = d.owned[d.car] && CARS.some((c) => c.id === d.car);
+    d.owned.classico = d.owned.classico || {};
+    save = { money: +d.money || 0, car: ok ? d.car : 'classico', owned: d.owned };
+  } catch (e) {}
+}
+loadSave();
 const persist = () => {
   try {
     localStorage.setItem('fuga-save', JSON.stringify(save));
@@ -302,7 +308,7 @@ function renderShop() {
     pic.width = 288;
     pic.height = 156;
     const x = pic.getContext('2d'),
-      k = 3.6;
+      k = Math.min(3.6, 280 / c.sp.w);
     x.drawImage(c.sp, 144 - (c.sp.w * k) / 2, 78 - (c.sp.h * k) / 2, c.sp.w * k, c.sp.h * k);
     const t = el('div', '', null, head);
     el('div', 'name', c.name, t);

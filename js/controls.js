@@ -141,7 +141,7 @@ for (const b of document.querySelectorAll('.openShop'))
 function renderHome() {
   const c = CARS.find((c) => c.id === save.car),
     x = $('heroCar').getContext('2d'),
-    k = 4;
+    k = Math.min(4, 232 / c.sp.w);
   x.clearRect(0, 0, 360, 240);
   x.save();
   x.translate(180, 120);

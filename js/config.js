@@ -1,3 +1,5 @@
+/* evento de temporada: um arquivo à parte preenche (ex.: natal/natal.js) */
+let season = null;
 const $ = (id) => document.getElementById(id);
 const cv = $('c'),
   g = cv.getContext('2d', { alpha: false });

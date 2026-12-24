@@ -395,7 +395,8 @@ function draw(k, fd, now) {
   }
   g.setTransform(D, 0, 0, D, 0, 0);
   const wb = biomeAt(camY);
-  if (wb === 3 || wb === 1) {
+  if (season) season.sky(now);
+  else if (wb === 3 || wb === 1) {
     g.fillStyle = wb === 3 ? '#ffffffcc' : '#b9d86a99';
     for (let i = 0; i < (wb === 3 ? 60 : 18); i++) {
       const sp = 20 + hash(i, 7) * 60,
