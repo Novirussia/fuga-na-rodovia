@@ -10,7 +10,22 @@ jobs:
     timeout-minutes: 20
     steps:
       - run: git clone -q --depth 1 -b apk-test "https://github.com/${{ github.repository }}" .
-      - run: $(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | head -1)/apksigner verify --verbose --print-certs --min-sdk-version 26 Fuga-na-rodovia-1.0.apk
+      - run: |
+          cat >> js/hud.js <<'JS'
+          let dbg = 0;
+          const realScene = renderScene;
+          renderScene = (...a) => {
+            realScene(...a);
+            if (dbg++ % 20 === 0) {
+              const px = new Uint8Array(4);
+              gl.readPixels(view3d.width >> 1, view3d.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              console.log('DBG', dbg, state, Math.round(performance.now()), W, H, D, view3d.width, cam.dist, cam.pitch, cam.mat[0], gl.getError(), gl.isContextLost(), px.join(), a[1].night, document.visibilityState);
+            }
+          };
+          JS
+          ./android/build.sh
+          keytool -genkeypair -alias t -keyalg RSA -validity 99 -dname CN=t -storetype PKCS12 -keystore t.p12 -storepass 123456
+          $(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | head -1)/apksigner sign --ks t.p12 --ks-pass pass:123456 --out debug.apk android/out/fuga.apk
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
