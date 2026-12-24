@@ -35,38 +35,39 @@ function boom() {
   s.connect(f).connect(v).connect(AC.destination);
   s.start();
 }
-/* sirene: um oscilador cujo tom sobe e desce (o LFO faz a varredura) */
-function sirenVoice(base, depth) {
+/* sirene de viatura: uma só, com timbre de corneta; o LFO faz o tom subir e descer */
+function sirenVoice() {
   const osc = AC.createOscillator(),
     lfo = AC.createOscillator(),
     sweep = AC.createGain(),
-    filter = AC.createBiquadFilter(),
+    low = AC.createBiquadFilter(),
+    high = AC.createBiquadFilter(),
     vol = AC.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.value = base;
-  lfo.type = 'triangle';
-  lfo.frequency.value = 0.3;
-  sweep.gain.value = depth;
-  filter.type = 'lowpass';
-  filter.frequency.value = 2200;
+  const harmonics = [0, 1, 0.35, 0.18, 0.06];
+  osc.setPeriodicWave(AC.createPeriodicWave(new Float32Array(harmonics.length), new Float32Array(harmonics)));
+  osc.frequency.value = 920;
+  lfo.frequency.value = 0.25;
+  sweep.gain.value = 650; // em centésimos de semitom: varre de uns 630 a 1340 Hz
+  low.type = 'lowpass';
+  low.frequency.value = 2600;
+  high.type = 'highpass';
+  high.frequency.value = 450;
   vol.gain.value = 0;
-  lfo.connect(sweep).connect(osc.frequency);
-  osc.connect(filter).connect(vol).connect(AC.destination);
+  lfo.connect(sweep).connect(osc.detune);
+  osc.connect(high).connect(low).connect(vol).connect(AC.destination);
   osc.start();
   lfo.start();
   return { lfo, vol };
 }
-/* as duas viaturas mais próximas tocam: longe é o toque longo, perto é o rápido */
+/* só a viatura mais próxima toca: longe é o toque longo, colada é o rápido */
 function siren() {
   if (!AC) return;
-  if (!sirens) sirens = [sirenVoice(950, 320), sirenVoice(820, 250)];
-  const near = cops.map((c) => Math.hypot(c.x - P.x, c.y - P.y)).sort((a, b) => a - b);
-  sirens.forEach((s, i) => {
-    const d = near[i] ?? Infinity,
-      level = muted || d > 1500 ? 0 : 0.012 + 0.04 * clamp(1 - d / 1100, 0, 1);
-    s.vol.gain.setTargetAtTime(level * (i ? 0.6 : 1), AC.currentTime, 0.12);
-    s.lfo.frequency.setTargetAtTime(d < 260 ? 3.4 + i : 0.3 + i * 0.13, AC.currentTime, 0.08);
-  });
+  if (!sirens) sirens = [sirenVoice()];
+  const d = Math.min(1e4, ...cops.map((c) => Math.hypot(c.x - P.x, c.y - P.y))),
+    level = muted ? 0 : 0.035 * clamp(1 - d / 1100, 0, 1),
+    [s] = sirens;
+  s.vol.gain.setTargetAtTime(level, AC.currentTime, 0.3);
+  s.lfo.frequency.setTargetAtTime(d < 170 ? 3 : 0.25, AC.currentTime, 0.15);
 }
 function sirenOff() {
   if (sirens) for (const s of sirens) s.vol.gain.setTargetAtTime(0, AC.currentTime, 0.1);
