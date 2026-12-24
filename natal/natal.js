@@ -313,4 +313,4 @@ async function redeemGift() {
   }
 }
 addEventListener('hashchange', redeemGift);
-setTimeout(redeemGift); // depois que o resto do jogo carregou
+addEventListener('load', redeemGift); // depois que o resto do jogo carregou
