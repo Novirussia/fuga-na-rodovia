@@ -1,17 +1,17 @@
 P=io.github.novirussia.fuga
-adb install Fuga-na-rodovia-1.1.apk > install.txt 2>&1
-adb install -r Fuga-na-rodovia-1.2.apk >> install.txt 2>&1
-adb shell dumpsys package $P | grep versionName >> install.txt
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
-adb shell svc wifi disable; adb shell svc data disable; sleep 8
 S=$(adb shell wm size | grep -o '[0-9]*x[0-9]*'); W=${S%x*}; H=${S#*x}
 tap() { adb shell input tap $((W*$1/100)) $((H*$2/100)); }
-adb shell am start -W -n $P/.MainActivity; sleep 20
-tap 85 63; sleep 6; adb exec-out screencap -p > 1.png
-tap 50 80; sleep 8; adb exec-out screencap -p > 2.png
-sleep 48; adb exec-out screencap -p > 5.png; sleep 5; adb exec-out screencap -p > 3.png
-tap 25 71; sleep 14; adb exec-out screencap -p > 4.png
-adb shell dumpsys activity activities | grep -E "topResumedActivity" > act.txt
-adb logcat -d | grep -E "FATAL|E AndroidRuntime|W Fuga|CONSOLE" | tail -20 > log.txt
-adb shell dumpsys media.audio_flinger | grep -iE "standby|Frames written" | head -4 >> log.txt
+net() { adb shell svc wifi $1; adb shell svc data $1; sleep 12; }
+abrir() { adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity; sleep $2; adb exec-out screencap -p > $1a.png; tap 73 91; sleep 2; tap 73 94; sleep 3; adb exec-out screencap -p > $1b.png; }
+rm -f *.png
+curl -sI https://novirussia.github.io/fuga-na-rodovia/ > site.txt; for f in index.html js/habits.js js/server.js sw.js; do echo "$f $(curl -s https://novirussia.github.io/fuga-na-rodovia/$f | sha256sum)" >> site.txt; done
+for v in 1.0 1.1 1.2; do
+  adb uninstall $P > /dev/null 2>&1
+  adb install Fuga-na-rodovia-$v.apk >> install.txt 2>&1
+  net disable; abrir $v-1sem 22
+  net enable; abrir $v-2com 40
+  net disable; abrir $v-3sem 25
+done
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|CONSOLE" | tail -20 > log.txt
