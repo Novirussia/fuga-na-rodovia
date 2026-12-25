@@ -1,0 +1,12 @@
+12-25 12:35:50.991   506  2350 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.texttospeech.TextToSpeechManagerService
+12-25 12:35:50.991   506  2350 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.texttospeech.TextToSpeechManagerService took to complete: 0ms
+12-25 12:39:02.572  2585  2585 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 12:39:02.577  2585  2585 I AndroidRuntime: Using default boot image
+12-25 12:39:02.577  2585  2585 I AndroidRuntime: Leaving lock profiling enabled
+12-25 12:39:02.706  2585  2585 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 12:39:04.484  2585  2585 D AndroidRuntime: Shutting down VM
+12-25 12:39:12.554  2614  2614 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 12:39:12.557  2614  2614 I AndroidRuntime: Using default boot image
+12-25 12:39:12.557  2614  2614 I AndroidRuntime: Leaving lock profiling enabled
+12-25 12:39:12.734  2614  2614 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-25 12:39:19.967  2614  2614 D AndroidRuntime: Shutting down VM
