@@ -176,7 +176,7 @@ function hurt(d) {
 /* coloca a viatura fora da tela: frente, lados ou trás */
 function place(c) {
   const head = Math.atan2(P.vy, P.vx),
-    q = Math.random();
+    q = cops.some((o) => o.lane) ? rnd(0.3, 1) : Math.random(); // uma de frente por vez
   const rel =
     q < 0.3 ? rnd(-0.6, 0.6) : q < 0.72 ? rnd(0.9, 2.2) * (Math.random() < 0.5 ? -1 : 1) : rnd(2.4, 3.9);
   let R = 450;
@@ -188,7 +188,19 @@ function place(c) {
   c.a = c.pa = Math.atan2(P.y - c.y, P.x - c.x);
   c.vx = Math.cos(c.a) * c.t.max * pace() * 0.85;
   c.vy = Math.sin(c.a) * c.t.max * pace() * 0.85;
-  c.aim = c.burst = 0;
+  c.aim = c.burst = c.lane = 0;
+  if (q >= 0.3) return;
+  /* de frente: já entra numa faixa ao lado, reta e em velocidade de cruzar */
+  const s = rel < 0 ? -1 : 1,
+    far = Math.hypot(c.x - P.x, c.y - P.y),
+    off = s * rnd(95, 150),
+    v = c.t.max * pace() * PASS.slow;
+  c.x = c.px = P.x + Math.cos(head) * far - Math.sin(head) * off;
+  c.y = c.py = P.y + Math.sin(head) * far + Math.cos(head) * off;
+  c.a = c.pa = wrap(head + Math.PI);
+  c.vx = Math.cos(c.a) * v;
+  c.vy = Math.sin(c.a) * v;
+  c.lane = s;
 }
 function spawnCop(type) {
   const avail = TYPES.filter((t) => T >= t.at),

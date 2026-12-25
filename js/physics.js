@@ -391,10 +391,10 @@ function update(dt) {
   if (foot) footCars(dt, alive);
   else for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
-      lead = Math.min(d / 900, 0.55);
-    let diff = wrap(
-      Math.atan2(P.y + P.vy * lead - c.y, P.x + P.vx * lead + (d > 180 ? c.off : 0) - c.x) - c.a,
-    );
+      lead = Math.min(d / 900, 0.55),
+      pass = headOn(c),
+      [gx, gy] = pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
+    let diff = wrap(Math.atan2(gy - c.y, gx - c.x) - c.a);
     const ci = Math.floor(c.y / 150),
       ca = Math.cos(c.a),
       sa = Math.sin(c.a);
@@ -413,7 +413,9 @@ function update(dt) {
       drive(c, dt, 0, 0, 0, 0, 0.9);
       if (Math.random() < 0.25) smoke(c.x, c.y, '#cfd3da', 8);
     } else {
-      const boost = d > 480 ? 1.35 : 1;
+      /* quem vem atrás mantém o fôlego até encostar; antes largava a perseguição a meia tela */
+      const behind = (c.x - P.x) * P.vx + (c.y - P.y) * P.vy < 0,
+        boost = pass ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
       drive(
         c,
         dt,
@@ -428,7 +430,7 @@ function update(dt) {
         c.skill -= dt;
         c.charge -= dt;
         if (c.skill <= 0) {
-          if (c.t.ram && d < 420 && Math.abs(diff) < 0.6) {
+          if (c.t.ram && !pass && d < 420 && Math.abs(diff) < 0.6) {
             c.charge = 0.9;
             c.skill = rnd(3, 5);
           } else if (c.t.spiker && d < 650 && (c.x - P.x) * P.vx + (c.y - P.y) * P.vy > 0) {
@@ -436,7 +438,7 @@ function update(dt) {
             c.skill = rnd(3.5, 5.5);
           }
         }
-        if (c.charge > 0) {
+        if (c.charge > 0 && !pass) {
           c.vx += ca * 700 * dt;
           c.vy += sa * 700 * dt;
           part(3, c.x - ca * 32, c.y - sa * 32, 0, 0, 0.2, 12);
@@ -473,7 +475,9 @@ function update(dt) {
       aimAt(u, dt, 640);
       const d = Math.hypot(u.x - P.x, u.y - P.y);
       if (d < 520) u.seen = true;
-      if (u.seen && d > 300) {
+      /* a que está parada na pista só arranca depois que o carro passa por ela */
+      const passed = (u.x - P.x) * P.vx + (u.y - P.y) * P.vy < 0 || sp < 150;
+      if (u.seen && passed && d > 300) {
         u.chase = true;
         Object.assign(u, { fixed: false, mass: SUV.mass, off: rnd(-35, 35), skill: 3, charge: 0 });
         cops.push(u);

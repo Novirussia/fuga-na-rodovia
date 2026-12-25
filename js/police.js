@@ -112,6 +112,26 @@ const TYPES = [
 /* as que ficam paradas na beira da pista */
 const SUV = TYPES.find((t) => t.model === POLICE.suv),
   VIAT = TYPES.find((t) => t.model === POLICE.car);
+/* viatura que vem na contramão: em vez de se jogar no carro, escolhe um lado, freia,
+   passa rente e só depois faz a volta para perseguir. Devolve o ponto que ela mira, ou null */
+const PASS = { gap: 58, wide: 150, slow: 0.5 };
+function headOn(c) {
+  const v = Math.hypot(P.vx, P.vy);
+  if (v < 150 || P.air) return null;
+  const hx = P.vx / v,
+    hy = P.vy / v,
+    dx = c.x - P.x,
+    dy = c.y - P.y,
+    ahead = dx * hx + dy * hy,
+    side = dy * hx - dx * hy,
+    facing = Math.cos(c.a) * hx + Math.sin(c.a) * hy;
+  if (ahead < -70 || ahead > 1500 || facing > (c.lane ? 0.1 : -0.25)) return (c.lane = 0), null;
+  /* decide o lado uma vez e não troca: assim dá para o jogador ler o movimento */
+  c.lane ||= side < 0 ? -1 : 1;
+  const gap = clamp(side * c.lane, PASS.gap + c.w, PASS.wide + c.w) * c.lane,
+    f = ahead - 230; // mira logo à frente do próprio nariz: corrige a faixa depressa
+  return [P.x + hx * f - hy * gap, P.y + hy * f + hx * gap];
+}
 /* dificuldade: velocidade, dano e valor das recompensas sobem com o tempo */
 const pace = () => clamp(0.94 + T / 280, 0.94, 1.4),
   harm = () => 1 + T / 110,
