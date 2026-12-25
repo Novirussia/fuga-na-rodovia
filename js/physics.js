@@ -188,8 +188,8 @@ function wheel(dt) {
   const side = input.side;
   P.held = side && side === P.side ? P.held + dt : 0;
   P.side = side;
-  const goal = side * (0.2 + 0.26 * clamp(P.held / 0.6, 0, 1));
-  P.wheel = (P.wheel || 0) + (goal - (P.wheel || 0)) * (1 - Math.exp(-dt * (side ? 9 : 14)));
+  const goal = side * (0.36 + 0.36 * clamp(P.held / 0.35, 0, 1));
+  P.wheel = (P.wheel || 0) + (goal - (P.wheel || 0)) * (1 - Math.exp(-dt * (side ? 15 : 18)));
   if (side || input.drift || keys.d) return P.wheel;
   const way = Math.sin(P.a) < 0 ? -1 : 1,
     road = Math.atan2(way * 60, roadX(P.y + way * 60) - roadX(P.y)),
