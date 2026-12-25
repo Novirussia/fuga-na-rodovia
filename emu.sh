@@ -11,23 +11,7 @@ adb shell am start -W -n $P/.MainActivity; sleep 20
 tap 85 63; sleep 6; adb exec-out screencap -p > 1.png
 tap 50 80; sleep 8; adb exec-out screencap -p > 2.png
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do sleep 10; done; adb exec-out screencap -p > 3.png
-adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml ui.txt
-XY=$(python3 - <<'PY'
-import re
-s=open('ui.txt',encoding='utf8').read()
-m=re.search(r'text="Compartilhar"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
-print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('10 10')
-PY
-)
-adb shell input tap $XY; sleep 5; adb exec-out screencap -p > 4.png
-adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml ui.txt
-XY=$(python3 - <<'PY'
-import re
-s=open('ui.txt',encoding='utf8').read()
-m=re.findall(r'<node[^>]*text="Compartilhar"[^>]*class="android.widget.Button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
-m=[tuple(map(int,q)) for q in m]; q=max(m,key=lambda q:q[2]-q[0]) if m else (0,0,20,20)
-print((q[0]+q[2])//2,(q[1]+q[3])//2)
-PY
-)
-adb shell input tap $XY; sleep 7; adb exec-out screencap -p > 5.png
-adb logcat -d | grep -E "chromium.*(CONSOLE|ERROR)|FATAL|AndroidRuntime|Fuga|TextToSpeech" | tail -40 > log.txt
+tap 25 71; sleep 8; adb exec-out screencap -p > 4.png
+tap 50 64; sleep 12; adb exec-out screencap -p > 5.png
+adb shell dumpsys activity activities | grep -E "ResumedActivity|ACTION_SEND|Chooser" | head > act.txt
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|W Fuga|CardProvider|SecurityException" | tail -40 > log.txt
