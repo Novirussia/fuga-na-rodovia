@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - run: git clone -q --depth 1 -b apk-test "https://github.com/${{ github.repository }}" .
-      - run: $(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | head -1)/apksigner verify --verbose --print-certs --min-sdk-version 26 Fuga-na-rodovia-1.0.apk
+      - run: $(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | head -1)/apksigner verify --verbose --min-sdk-version 26 Fuga-na-rodovia-1.1.apk
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
