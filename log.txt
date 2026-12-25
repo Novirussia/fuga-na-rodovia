@@ -1,0 +1,2 @@
+12-25 22:14:44.707  2894  2894 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://novirussia.github.io/favicon.ico" resulted in a network error response: the promise was rejected.", source:  (0)
+12-25 22:14:44.707  2894  2894 I chromium: [INFO:CONSOLE(72)] "Uncaught (in promise) TypeError: Failed to fetch", source: https://novirussia.github.io/fuga-na-rodovia/sw.js (72)

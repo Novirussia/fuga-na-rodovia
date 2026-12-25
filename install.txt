@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+TotalTime: 785
+TotalTime: 644
+CPU inicio 15s: 1929
+CPU escondido 20s: 18
+CPU opcoes 15s: 35
+TotalTime: 654
