@@ -17,9 +17,3 @@ Abra `index.html` no navegador.
 O dinheiro compra carros, melhorias e itens de visual na loja.
 
 O aplicativo para Android está em [Releases](https://github.com/Novirussia/fuga-na-rodovia/releases/latest).
-
-## Créditos
-
-Criado por **theghost** e **Novirussia**: ideia, direção do jogo e testes.
-
-Contribuição: Claude, da Anthropic (código, modelos 3D e sons).
