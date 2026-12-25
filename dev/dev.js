@@ -53,6 +53,7 @@ async function devOpen() {
   try {
     data = await devCall('dev_stats');
     data.blocked = await devCall('dev_blocked');
+    data.police = await devCall('dev_police');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!dev.ready) return devLogin(offline ? 'Sem conexão com o servidor.' : 'Senha errada.');
@@ -112,16 +113,16 @@ function devPanel(data) {
 
   make('h3', '', 'Ranking', root);
   if (!data.scores.length) make('p', 'info', 'Nada ainda.', root);
-  for (const s of data.scores) {
+  for (const s of [...data.scores, ...data.police.map((q) => ({ ...q, police: true }))]) {
     const line = make('div', 'dev-row', null, root);
-    make('span', '', s.name, line);
+    make('span', '', s.name + (s.police ? ' (polícia)' : ''), line);
     make('b', '', n(s.score), line);
     const del = make('button', '', 'Apagar', line);
     del.onclick = async () => {
       if (del.textContent === 'Apagar') return (del.textContent = 'Confirmar?');
       del.disabled = true;
       try {
-        await devCall('dev_delete_score', { p_id: s.id });
+        await (s.police ? devCall('dev_police', { p_delete: s.id }) : devCall('dev_delete_score', { p_id: s.id }));
         line.remove();
       } catch (e) {
         del.disabled = false;
@@ -174,6 +175,11 @@ function devControls(root, data) {
       const c = CARS.find((c) => c.id === save.car);
       for (const [key] of UPS) save.owned[c.id][key] = v ? c.lim : 0;
     });
+  add(box, 'Liberar todo o visual', () => {
+    save.items = Object.entries(LOOKS).flatMap(([kind, l]) => Object.keys(l.list).map((id) => kind + ':' + id));
+    persist();
+    devCall('dev_items', { p_device: deviceId() }).catch(() => say('Sem conexão: não salvou'));
+  });
   add(box, 'Melhorias no máximo', level(true));
   add(box, 'Tirar melhorias', level(false));
 
@@ -209,10 +215,11 @@ function devControls(root, data) {
     fn();
   };
   box = group('Partida · ' + clock(T));
-  add(box, '+ 30 s', live(() => (T += 30)));
+  add(box, '+ 30 s', live(() => ((T += 30), (clock_ += 30))));
   add(box, '+ 2 min', live(() => (T += 120)));
   add(box, 'Destruir viaturas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
   add(box, 'Bloqueio na rodovia', live(spawnBlock));
+  add(box, 'Rampa na frente', live(() => spawnRamp(P.x + P.vx * 0.9, P.y + P.vy * 0.9, P.vy > 0 ? 1 : -1)));
   add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
   box = group('Região');
   BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
@@ -246,6 +253,8 @@ function devTravel(i) {
   boxes = [];
   skids = [];
   barriers = [];
+  ramps = [];
+  runners = [];
   oils = [];
   heli = null;
   nextBox = P.y - 700;
@@ -290,7 +299,7 @@ function devUnlock() {
     if (!dev.cheated) return;
     best = keep;
     try {
-      localStorage.setItem('fuga-best', keep);
+      localStorage.setItem(bestKey(), keep);
     } catch (e) {}
     $('sBest').textContent = keep.toLocaleString('pt-BR');
     $('record').textContent = 'Partida de teste: não conta';

@@ -34,20 +34,21 @@ let nextGas = 0,
   got = 0,
   dist = 0,
   endId = 0;
+const bestKey = (m = gameMode) => (m === 'policia' ? 'fuga-best-policia' : 'fuga-best');
 let camX = 0,
   camY = 0,
   lookX = 0,
   lookY = 0,
   zoom = 1;
 try {
-  best = +localStorage.getItem('fuga-best') || 0;
+  best = +localStorage.getItem(bestKey()) || 0;
 } catch (e) {}
 function car(x, y, a, o) {
   return Object.assign({ x, y, a, px: x, py: y, pa: a, vx: 0, vy: 0, steer: 0, flash: 0, stun: 0 }, o);
 }
 function reset() {
   const a = Math.atan2(-1, -0.17);
-  const m = myCar();
+  const m = policeMode() ? patrolCar() : myCar();
   P = car(0, 0, a, { ...m, max: m.hp, nitro: 0, shield: 0, oil: 0, oilT: 0, flat: 0, fuel: 100 });
   P.vx = Math.cos(a) * 200;
   P.vy = Math.sin(a) * 200;
@@ -61,6 +62,10 @@ function reset() {
   parts = [];
   wrecks = [];
   barriers = [];
+  ramps = [];
+  rampT = 9;
+  jumps = flights = 0;
+  resetChase();
   cells.clear();
   T = 0;
   score = 0;
@@ -83,7 +88,7 @@ function reset() {
   lookX = lookY = 0;
   zoom = baseZ;
   nextBox = -330;
-  addBox(nextBox, 'N');
+  if (!policeMode()) addBox(nextBox, 'N');
   nextBox = -1600;
   nextGas = -2600;
 }
@@ -92,7 +97,7 @@ function say(t) {
   msgT = 1.8;
 }
 function addBox(y, k) {
-  const ks = Object.keys(ITEMS).filter((k) => k !== 'G');
+  const ks = Object.keys(ITEMS).filter((k) => k !== 'G' && !(policeMode() && k === 'O'));
   boxes.push({ x: roadX(y) + rnd(-0.36, 0.36) * ROAD, y, k: k || ks[(Math.random() * ks.length) | 0] });
 }
 function part(t, x, y, vx, vy, life, r, col) {
@@ -141,7 +146,7 @@ function explode(c) {
   }
 }
 function hurt(d) {
-  if (P.shield > 0 || state !== 'play') return;
+  if (P.shield > 0 || P.air || state !== 'play') return;
   P.hp -= d;
   P.flash = 0.12;
   shake = Math.min(14, shake + d * 0.7);
@@ -255,5 +260,10 @@ function spawnBlock() {
     barriers.push({ x, y: y - dir * 74, a: rnd(-0.1, 0.1) });
   }
   strips.push({ x: roadX(y) - s * half * 0.5, y, len: half - 8, life: 40, block: true });
+  /* rampa do lado das viaturas: quem acertar passa voando */
+  const ry = y - dir * 215;
+  spawnRamp(roadX(ry) + s * half * 0.5, ry, dir, true);
+  rampT = Math.max(rampT, 14);
   say('BLOQUEIO NA RODOVIA!');
+  radio('bloqueio');
 }

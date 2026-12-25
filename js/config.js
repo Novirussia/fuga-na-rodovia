@@ -1,5 +1,6 @@
 /* evento de temporada: um arquivo à parte preenche (ex.: natal/natal.js) */
 let season = null;
+let gameMode = 'fuga'; // 'fuga' ou 'policia'
 const $ = (id) => document.getElementById(id);
 const cv = $('c'),
   g = cv.getContext('2d');

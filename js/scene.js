@@ -28,8 +28,9 @@ function moveCamera(px, py, now, s) {
   lookX += ((menu ? 0 : P.vx * 0.15) - lookX) * s;
   lookY += ((menu ? 0 : P.vy * 0.15 + 40) - lookY) * s;
   const goal = menu
-    ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: 6 }
-    : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)), up: 0 };
+    ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
+    : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (P.air ? 0.68 : 1), up: 0 };
+  if (P.air && !menu) goal.pitch = 0.7;
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;
   camX = px + lookX;
   camY = py + lookY;
@@ -66,27 +67,40 @@ function drawCar(c, model, k, now, fd) {
   c.lean = (c.lean || 0) + (-clamp(c.steer, -1, 1) * clamp(sp / 500, 0, 1) * 0.13 - (c.lean || 0)) * e;
   c.squat = (c.squat || 0) + (push - (c.squat || 0)) * e;
   c.spin = ((c.spin || 0) + sp * fd) % 1e4;
-  const h = (front + back) / 2,
+  const mine = c === P,
+    cop = policeMode() ? mine : !mine,
+    under = mine ? null : rampUnder(x, y),
+    lift = mine ? lerp(P.pz || 0, P.z || 0, k) : under ? under.h : 0,
+    h = (front + back) / 2 + lift,
     hurtBy = 1 - clamp(c.hp / c.max, 0, 1),
     soot = 1 - hurtBy * 0.5,
     pose = {
-      pitch: Math.atan2(front - back, f * 2) + c.squat,
+      pitch:
+        Math.atan2(front - back, f * 2) +
+        c.squat +
+        (mine && P.air ? clamp(P.vz / 900, -0.22, 0.3) : lift ? Math.atan2(RAMP.h, RAMP.l) : 0),
       roll: -Math.atan2(right - left, r * 2) + c.lean,
       steer: clamp(c.steer, -1, 1),
       spin: c.spin,
       flash: c.flash > 0 ? 0.35 : 0,
       tint: hurtBy > 0.15 ? [soot, soot, soot] : undefined,
       lift: true,
-      siren: c !== P,
+      siren: cop,
       now,
     };
   (model.draw || putVehicle)(model, x, h, y, a, pose);
   if (scene.night > 0.05) {
     for (const s of [-1, 1])
       billboard(CELL.soft, x + ca * (c.l / 2 + 2) - sa * c.w * 0.32 * s, h + 9, y + sa * (c.l / 2 + 2) + ca * c.w * 0.32 * s, 13, '#ffefc0', 0.7 * scene.night, true);
-    if (c !== P) decal(CELL.soft, x + ca * 90, y + sa * 90, 75, '#ffe2a0', 0.22 * scene.night, true);
+    if (!mine) decal(CELL.soft, x + ca * 90, y + sa * 90, 75, '#ffe2a0', 0.22 * scene.night, true);
   }
-  if (c !== P) {
+  const neon = mine && lookColor('neon', P.look.neon);
+  if (neon) {
+    const col = shade(neon, now);
+    decal(CELL.soft, x, y, 62, col, 0.75 * clamp(1 - lift / 90, 0, 1), true);
+    addLight(x, h + 5, y, 130, col, 1.5);
+  }
+  if (cop) {
     const red = ((now / 220) | 0) % 2,
       col = red ? '#ff2a1a' : '#2a62ff',
       side = red ? -5 : 5;
@@ -174,6 +188,7 @@ function drawEffects(px, py, ph, now) {
     for (let i = 0; i < n; i++) put(spikeMesh, q.x + (i - (n - 1) / 2) * 12, 0, q.y);
     decal(CELL.ring, q.x, q.y, 26 + Math.sin(now / 150) * 4, '#ff3b30', 0.5, true);
   }
+  for (const r of ramps) put(rampMesh, r.x, 0, r.y, r.a);
   for (const o of barriers) put(barrierMesh, o.x, groundAt(o.x, o.y), o.y, o.a);
   for (const o of boxes) {
     const y = groundAt(o.x, o.y),
@@ -237,7 +252,7 @@ const scene = { night: 0, snow: 0 };
 function draw(k, fd, now) {
   const px = lerp(P.px, P.x, k),
     py = lerp(P.py, P.y, k),
-    ph = groundAt(px, py),
+    ph = groundAt(px, py) + (P.z || 0),
     s = 1 - Math.exp(-7 * fd);
   moveCamera(px, py, now, s);
   const pal = palette(camY),
@@ -247,6 +262,7 @@ function draw(k, fd, now) {
   drawScenery();
   for (const c of units) drawCar(c, c.t.model, k, now, fd);
   for (const c of cops) drawCar(c, c.t.model, k, now, fd);
+  for (const c of runners) drawCar(c, c.model, k, now, fd);
   if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
   if (heli) drawHeli(heli, now);
   drawEffects(px, py, ph, now);

@@ -79,7 +79,9 @@ function vehicle(o, extra) {
     }
     m.box(h - 1, low + 0.4, 0, 2.6, 3, v * nose * 1.1, DARK, SATIN);
     m.box(-h + 0.8, low + 0.2, 0, 2.4, 3, v * 1.2, DARK, SATIN);
-    if (extra) extra(m, { h, v, low, belt, hood, deck, roof, rt: rt * h, ft: ft * h, fb: fb * h, rb: rb * h });
+    const k = { h, v, low, belt, hood, deck, roof, rt: rt * h, ft: ft * h, fb: fb * h, rb: rb * h };
+    if (extra) extra(m, k);
+    if (addStripe) stripes(m, k, addStripe, [-3.4, 3.4], 2.6);
   });
   const wheels = [];
   for (const x of [-0.6, 0.6])
@@ -199,33 +201,33 @@ const heliMesh = new Mesh((m) => {
 });
 
 /* ---------- carros do jogador ---------- */
-const PLAYER = {
-  classico: vehicle({ l: 50, w: 25, col: '#e02a20', belt: 12, roof: 18.5, nose: 0.7 }, (m, k) => {
+const BUILD = {
+  classico: () => vehicle({ l: 50, w: 25, col: '#e02a20', belt: 12, roof: 18.5, nose: 0.7 }, (m, k) => {
     stripes(m, k, '#fff6e6', [-3.4, 3.4], 2.6);
     wing(m, k, '#b81d16', 3.5);
   }),
-  hatch: vehicle({ l: 44, w: 25, col: '#35b85a', belt: 13, roof: 21, deck: 12.6, nose: 0.82, cabin: [-0.96, 0.4, -0.8, 0.12] }, (m, k) => {
+  hatch: () => vehicle({ l: 44, w: 25, col: '#35b85a', belt: 13, roof: 21, deck: 12.6, nose: 0.82, cabin: [-0.96, 0.4, -0.8, 0.12] }, (m, k) => {
     m.box(k.rt - 1, k.roof - 0.4, 0, 5, 1.2, k.v * 1.3, DARK, SATIN);
     stripes(m, k, '#10141d', [5], 3);
   }),
-  rally: vehicle({ l: 52, w: 27, col: '#1f5fe0', low: 4.4, belt: 14, roof: 21.5, wheel: 5.6, tire: 5.6 }, (m, k) => {
+  rally: () => vehicle({ l: 52, w: 27, col: '#1f5fe0', low: 4.4, belt: 14, roof: 21.5, wheel: 5.6, tire: 5.6 }, (m, k) => {
     stripes(m, k, '#ffd23f', [-5, 5], 3);
     wing(m, k, '#ffd23f', 7, 1.02);
     m.rod([k.h + 2, 9.5, -9], [k.h + 2, 9.5, 9], 0.8, DARK);
     for (const z of [-7, -2.4, 2.4, 7]) m.rod([k.h, 9.5, z], [k.h + 3, 9.5, z], 2.1, '#fff3cf', LIT, 10);
     m.box(k.ft - 7, k.roof + 0.6, 0, 6, 2.6, 6, DARK, SATIN, 0.7);
   }),
-  muscle: vehicle({ l: 54, w: 27, col: '#ff9d14', belt: 12.5, hood: 12.4, roof: 18.5, nose: 0.88, cabin: [-0.72, 0.18, -0.42, -0.06], wheel: 5.4, tire: 6 }, (m, k) => {
+  muscle: () => vehicle({ l: 54, w: 27, col: '#ff9d14', belt: 12.5, hood: 12.4, roof: 18.5, nose: 0.88, cabin: [-0.72, 0.18, -0.42, -0.06], wheel: 5.4, tire: 6 }, (m, k) => {
     stripes(m, k, '#10141d', [-3.6, 3.6], 3.4);
     m.box(k.h * 0.52, k.hood - 0.6, 0, 11, 3.6, 7, DARK, SATIN, 0.8);
     m.box(-k.h + 3, k.deck - 0.5, 0, 4, 1.8, k.v * 1.7, DARK, SATIN);
   }),
-  super: vehicle({ l: 54, w: 27, col: '#12c3d8', low: 2.4, belt: 10.5, hood: 8.6, roof: 15.5, nose: 0.6, cabin: [-0.5, 0.5, -0.26, 0.12], wheel: 5 }, (m, k) => {
+  super: () => vehicle({ l: 54, w: 27, col: '#12c3d8', low: 2.4, belt: 10.5, hood: 8.6, roof: 15.5, nose: 0.6, cabin: [-0.5, 0.5, -0.26, 0.12], wheel: 5 }, (m, k) => {
     for (let i = 0; i < 4; i++) m.box(-13 - i * 3, k.belt - 0.6, 0, 1.6, 1.2, 14, DARK, SATIN);
     for (const s of [-1, 1]) m.box(-7, 5, s * (k.v - 0.2), 9, 4, 1.4, DARK);
     wing(m, k, '#0b2a33', 4.5);
   }),
-  picape: vehicle({ l: 60, w: 32, col: '#4a505e', low: 6, belt: 18, hood: 17.6, roof: 27, deck: 11, nose: 0.9, cabin: [-0.16, 0.42, -0.1, 0.18], wheel: 7.4, tire: 7 }, (m, k) => {
+  picape: () => vehicle({ l: 60, w: 32, col: '#4a505e', low: 6, belt: 18, hood: 17.6, roof: 27, deck: 11, nose: 0.9, cabin: [-0.16, 0.42, -0.1, 0.18], wheel: 7.4, tire: 7 }, (m, k) => {
     const x = -k.h * 0.58;
     m.box(x, 10, 0, k.h * 0.82, 2, k.v * 1.86, '#20232b');
     for (const s of [-1, 1]) {
@@ -238,7 +240,7 @@ const PLAYER = {
     bullbar(m, k, '#c9ced8');
     m.box(k.h * 0.68, k.hood - 0.6, 0, 14, 1.2, 5, '#e02a20', PAINT);
   }),
-  hiper: vehicle({ l: 56, w: 28, col: '#7d1fd6', low: 2.2, belt: 10, hood: 7.8, roof: 14.6, nose: 0.52, cabin: [-0.46, 0.52, -0.2, 0.14], wheel: 5.2, tire: 5.4 }, (m, k) => {
+  hiper: () => vehicle({ l: 56, w: 28, col: '#7d1fd6', low: 2.2, belt: 10, hood: 7.8, roof: 14.6, nose: 0.52, cabin: [-0.46, 0.52, -0.2, 0.14], wheel: 5.2, tire: 5.4 }, (m, k) => {
     m.box(-14, k.belt - 0.6, 0, 16, 4.4, 1.4, '#12061f', PAINT, 0.4);
     for (const s of [-1, 1]) {
       m.box(-2, 3.4, s * k.v, 30, 1, 1, '#19e6ff', LIT);
@@ -247,7 +249,7 @@ const PLAYER = {
     wing(m, k, '#12061f', 6, 1.05);
     m.box(-k.h + 1, 6, 0, 1.4, 1.2, 20, '#ff1f6a', LIT);
   }),
-  monstro: (() => {
+  monstro: () => {
     const o = vehicle({ l: 58, w: 30, col: '#d81e68', low: 14, belt: 26, hood: 25, roof: 34, deck: 19, nose: 0.9, cabin: [-0.2, 0.4, -0.12, 0.16], wheel: 1 }, (m, k) => {
       m.box(-k.h * 0.6, 18, 0, k.h * 0.72, 1.5, k.v * 1.8, '#20232b');
       for (const s of [-1, 1]) {
@@ -260,8 +262,9 @@ const PLAYER = {
     });
     o.wheels = [-18, 18].flatMap((x) => [-1, 1].map((s) => ({ x, z: s * 18, r: 11, w: 11, front: x > 0 })));
     return o;
-  })(),
+  },
 };
+const PLAYER = Object.fromEntries(Object.entries(BUILD).map(([id, build]) => [id, build()]));
 
 /* ---------- itens e obstáculos da pista ---------- */
 const boxMesh = {};
@@ -296,6 +299,23 @@ const barrierMesh = new Mesh((m) => {
     m.ball(s * 20, 20, 0, 2.6, '#ff9a1f', BLINK, 7);
   }
   for (let i = 0; i < 6; i++) for (const y of [5, 12]) m.box(-21 + i * 8.4, y, 0, 8.4, 5, 2, i % 2 ? '#f4f5f7' : '#ff5a1a', PAINT);
+});
+const rampMesh = new Mesh((m) => {
+  const l = 130,
+    w = 104,
+    h = 32,
+    n = 8,
+    at = (x, z, low = 0) => [x - l / 2, low ? 0 : (h * x) / l, z];
+  for (let i = 0; i < n; i++) {
+    const x0 = (l * i) / n,
+      x1 = (l * (i + 1)) / n,
+      ring = (x) => [at(x, -w / 2, 1), at(x, w / 2, 1), at(x, w / 2), at(x, -w / 2)];
+    m.loft([ring(x0 + 0.01), ring(x1)], i % 2 ? '#23262d' : '#ffb224', SATIN);
+  }
+  for (const s of [-1, 1]) {
+    m.rod([-l / 2, 1, (s * w) / 2], [l / 2, h + 1, (s * w) / 2], 2.2, '#f4f5f7', SATIN);
+    for (let i = 1; i < 6; i++) m.ball(-l / 2 + (l * i) / 5, (h * i) / 5 + 3, (s * w) / 2, 2.6, '#3fe0ff', BLINK, 6);
+  }
 });
 const bitMesh = new Mesh((m) => m.box(0, -0.5, 0, 1, 1, 0.7, '#ffffff', SATIN));
 
@@ -433,7 +453,7 @@ function putVehicle(o, x, y, z, a, s = {}) {
       sy: w.r,
       sz: w.w,
       pitch: -spin / w.r,
-      tint: tint && [0.3, 0.3, 0.3],
+      tint: tint ? [0.3, 0.3, 0.3] : o.rim,
     });
   if (!o.bar) return;
   const b = o.bar,

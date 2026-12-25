@@ -1,0 +1,82 @@
+/* ---------- rádio da polícia ----------
+   Legenda na tela, chiado e, se o aparelho tiver voz em português, a fala */
+const LINES = {
+  inicio: ['Todas as unidades, suspeito em fuga pela rodovia, sentido {dir}.', 'Central para viaturas: veículo {car} não parou. Iniciem perseguição.'],
+  bloqueio: ['Bloqueio montado adiante. Fechem as duas pistas!', 'Unidades em posição. Ele não passa por aqui.'],
+  heli: ['Águia no ar. Estou vendo o suspeito.', 'Apoio aéreo a caminho, mantenham contato visual.'],
+  reforco: ['Enviando reforço: {name} na área.', '{name} entrando na perseguição.'],
+  baixa: ['Perdemos uma viatura! Repito, viatura fora de combate.', 'Ele derrubou mais um dos nossos! Preciso de apoio!', 'Viatura destruída. Cuidado, ele é perigoso.'],
+  voo: ['Ele voou por cima do bloqueio! Vocês viram isso?', 'Central, o suspeito pulou a barreira. Não acredito.'],
+  furou: ['Pneu furado! Ele está perdendo velocidade.', 'Os spikes funcionaram. Cerquem ele!'],
+  gasolina: ['O suspeito está ficando sem gasolina. Mantenham a pressão.'],
+  regiao: ['Suspeito entrando em {name}, sentido {dir}.', 'Atenção, unidades: ele chegou em {name}.'],
+  fim: ['Perseguição encerrada. Bom trabalho, pessoal.', 'Suspeito parado. Câmbio e desligo.'],
+  patrulha: ['Viatura, fugitivos na rodovia. Capture todos que puder.', 'Central para viatura: a rodovia é sua. Boa caçada.'],
+  alvo: ['Fugitivo adiante, em um {car}. Pode interceptar.', 'Novo alvo: {car}, em alta velocidade.', 'Procurado visto em um {car}. Vá atrás dele.'],
+  captura: ['Fugitivo detido. Excelente trabalho!', 'Boa captura! Já tem outro na pista.', 'Positivo, {car} apreendido.'],
+  tempo: ['O tempo está acabando, viatura. Rápido!'],
+  escapou: ['Perdemos o fugitivo. Volte para a base.'],
+};
+/* o que é mais urgente passa na frente do intervalo entre as falas */
+const URGENT = new Set(['bloqueio', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo']);
+const radioState = { until: 0, hideAt: 0, last: '' };
+let voiceOn = true;
+try {
+  voiceOn = localStorage.getItem('fuga-voz') !== 'nao';
+} catch (e) {}
+let hiss;
+function squelch(delay = 0, vol = 0.07) {
+  if (!AC || muted) return;
+  hiss ||= recipe(0.26, (t, n, low) => (n - low * 2) * 0.5 * Math.min(1, t * 60) * (t > 0.2 ? 0.4 : 1) + (t < 0.05 ? Math.sin(TAU * 1450 * t) * 0.5 : 0));
+  const src = AC.createBufferSource(),
+    band = AC.createBiquadFilter(),
+    gain = AC.createGain();
+  src.buffer = hiss;
+  band.type = 'bandpass';
+  band.frequency.value = 1700;
+  band.Q.value = 0.8;
+  gain.gain.value = vol;
+  src.connect(band).connect(gain).connect(AC.destination);
+  src.start(AC.currentTime + delay);
+}
+function talk(text) {
+  if (!voiceOn || muted) return false;
+  if (window.FugaApp && window.FugaApp.speak) {
+    window.FugaApp.speak(text);
+    return true;
+  }
+  if (!('speechSynthesis' in window)) return false;
+  const voice = speechSynthesis.getVoices().find((v) => /^pt/i.test(v.lang));
+  if (!voice) return false;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = voice;
+  u.lang = voice.lang;
+  u.rate = 1.2;
+  u.pitch = 0.75;
+  u.volume = 0.9;
+  speechSynthesis.speak(u);
+  return true;
+}
+function hush() {
+  if (window.FugaApp && window.FugaApp.speak) window.FugaApp.speak('');
+  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+function radio(kind, data = {}) {
+  const now = performance.now();
+  if (now < radioState.until && !URGENT.has(kind)) return;
+  const pool = LINES[kind].filter((t) => t !== radioState.last),
+    line = (pool.length ? pool : LINES[kind])[(Math.random() * (pool.length || 1)) | 0],
+    all = { dir: P.vy > 0 ? 'sul' : 'norte', car: CARS.find((c) => c.id === save.car).name, ...data },
+    text = line.replace(/\{(\w+)\}/g, (_, k) => all[k]);
+  radioState.last = line;
+  radioState.until = now + 7000;
+  radioState.hideAt = now + 1800 + text.length * 55;
+  $('radioText').textContent = text;
+  $('radio').hidden = false;
+  squelch();
+  if (talk(text)) squelch(0.3 + text.length * 0.062, 0.05);
+}
+function updateRadio() {
+  if (!$('radio').hidden && performance.now() > radioState.hideAt) $('radio').hidden = true;
+}

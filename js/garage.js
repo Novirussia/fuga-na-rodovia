@@ -135,7 +135,7 @@ const UPS = [
   ['dir', 'Direção', 'curvas'],
   ['pneu', 'Pneus', 'spikes duram menos'],
 ];
-let save = { money: 0, car: 'classico', owned: { classico: {} } };
+let save = { money: 0, car: 'classico', owned: { classico: {} }, items: [], badges: [], stats: {}, looks: {} };
 function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem('fuga-save'));
@@ -143,7 +143,15 @@ function loadSave() {
     // carro de evento que saiu do ar: volta ao clássico sem perder o dinheiro
     const ok = d.owned[d.car] && CARS.some((c) => c.id === d.car);
     d.owned.classico = d.owned.classico || {};
-    save = { money: +d.money || 0, car: ok ? d.car : 'classico', owned: d.owned };
+    save = {
+      money: +d.money || 0,
+      car: ok ? d.car : 'classico',
+      owned: d.owned,
+      items: Array.isArray(d.items) ? d.items : [],
+      badges: Array.isArray(d.badges) ? d.badges : [],
+      stats: d.stats || {},
+      looks: d.looks || {},
+    };
   } catch (e) {}
 }
 loadSave();
@@ -170,7 +178,8 @@ function stats(c, u) {
 }
 function myCar() {
   const c = CARS.find((c) => c.id === save.car);
-  return { model: c.model, l: c.l, w: c.w, mass: c.mass, ...stats(c, save.owned[c.id]) };
+  const look = lookOf(c.id);
+  return { model: customModel(c.id, look), look, l: c.l, w: c.w, mass: c.mass, ...stats(c, save.owned[c.id]) };
 }
 const num = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const SHOW = {
@@ -217,11 +226,16 @@ const buyCar = (c) =>
     };
   });
 
-/* foto do carro, tirada uma vez só */
-function carPhoto(c) {
-  if (!c.photo) c.photo = portrait(() => (c.model.draw || putVehicle)(c.model, 0, 0, 0, 0.12, {}), 288, 156);
-  return c.photo;
+/* foto de um modelo, tirada uma vez só */
+const photos = new Map();
+function photo(model, w = 288, h = 156, pose = {}) {
+  const key = w + 'x' + h;
+  if (!photos.has(model)) photos.set(model, {});
+  const own = photos.get(model);
+  return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, 0.12, pose), w, h));
 }
+const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look));
+let shopTab = 'carros';
 function renderShop() {
   $('wallet').textContent = cashFmt(save.money);
   const list = $('list');
@@ -238,6 +252,8 @@ function renderShop() {
     el('b', '', notice.title, n);
     for (const t of notice.lines) el('div', '', t, n);
   }
+  for (const b of document.querySelectorAll('#shopTabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === shopTab));
+  if (shopTab === 'visual') return renderLooks(list, el);
   const btn = (parent, label, off, fn) => {
     const b = el('button', 'shop-btn', label, parent);
     b.disabled = off;

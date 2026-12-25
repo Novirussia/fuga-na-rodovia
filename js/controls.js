@@ -87,6 +87,8 @@ addEventListener('blur', () => {
 function over(why) {
   state = 'over';
   sirenOff();
+  $('radio').hidden = true;
+  radio(why === 'O fugitivo escapou' ? 'escapou' : 'fim');
   release();
   setD(false);
   $('msg').textContent = '';
@@ -95,7 +97,7 @@ function over(why) {
   if (rec) {
     best = s;
     try {
-      localStorage.setItem('fuga-best', s);
+      localStorage.setItem(bestKey(), s);
     } catch (e) {}
   }
   $('why').textContent = why;
@@ -107,6 +109,21 @@ function over(why) {
   $('sBoxes').textContent = got;
   $('sDist').textContent = (dist / 8000).toFixed(1).replace('.', ',') + ' km';
   $('sBest').textContent = best.toLocaleString('pt-BR');
+  $('sJumps').textContent = jumps;
+  lastRun = {
+    mode: gameMode,
+    why,
+    score: s,
+    record: rec,
+    kills,
+    time: $('sTime').textContent,
+    model: P.model,
+    facts: [
+      ['TEMPO', $('sTime').textContent],
+      [policeMode() ? 'CAPTURAS' : 'VIATURAS', String(kills)],
+      ['SALTOS', String(jumps)],
+    ],
+  };
   const id = play;
   offerScore(s, endPlay(why), id);
   clearTimeout(endId);
@@ -125,6 +142,8 @@ function start() {
   clearTimeout(endId);
   reset();
   state = 'play';
+  radioState.until = 0;
+  radio(policeMode() ? 'patrulha' : 'inicio');
   startPlay();
   playId = null;
   play.then((id) => (playId = id));
@@ -135,16 +154,29 @@ function start() {
   $('again').blur();
 }
 $('go').onclick = $('again').onclick = start;
+$('toHome').onclick = () => {
+  clearTimeout(endId);
+  state = 'menu';
+  hush();
+  $('end').hidden = true;
+  $('msg').textContent = '';
+  $('screen').style.display = '';
+  $('game').classList.add('menu');
+  reset();
+  renderHome();
+};
 for (const b of document.querySelectorAll('.openShop'))
   b.onclick = () => {
-    notice = null;
+    notice = trial = null;
     renderShop();
     $('shop').hidden = false;
   };
-/* tela inicial: o carro escolhido aparece na própria cena */
-function renderHome() {
-  $('heroStats').textContent = 'Recorde ' + best.toLocaleString('pt-BR') + '  ·  ' + cashFmt(save.money);
-}
+for (const b of document.querySelectorAll('#shopTabs button'))
+  b.onclick = () => {
+    shopTab = b.dataset.tab;
+    notice = trial = null;
+    renderShop();
+  };
 $('closeShop').onclick = () => {
   $('shop').hidden = true;
   renderHome();
@@ -159,7 +191,8 @@ let last = performance.now(),
 function loop(now) {
   const fd = Math.min(0.1, (now - last) / 1000);
   last = now;
-  acc += fd;
+  timeScale += ((state === 'play' && P.air ? P.slow : 1) - timeScale) * Math.min(1, fd * 9);
+  acc += fd * timeScale; // câmera lenta durante o salto
   if (state !== 'over' && maxD > 0.7) {
     slow = fd > 0.022 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40) {

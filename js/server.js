@@ -29,8 +29,12 @@ function useWallet(w) {
   if (!w || !w.owned) return;
   save.money = w.money;
   save.owned = { classico: {}, ...w.owned };
+  save.items = w.items || save.items;
+  save.badges = w.badges || save.badges;
+  save.stats = w.stats || save.stats;
   if (!save.owned[save.car] || !CARS.some((c) => c.id === save.car)) save.car = 'classico';
   persist();
+  announce(w.news);
 }
 async function syncWallet() {
   try {
@@ -45,9 +49,11 @@ async function syncWallet() {
   }
 }
 /* o servidor confere o preço e o saldo; devolve se deu certo */
-async function purchase(car, up = null) {
+const purchase = (car, up = null) => spend('wallet_buy', { p_car: car, p_up: up });
+const purchaseItem = (item) => spend('style_buy', { p_item: item });
+async function spend(name, what) {
   try {
-    useWallet(await call('wallet_buy', { p_device: deviceId(), p_car: car, p_up: up }));
+    useWallet(await call(name, { p_device: deviceId(), ...what }));
     setConnected(true);
     return true;
   } catch (e) {
@@ -59,7 +65,7 @@ async function purchase(car, up = null) {
 function startPlay() {
   playDone = NONE;
   const car = save.car;
-  play = walletReady.then(() => call('log_play', { p_device: deviceId(), p_car: car })).then(
+  play = walletReady.then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode })).then(
     (id) => {
       setConnected(true);
       return id;
@@ -77,6 +83,8 @@ const runResult = (why) => ({
   p_boxes: got,
   p_money: earned,
   p_reason: why,
+  p_jumps: jumps,
+  p_flights: flights,
 });
 /* responde {ok, money}, {ok: false, blocked} ou {offline: true} */
 function endPlay(why) {
@@ -90,10 +98,7 @@ function endPlay(why) {
       return { offline: true };
     });
   playDone.then((r) => {
-    if (r && r.ok) {
-      save.money = r.money;
-      persist();
-    }
+    if (r && r.ok) useWallet(r);
   });
   return playDone;
 }

@@ -1,9 +1,10 @@
 /* ---------- ranking ---------- */
 let pending = null; // resultado da última partida, ainda não salvo
 
-function localScores() {
+const rankKey = (m) => (m === 'policia' ? 'fuga-rank-policia' : 'fuga-rank');
+function localScores(m = gameMode) {
   try {
-    const list = JSON.parse(localStorage.getItem('fuga-rank'));
+    const list = JSON.parse(localStorage.getItem(rankKey(m)));
     return Array.isArray(list) ? list : [];
   } catch (e) {
     return [];
@@ -32,20 +33,24 @@ async function api(path, options = {}) {
   return res;
 }
 
-async function showRanking() {
+let rankMode = 'fuga';
+async function showRanking(m) {
+  rankMode = m;
+  for (const b of $('rankTabs').children) b.setAttribute('aria-selected', String(b.dataset.mode === m));
   const list = $('rankList'),
     status = $('rankStatus');
   $('rank').hidden = false;
   list.textContent = '';
   status.textContent = 'Carregando...';
-  let rows = bestPerName(localScores()),
+  let rows = bestPerName(localScores(m)),
     note;
   try {
-    rows = await (await api('scores?select=name,score&order=score.desc&limit=20')).json();
+    rows = await (await api((m === 'policia' ? 'scores_police' : 'scores') + '?select=name,score&order=score.desc&limit=20')).json();
     note = 'Ranking global.';
   } catch (e) {
     note = 'Sem conexão com o ranking global. Mostrando o deste aparelho.';
   }
+  if (rankMode !== m) return; // trocou de aba enquanto carregava
   list.textContent = '';
   for (const row of rows.slice(0, 20)) {
     const li = document.createElement('li'),
@@ -61,7 +66,7 @@ async function showRanking() {
 
 function keepLocal(name, score) {
   try {
-    localStorage.setItem('fuga-rank', JSON.stringify(bestPerName([...localScores(), { name, score }])));
+    localStorage.setItem(rankKey(gameMode), JSON.stringify(bestPerName([...localScores(), { name, score }])));
   } catch (e) {}
 }
 function savedName() {
@@ -115,4 +120,5 @@ async function saveScore(event) {
 
 $('saveScore').addEventListener('submit', saveScore);
 $('closeRank').onclick = () => ($('rank').hidden = true);
-for (const b of document.querySelectorAll('.openRank')) b.onclick = showRanking;
+for (const b of document.querySelectorAll('.openRank')) b.onclick = () => showRanking(gameMode);
+for (const b of $('rankTabs').children) b.onclick = () => showRanking(b.dataset.mode);

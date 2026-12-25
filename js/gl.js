@@ -41,6 +41,8 @@ const unit = (a) => {
   return [a[0] / n, a[1] / n, a[2] / n];
 };
 const meshes = [];
+let paintSwap = {}, // troca de cores ao montar um modelo personalizado
+  addStripe = null;
 class Mesh {
   constructor(build) {
     this.tris = [];
@@ -71,7 +73,7 @@ class Mesh {
     n = unit(n);
     if (inside && dot3(n, sub3(centroid(pts), this.move(inside))) < 0) n = n.map((v) => -v);
     for (let i = 1; i < pts.length - 1; i++)
-      this.tris.push({ p: [pts[0], pts[i], pts[i + 1]], n, c: rgb(col), mat });
+      this.tris.push({ p: [pts[0], pts[i], pts[i + 1]], n, c: rgb(paintSwap[col] || col), mat });
   }
   /* liga anéis de pontos, formando um corpo contínuo */
   loft(rings, col, mat = MATTE, caps = true) {

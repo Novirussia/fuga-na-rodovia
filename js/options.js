@@ -56,6 +56,19 @@ for (const b of document.querySelectorAll('.openOptions'))
     applyMode();
     $('options').hidden = false;
   };
+function renderVoice() {
+  $('voice').setAttribute('aria-checked', String(voiceOn));
+  $('voice').querySelector('span').textContent = voiceOn ? 'Ligada. As falas também aparecem escritas.' : 'Desligada. As falas aparecem só escritas.';
+}
+$('voice').onclick = () => {
+  voiceOn = !voiceOn;
+  try {
+    localStorage.setItem('fuga-voz', voiceOn ? 'sim' : 'nao');
+  } catch (e) {}
+  if (!voiceOn) hush();
+  renderVoice();
+};
+renderVoice();
 $('closeOptions').onclick = () => ($('options').hidden = true);
 
 /* setas na tela: vale o dedo que tocou por último, e dá para deslizar de uma para a outra */
@@ -111,9 +124,9 @@ function readPad(now) {
   /* menus: A/X ou Start joga, B/círculo volta */
   const ok = down(0, 9),
     back = down(1),
-    overlay = ['options', 'rank', 'shop'].find((id) => !$(id).hidden);
+    overlay = ['share', 'badges', 'options', 'rank', 'shop'].find((id) => !$(id).hidden);
   if (ok && !pad.ok && !overlay && (state === 'menu' || !$('end').hidden)) start();
-  if (back && !pad.back && overlay) $({ options: 'closeOptions', rank: 'closeRank', shop: 'closeShop' }[overlay]).click();
+  if (back && !pad.back && overlay) $({ share: 'closeShare', badges: 'closeBadges', options: 'closeOptions', rank: 'closeRank', shop: 'closeShop' }[overlay]).click();
   pad.ok = ok;
   pad.back = back;
   if (p && state === 'play' && shake > 4 && now > pad.rumbleAt && p.vibrationActuator && p.vibrationActuator.playEffect) {

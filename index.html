@@ -33,7 +33,7 @@
           <div class="bar" id="life"><i></i></div>
           <div class="bar" id="bust"><i></i></div>
           <div class="small cash" id="money">$ 0</div>
-          <div class="small">GASOLINA</div>
+          <div class="small" id="tankLabel">GASOLINA</div>
           <div class="bar" id="fuel"><i></i></div>
           <div class="small" id="fx"></div>
         </div>
@@ -44,21 +44,32 @@
         </div>
       </div>
       <button id="mute">Som: ligado</button>
+      <div id="radio" hidden role="status"><b>RÁDIO</b><span id="radioText"></span></div>
       <div id="msg"></div>
       <div id="screen">
         <div id="card">
           <h1 id="title">Fuga na<br />rodovia</h1>
           <div id="heroCar"></div>
-          <p id="heroStats"></p>
           <p id="netStatus" class="info" role="status"></p>
+          <div id="plates" role="radiogroup" aria-label="Modo de jogo">
+            <button class="plate" data-mode="fuga" role="radio">
+              <canvas width="288" height="156"></canvas><b>Fugitivo</b><span></span>
+            </button>
+            <button class="plate blue" data-mode="policia" role="radio">
+              <canvas width="288" height="156"></canvas><b>Polícia</b><span></span>
+            </button>
+          </div>
+          <p id="heroStats"></p>
           <button id="go">Fugir</button>
-          <div class="row">
-            <button class="ghost openShop">Loja</button>
+          <div class="menu">
+            <button class="ghost openShop">Loja <span class="cash" id="homeCash"></span></button>
+            <button class="ghost openBadges">Conquistas</button>
             <button class="ghost openRank">Ranking</button>
-            <button class="ghost openOptions">Controles</button>
+            <button class="ghost openOptions">Opções</button>
           </div>
         </div>
       </div>
+      <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div id="end" hidden>
       <div style="margin: auto; text-align: center; width: 100%; max-width: 360px">
@@ -69,12 +80,14 @@
         <dl id="stats">
           <dt>Dinheiro ganho</dt>
           <dd id="sCash" class="cash"></dd>
-          <dt>Tempo de fuga</dt>
+          <dt>Tempo</dt>
           <dd id="sTime"></dd>
-          <dt>Viaturas destruídas</dt>
+          <dt id="killsLabel">Viaturas destruídas</dt>
           <dd id="sKills"></dd>
           <dt>Caixas coletadas</dt>
           <dd id="sBoxes"></dd>
+          <dt>Saltos</dt>
+          <dd id="sJumps"></dd>
           <dt>Distância</dt>
           <dd id="sDist"></dd>
           <dt>Recorde</dt>
@@ -85,25 +98,35 @@
           <button class="shop-btn">Salvar</button>
         </form>
         <p id="saveMsg" class="info"></p>
-        <button id="again">Fugir de novo</button><br /><button class="ghost openShop">Loja</button>
-        <button class="ghost openRank">Ranking</button>
-        <button class="ghost openOptions">Controles</button>
+        <button id="again">Fugir de novo</button>
+        <div class="menu">
+          <button class="ghost gold" id="openShare">Compartilhar</button>
+          <button class="ghost" id="toHome">Trocar de modo</button>
+          <button class="ghost openShop">Loja</button>
+          <button class="ghost openBadges">Conquistas</button>
+          <button class="ghost openRank">Ranking</button>
+          <button class="ghost openOptions">Opções</button>
+        </div>
       </div>
     </div>
     <div id="options" hidden>
       <div id="optionsBox">
         <div id="optionsTop">
-          <h2>Controles</h2>
+          <h2>Opções</h2>
           <button class="ghost" id="closeOptions">Voltar</button>
         </div>
         <div id="modes" role="radiogroup" aria-label="Tipo de controle"></div>
         <p class="info" id="padStatus" role="status"></p>
         <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift.</p>
+        <button class="mode" id="voice" role="switch"><b>Voz do rádio da polícia</b><span></span></button>
       </div>
     </div>
     <div id="rank" hidden>
       <div id="rankBox">
         <h2>Ranking</h2>
+        <div class="tabs" id="rankTabs" role="tablist">
+          <button role="tab" data-mode="fuga">Fugitivo</button><button role="tab" data-mode="policia">Polícia</button>
+        </div>
         <p id="rankStatus" class="info"></p>
         <ol id="rankList"></ol>
         <button class="ghost" id="closeRank">Voltar</button>
@@ -116,27 +139,60 @@
           <span class="cash" id="wallet"></span
           ><button class="ghost" id="closeShop" style="margin: 0">Voltar</button>
         </div>
-        <p class="info">
-          Destrua viaturas e pegue caixas para ganhar dinheiro. Cada carro tem um limite de melhorias.
-        </p>
+        <div class="tabs" id="shopTabs" role="tablist">
+          <button role="tab" data-tab="carros">Carros</button><button role="tab" data-tab="visual">Visual</button>
+        </div>
         <div id="list"></div>
       </div>
     </div>
+    <div id="badges" class="sheet" hidden>
+      <div>
+        <div class="sheetTop">
+          <h2>Conquistas</h2>
+          <span id="badgeCount"></span><button class="ghost" id="closeBadges">Voltar</button>
+        </div>
+        <ul id="badgeList"></ul>
+      </div>
+    </div>
+    <div id="share" class="sheet" hidden>
+      <div>
+        <div class="sheetTop">
+          <h2>Compartilhar</h2>
+          <button class="ghost" id="closeShare">Voltar</button>
+        </div>
+        <canvas id="cardImage" role="img" aria-label="Cartão com a sua pontuação"></canvas>
+        <button id="shareCard" class="shop-btn wide">Compartilhar</button>
+        <div class="row">
+          <button id="saveCard" class="ghost">Salvar imagem</button>
+          <button id="copyCard" class="ghost">Copiar texto</button>
+        </div>
+        <p id="shareMsg" class="info" role="status"></p>
+        <textarea id="shareText" readonly rows="6" aria-label="Texto para compartilhar"></textarea>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
     <script src="js/config.js"></script>
     <script src="js/gl.js"></script>
     <script src="js/models.js"></script>
     <script src="js/police.js"></script>
     <script src="js/garage.js"></script>
+    <script src="js/look.js"></script>
     <script src="js/world.js"></script>
     <script src="js/state.js"></script>
     <script src="js/physics.js"></script>
+    <script src="js/ramps.js"></script>
+    <script src="js/chase.js"></script>
     <script src="js/scene.js"></script>
     <script src="js/hud.js"></script>
     <script src="js/ranking-config.js"></script>
     <script src="js/ranking.js"></script>
     <script src="js/server.js"></script>
     <script src="js/audio.js"></script>
+    <script src="js/radio.js"></script>
+    <script src="js/badges.js"></script>
+    <script src="js/share.js"></script>
     <script src="natal/natal.js"></script>
+    <script src="js/home.js"></script>
     <script src="js/controls.js"></script>
     <script src="js/options.js"></script>
     <script src="dev/dev.js"></script>

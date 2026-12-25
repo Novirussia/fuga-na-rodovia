@@ -71,6 +71,18 @@ function drawHud(px, py, now) {
   if (heli && heli.life > 0) arrow(heli.x, heli.y, '#3b8cff', 'H');
   const wall = units.find((u) => u.block);
   if (wall && (wall.y - py) * P.vy > 0 && Math.hypot(wall.x - px, wall.y - py) < 1700) arrow(roadX(wall.y), wall.y, '#ff9a1f', '!');
+  for (const c of runners) {
+    if (c.caught) continue;
+    arrow(c.x, c.y, '#4fd8ff');
+    if (!onScreen(c.x, c.y)) continue;
+    /* barra de resistência do fugitivo */
+    const q = project(c.x, 46, c.y),
+      left = clamp(c.hp / c.max, 0, 1);
+    g.fillStyle = '#10141dcc';
+    g.fillRect(q.x - 27, q.y - 5, 54, 10);
+    g.fillStyle = left < 0.35 ? '#ff4438' : '#ffb224';
+    g.fillRect(q.x - 25, q.y - 3, 50 * left, 6);
+  }
   let nb,
     nd = 1e9,
     ng,
@@ -97,12 +109,15 @@ function drawHud(px, py, now) {
   set('score', Math.floor(score), txt);
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
-  set('stars', '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
+  updateRadio();
+  const cop = policeMode();
+  set('stars', cop ? kills + (kills === 1 ? ' captura' : ' capturas') : '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
+  set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : 'GASOLINA', txt);
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';
   });
-  set('fuel', Math.ceil(P.fuel), (e, v) => {
+  set('fuel', Math.ceil(cop ? clamp(clock_ / 0.6, 0, 100) : P.fuel), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 28 ? '#ff4438' : '#ffb224';
   });

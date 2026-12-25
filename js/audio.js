@@ -88,6 +88,19 @@ function bulletHit() {
   playAt(hitSound, P.x, P.y, 0.16, rnd(0.85, 1.2));
 }
 
+/* salto e pouso */
+let airSound, landSound;
+function whoosh() {
+  if (!AC || muted) return;
+  airSound ||= recipe(0.9, (t, n, low) => low * 2.4 * Math.sin(Math.min(1, t / 0.9) * Math.PI) + (t < 0.12 ? n * 0.5 * Math.exp(-t * 40) : 0));
+  playAt(airSound, P.x, P.y, 0.22);
+}
+function thud() {
+  if (!AC || muted) return;
+  landSound ||= recipe(0.45, (t, n, low) => Math.sin(TAU * (58 * t + 3 * (1 - Math.exp(-t * 20)))) * Math.exp(-t * 14) * 2 + low * Math.exp(-t * 20) * 5 + n * Math.exp(-t * 60) * 0.6);
+  playAt(landSound, P.x, P.y, 0.32);
+}
+
 /* ---------- sirene de viatura ----------
    Imita o circuito de uma sirene eletrônica de verdade: o tom sobe carregando e desce
    descarregando, sai quase quadrado do amplificador e passa pela corneta do alto-falante.
@@ -180,6 +193,12 @@ function siren() {
   let c = null,
     d = 1e4,
     crowd = 0;
+  if (policeMode()) {
+    // é a sua própria sirene: acelera quando o fugitivo está perto
+    c = P;
+    d = runners.some((q) => !q.caught && Math.hypot(q.x - P.x, q.y - P.y) < 330) ? 200 : 700;
+    crowd = 1;
+  }
   for (const q of cops) {
     const e = Math.hypot(q.x - P.x, q.y - P.y);
     crowd += clamp(1.4 - e / 1000, 0, 1);
@@ -215,7 +234,10 @@ document.addEventListener('visibilitychange', () => {
 });
 $('mute').onclick = (e) => {
   muted = !muted;
-  if (muted) sirenOff();
+  if (muted) {
+    sirenOff();
+    hush();
+  }
   e.target.textContent = 'Som: ' + (muted ? 'desligado' : 'ligado');
   e.target.blur();
 };
