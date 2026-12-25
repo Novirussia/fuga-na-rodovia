@@ -1,0 +1,3 @@
+12-25 20:49:23.680  2796  2796 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://novirussia.github.io/favicon.ico" resulted in a network error response: the promise was resolved with an error response object.", source:  (0)
+12-25 20:51:53.037  3317  3317 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://novirussia.github.io/favicon.ico" resulted in a network error response: the promise was resolved with an error response object.", source:  (0)
+12-25 20:54:27.170  3844  3844 I chromium: [INFO:CONSOLE(0)] "The FetchEvent for "https://novirussia.github.io/favicon.ico" resulted in a network error response: the promise was resolved with an error response object.", source:  (0)
