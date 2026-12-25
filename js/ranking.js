@@ -77,7 +77,7 @@ function savedName() {
   }
 }
 /* só oferece o ranking global quando o servidor confirmou a partida */
-async function offerScore(value, done, id) {
+async function offerScore(value, done, id, record) {
   pending = null;
   $('saveScore').hidden = true;
   $('saveMsg').textContent = value > 0 ? 'Conferindo a partida...' : '';
@@ -86,9 +86,13 @@ async function offerScore(value, done, id) {
   $('saveMsg').textContent = '';
   if (value <= 0 || !r || r.test) return;
   if (r.ok) {
-    pending = { score: value, id: await id };
+    const run = { score: value, id: await id };
+    if (done !== playDone) return;
+    pending = run;
     $('playerName').value = savedName();
-    $('saveScore').hidden = false;
+    /* recorde novo de quem já tem apelido vai direto para o ranking */
+    if (record && savedName()) sendScore(savedName());
+    else $('saveScore').hidden = false;
     return;
   }
   $('sCash').textContent = 'não contou';
@@ -98,24 +102,31 @@ async function offerScore(value, done, id) {
     : 'Esta partida não passou na conferência do servidor.';
 }
 
-async function saveScore(event) {
-  event.preventDefault();
-  const name = $('playerName').value.trim().slice(0, 16);
-  if (!pending || !name) return;
-  const { score, id } = pending;
+async function sendScore(name) {
+  const run = pending;
+  if (!run || !name) return;
   pending = null;
   $('saveScore').hidden = true;
-  keepLocal(name, score);
+  keepLocal(name, run.score);
   try {
     localStorage.setItem('fuga-name', name);
   } catch (e) {}
-  $('saveMsg').textContent = 'Enviando...';
+  const done = playDone,
+    tell = (text) => done === playDone && ($('saveMsg').textContent = text);
+  tell('Enviando ao ranking...');
   try {
-    await call('rank_run', { p_id: id, p_name: name });
-    $('saveMsg').textContent = 'Enviada. O ranking guarda o melhor resultado de cada apelido.';
+    await call('rank_run', { p_id: run.id, p_name: name });
+    tell('No ranking como ' + name + '. Vale o melhor resultado de cada apelido.');
   } catch (e) {
-    $('saveMsg').textContent = 'Salva só no aparelho: não consegui enviar ao ranking global.';
+    tell('Não consegui enviar ao ranking global. Toque em Salvar para tentar de novo.');
+    if (done !== playDone) return; // já começou outra fuga
+    pending = run;
+    $('saveScore').hidden = false;
   }
+}
+function saveScore(event) {
+  event.preventDefault();
+  sendScore($('playerName').value.trim().slice(0, 16));
 }
 
 $('saveScore').addEventListener('submit', saveScore);

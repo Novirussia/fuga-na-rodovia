@@ -314,11 +314,14 @@ function surrender() {
   if (!canSurrender()) return;
   if (foot) return startArrest('rendido');
   /* no carro ele encosta antes; tocar de novo desiste */
+  if (T - (P.giveUpAt ?? -9) < 0.8) return; // toque repetido na pressa não cancela
   P.giveUp = !P.giveUp;
+  P.giveUpAt = T;
   say(P.giveUp ? 'Encostando para se render…' : 'Acelera!');
 }
 /* preso perde tudo o que ganhou na partida; quem se rende fica com a metade */
 function startArrest(kind, lead) {
+  if (P.giveUp) kind = 'rendido'; // já tinha pedido para se render: vale a rendição, mesmo que o cerquem antes de parar
   const keep = kind === 'rendido' ? Math.floor(earned / 2) : 0;
   lostCash = earned - keep;
   earned = keep;

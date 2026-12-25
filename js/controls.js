@@ -134,7 +134,7 @@ function over(why) {
     ],
   };
   const id = play;
-  offerScore(s, endPlay(why), id);
+  offerScore(s, endPlay(why), id, rec);
   clearTimeout(endId);
   endId = setTimeout(() => {
     $('end').hidden = false;

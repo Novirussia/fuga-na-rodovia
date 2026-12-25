@@ -7,6 +7,41 @@ function set(id, v, fn) {
   }
 }
 const txt = (e, v) => (e.textContent = v);
+/* com o galão na mão: seta preta grande até o carro. Fora da tela ela aponta a direção;
+   com o carro à vista, fica pulando em cima dele */
+function carArrow(c, me, px, py, rx, ry, now) {
+  const seen = onScreen(c.x, c.y, -30),
+    a = seen ? Math.PI / 2 : Math.atan2((c.y - py) * 0.85, c.x - px),
+    top = seen && project(c.x, 40, c.y),
+    x = seen ? top.x : clamp(me.x + Math.cos(a) * rx * 0.8, 40, W - 40),
+    y = seen ? Math.max(130, top.y - 30 - Math.abs(Math.sin(now / 170)) * 12) : clamp(me.y + Math.sin(a) * ry * 0.8, 150, H - 40),
+    k = seen ? 1 : 1 + Math.sin(now / 160) * 0.08;
+  g.save();
+  g.translate(x, y);
+  g.save();
+  g.rotate(a);
+  g.scale(k, k);
+  g.beginPath();
+  for (const [u, v] of [[27, 0], [2, -21], [2, -9], [-22, -9], [-22, 9], [2, 9], [2, 21]]) g.lineTo(u, v);
+  g.closePath();
+  g.lineJoin = 'round';
+  g.strokeStyle = '#fff';
+  g.lineWidth = 6;
+  g.stroke();
+  g.fillStyle = '#000';
+  g.fill();
+  g.restore();
+  g.font = '700 13px system-ui,sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 4;
+  g.strokeStyle = '#fff';
+  g.fillStyle = '#000';
+  const ly = seen || Math.sin(a) < 0 ? (seen ? -36 : 40) : -40;
+  g.strokeText('SEU CARRO', 0, ly);
+  g.fillText('SEU CARRO', 0, ly);
+  g.restore();
+}
 /* setas, avisos de velocidade e painel, por cima da cena */
 function drawHud(px, py, now) {
   g.setTransform(D, 0, 0, D, 0, 0);
@@ -110,7 +145,7 @@ function drawHud(px, py, now) {
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   if (foot && !arrest) {
-    if (foot.can) arrow(foot.car.x, foot.car.y, '#43d17a', 'C');
+    if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
     else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, ITEMS.G, 'G');
   }
   const armedNow = Boolean(foot && !arrest && bodyLevel('arma'));
