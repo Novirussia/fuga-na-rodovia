@@ -414,6 +414,43 @@ const PROPS = [
     { mesh: [new Mesh((m) => rock(m, 21, 30, ['#6d7d92', '#8e9fb4', '#eaf2f8'], 3))] },
   ],
 ];
+/* placas de trânsito, iguais em todas as regiões */
+const signPost = (m, h = 62) => m.rod([0, -10, 0], [0, h, 0], 1.7, '#8d95a1', SATIN);
+const SIGNS = [
+  new Mesh((m) => {
+    signPost(m, 52);
+    m.rod([0, 58, 0], [0, 58, 2.4], 15, '#e0261c', SATIN, 18);
+    m.rod([0, 58, 2.2], [0, 58, 3], 11.4, '#f6f8fb', SATIN, 18);
+    for (const [x, y, w, h] of [[-4, 58, 2, 10], [-1.6, 53.8, 5, 2], [3.6, 58, 2, 10], [6.2, 53.8, 5, 2]]) m.box(x, y - h / 2, 3.2, w, h, 0.8, '#14171d');
+  }),
+  new Mesh((m) => {
+    signPost(m, 50);
+    m.rod([0, 57, 0], [0, 57, 2.4], 17, '#14171d', SATIN, 4);
+    m.rod([0, 57, 2.2], [0, 57, 3], 14.6, '#ffc21f', SATIN, 4);
+    m.box(0, 53, 3.2, 2.6, 11, 0.8, '#14171d');
+    m.box(0, 48.6, 3.2, 2.6, 2.6, 0.8, '#14171d');
+  }),
+  new Mesh((m) => {
+    for (const x of [-14, 14]) m.rod([x, -10, 0], [x, 44, 0], 1.7, '#8d95a1', SATIN);
+    m.box(0, 40, 0, 50, 24, 2.4, '#f4f5f7', SATIN);
+    m.box(0, 41.2, 1.2, 47.6, 21.6, 1.4, '#0d7a43', SATIN);
+    for (const [y, w] of [[54, 30], [46, 22]]) m.box(-4, y, 2.2, w, 3, 0.6, '#f4f5f7', SATIN);
+    m.box(17, 50, 2.2, 7, 3, 0.6, '#f4f5f7', SATIN);
+  }),
+];
+/* o que quebra na batida: "heavy" derruba e machuca; o resto voa longe e quase não segura.
+   Quem não está aqui (pedra, casa, prédio, gelo) é sólido */
+const breakable = (mesh, heavy, sound, ...cols) => (mesh.brk = { heavy, sound, cols });
+breakable(PROPS[0][1].mesh[0], true, 'wood', '#3b8a48', '#5aa766');
+breakable(PROPS[1][0].mesh[0], true, 'wood', '#27613a', '#5a3d27');
+breakable(PROPS[1][1].mesh[0], true, 'wood', '#4a7d2e', '#5d3f28');
+breakable(PROPS[2][1].mesh[0], false, 'metal', '#5b6377', '#ffe9b0');
+breakable(PROPS[3][0].mesh[0], true, 'wood', '#2f6255', '#f1f7fb');
+for (const m of SIGNS) breakable(m, false, 'metal', '#8d95a1', '#f6f8fb');
+const propMesh = (o) => {
+  const set = o.t === 2 ? SIGNS : PROPS[o.b][o.t].mesh;
+  return set[((o.v * 997) | 0) % set.length];
+};
 /* miudezas do chão, sem colisão */
 const DECO = [
   [

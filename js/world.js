@@ -110,6 +110,12 @@ function cell(i) {
         r: (b === 2 ? (t ? 6 : 36) : b === 0 && !t ? (k ? 17 : 9) : 10) * sc,
       });
     }
+  /* placa na beira da pista, de vez em quando */
+  if (hash(i, 77) < 0.16) {
+    const s = hash(i, 78) < 0.7 ? 1 : -1,
+      yy = y + 70;
+    c.push({ x: roadX(yy) + s * (ROAD / 2 + 28), y: yy, b, t: 2, sc: 1, v: hash(i, 79), r: 5 });
+  }
   cells.set(i, c);
   if (cells.size > 90)
     for (const k of cells.keys()) {

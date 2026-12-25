@@ -94,17 +94,20 @@ const shareText = (run) =>
   '\nJogue no navegador: ' +
   GAME_URL;
 const toBlob = () => new Promise((ok) => $('cardImage').toBlob(ok, 'image/png'));
-async function shareCard() {
-  const text = shareText(lastRun);
-  if (window.FugaApp && window.FugaApp.share) return window.FugaApp.share($('cardImage').toDataURL('image/png').split(',')[1], text);
-  const file = new File([await toBlob()], 'fuga-na-rodovia.png', { type: 'image/png' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text });
-    if (navigator.share) return await navigator.share({ text });
-  } catch (e) {
-    if (e.name === 'AbortError') return;
+/* abre a tela de envio do aparelho com o cartão e o texto na legenda; falso se não der */
+async function sendCard(text) {
+  if (window.FugaApp && window.FugaApp.share) {
+    window.FugaApp.share($('cardImage').toDataURL('image/png').split(',')[1], text);
+    return true;
   }
-  copyText();
+  try {
+    const file = new File([await toBlob()], 'fuga-na-rodovia.png', { type: 'image/png' });
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) return false;
+    await navigator.share({ files: [file], text });
+    return true;
+  } catch (e) {
+    return e.name === 'AbortError'; // a pessoa desistiu de enviar
+  }
 }
 async function copyText() {
   const box = $('shareText');
@@ -124,17 +127,17 @@ async function saveCard() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-$('openShare').onclick = () => {
+$('openShare').onclick = async () => {
+  const text = shareText(lastRun);
   drawCard($('cardImage'), lastRun);
-  $('shareText').value = shareText(lastRun);
-  /* aplicativo antigo não sabe mandar nem salvar imagem */
-  const oldApp = /; wv\)/.test(navigator.userAgent) && !window.FugaApp;
-  $('saveCard').hidden = oldApp || Boolean(window.FugaApp);
-  $('shareCard').hidden = oldApp;
-  $('shareMsg').textContent = oldApp ? 'Para mandar a imagem direto daqui, atualize o aplicativo para a versão 1.1.' : '';
+  if (await sendCard(text)) return;
+  /* computador ou aplicativo antigo: mostra o cartão para salvar e copiar */
+  const oldApp = /; wv\)/.test(navigator.userAgent);
+  $('shareText').value = text;
+  $('saveCard').hidden = oldApp;
+  $('shareMsg').textContent = oldApp ? 'Para enviar o cartão direto daqui, atualize o aplicativo para a versão 1.1.' : '';
   $('share').hidden = false;
 };
-$('shareCard').onclick = shareCard;
 $('saveCard').onclick = saveCard;
 $('copyCard').onclick = copyText;
 $('closeShare').onclick = () => ($('share').hidden = true);

@@ -73,12 +73,33 @@ function collide(a, b) {
     }
   return top;
 }
+/* derruba árvore, poste, placa... A árvore segura e machuca; coisa pequena quase não. */
+function smash(c, o, speed) {
+  const brk = propMesh(o).brk;
+  if (!brk || speed < 90 || (c !== P && brk.heavy)) return false;
+  o.gone = performance.now();
+  o.fall = Math.atan2(c.vy, c.vx);
+  o.push = Math.min(speed, 600);
+  debris(o.x, o.y, brk.heavy ? 14 : 8, brk.cols[0]);
+  debris(o.x, o.y, brk.heavy ? 8 : 5, brk.cols[1]);
+  if (brk.sound === 'metal') sparks(o.x, o.y, 9);
+  if (BIOMES[o.b].snow) for (let i = 0; i < 7; i++) smoke(o.x + rnd(-14, 14), o.y + rnd(-14, 14), '#f2f7fb', rnd(8, 15));
+  if (c !== P) return true;
+  const keep = brk.heavy ? 0.58 : 0.93;
+  c.vx *= keep;
+  c.vy *= keep;
+  c.flash = 0.1;
+  crash(brk.sound);
+  hurt(brk.heavy ? speed * 0.032 : speed * 0.006);
+  return true;
+}
 function hitProps(c) {
   // viatura fora da tela atravessa o cenário, para chegar sempre até você
   if (c === P ? P.air : !onScreen(c.x, c.y, 40)) return;
   const i = Math.floor(c.y / 150);
   for (let k = i - 1; k <= i + 1; k++)
     for (const o of cell(k)) {
+      if (o.gone) continue;
       let dx = c.x - o.x,
         dy = c.y - o.y;
       const m = o.r + c.w * 0.6;
@@ -87,6 +108,7 @@ function hitProps(c) {
       if (d >= m || d < 0.01) continue;
       dx /= d;
       dy /= d;
+      if (smash(c, o, -(c.vx * dx + c.vy * dy))) continue;
       c.x += dx * (m - d);
       c.y += dy * (m - d);
       const v = c.vx * dx + c.vy * dy;
@@ -333,6 +355,7 @@ function update(dt) {
       addBox(P.y + Math.max(H / zoom, 900) * 0.7);
   }
 
+  if (alive) wildItems(dt, sp);
   if (policeMode()) updateChase(dt, alive);
   if (alive && !policeMode()) updateHeli(dt);
   if (alive && !policeMode()) {
@@ -344,7 +367,8 @@ function update(dt) {
     }
     if (P.fuel < 28 && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
       const dir = P.vy > 100 ? 1 : -1;
-      gas(P.y + dir * Math.max(H / zoom, 900) * 0.65);
+      if (P.wild === undefined) gas(P.y + dir * Math.max(H / zoom, 900) * 0.65);
+      else wildBox('G');
     }
   }
   let touching = false;
@@ -359,6 +383,7 @@ function update(dt) {
       sa = Math.sin(c.a);
     for (let k = ci - 1; k <= ci + 1; k++)
       for (const o of cell(k)) {
+        if (o.gone) continue;
         const dx = o.x - c.x,
           dy = o.y - c.y,
           ahead = dx * ca + dy * sa,

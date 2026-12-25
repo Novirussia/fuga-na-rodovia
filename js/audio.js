@@ -101,6 +101,23 @@ function thud() {
   playAt(landSound, P.x, P.y, 0.32);
 }
 
+/* batida em árvore (estalo de madeira) ou em poste e placa (lata) */
+const crashSound = {};
+function crash(kind) {
+  if (!AC || muted) return;
+  crashSound[kind] ||=
+    kind === 'wood'
+      ? recipe(0.6, (t, n, low) => {
+          const snap = (at) => (t > at ? n * Math.exp(-(t - at) * 90) : 0);
+          return snap(0) * 1.6 + snap(0.05) + snap(0.13) * 0.7 + low * Math.exp(-t * 13) * 6 + Math.sin(TAU * 74 * t) * Math.exp(-t * 18);
+        })
+      : recipe(0.5, (t, n) => {
+          const ring = (f, k, a) => Math.sin(TAU * f * t) * Math.exp(-t * k) * a;
+          return n * Math.exp(-t * 90) + ring(410, 12, 0.7) + ring(1130, 15, 0.5) + ring(1870, 20, 0.35) + ring(120, 26, 0.9);
+        });
+  playAt(crashSound[kind], P.x, P.y, 0.26, rnd(0.88, 1.14));
+}
+
 /* ---------- sirene de viatura ----------
    Imita o circuito de uma sirene eletrônica de verdade: o tom sobe carregando e desce
    descarregando, sai quase quadrado do amplificador e passa pela corneta do alto-falante.

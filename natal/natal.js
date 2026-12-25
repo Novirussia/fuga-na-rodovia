@@ -181,6 +181,11 @@ PROPS[2] = [
   { ...lamp, mesh: [partyLamp] },
 ];
 PROPS[3] = [{ mesh: [iceberg(1), iceberg(2), iceberg(3)] }, { mesh: PROPS[3][1].mesh }];
+breakable(xmasTree, true, 'wood', '#1e6339', '#ffd23f');
+breakable(partyLamp, false, 'metal', '#5b6377', '#ffd98a');
+breakable(candyCane, false, 'wood', RED, SNOW);
+breakable(snowman, false, 'wood', SNOW, RED);
+for (const m of PROPS[0][0].mesh) breakable(m, false, 'wood', RED, GOLD);
 DECO.fill(DECO[3]);
 
 /* ---------- trenó do Papai Noel ---------- */

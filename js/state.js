@@ -96,9 +96,28 @@ function say(t) {
   $('msg').textContent = t;
   msgT = 1.8;
 }
-function addBox(y, k) {
+function addBox(y, k, x = roadX(y) + rnd(-0.36, 0.36) * ROAD) {
   const ks = Object.keys(ITEMS).filter((k) => k !== 'G' && !(policeMode() && k === 'O'));
-  boxes.push({ x: roadX(y) + rnd(-0.36, 0.36) * ROAD, y, k: k || ks[(Math.random() * ks.length) | 0] });
+  boxes.push({ x, y, k: k || ks[(Math.random() * ks.length) | 0] });
+}
+/* fora da pista os itens aparecem no caminho do carro, longe de árvores e casas */
+function wildBox(k) {
+  const a = Math.atan2(P.vy, P.vx) + rnd(-0.32, 0.32),
+    far = Math.max(H / zoom, 900) * 0.72;
+  let x = P.x + Math.cos(a) * far,
+    y = P.y + Math.sin(a) * far;
+  const i = Math.floor(y / 150);
+  for (let n = i - 1; n <= i + 1; n++)
+    for (const o of cell(n))
+      if (Math.hypot(o.x - x, o.y - y) < o.r + 44) x += (x < o.x ? -1 : 1) * (o.r + 50);
+  addBox(y, k, x);
+}
+function wildItems(dt, speed) {
+  if (Math.abs(P.x - roadX(P.y)) < ROAD / 2 + 50) return (P.wild = undefined);
+  P.wild = (P.wild ?? 700) + speed * dt;
+  if (P.wild < 1250) return;
+  P.wild = rnd(0, 250);
+  wildBox(!policeMode() && P.fuel < 60 && Math.random() < 0.35 ? 'G' : undefined);
 }
 function part(t, x, y, vx, vy, life, r, col) {
   if (parts.length > 260) parts.shift();

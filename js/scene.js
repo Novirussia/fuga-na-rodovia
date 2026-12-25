@@ -132,10 +132,13 @@ function drawHeli(h, now) {
 
 /* objetos fixos ao lado da pista */
 function drawProp(o) {
-  const kind = PROPS[o.b][o.t],
-    mesh = kind.mesh[(o.v * 997) % kind.mesh.length | 0],
-    y = groundAt(o.x, o.y);
-  put(mesh, o.x, y, o.y, o.b === 2 && !o.t ? 0 : o.v * TAU, { s: o.sc, sy: 0.85 + o.v * 0.3 });
+  const mesh = propMesh(o),
+    y = groundAt(o.x, o.y),
+    size = { s: o.sc, sy: 0.85 + o.v * 0.3 };
+  if (o.gone) return drawBroken(o, mesh, y, size);
+  put(mesh, o.x, y, o.y, o.t === 2 || (o.b === 2 && !o.t) ? 0 : o.v * TAU, size);
+  if (o.t === 2) return;
+  const kind = PROPS[o.b][o.t];
   if (kind.light && scene.night > 0.05) {
     const a = o.v * TAU,
       x = o.x + Math.cos(a) * 14 * o.sc,
@@ -143,6 +146,24 @@ function drawProp(o) {
     billboard(CELL.soft, x, y + 74 * o.sc, z, 26, kind.light, 0.45 * scene.night, true);
     addLight(x, y + 62 * o.sc, z, 230, kind.light, (scene.snow ? 0.6 : 1.5) * scene.night);
   }
+}
+/* árvore tomba para a frente da batida e fica caída um tempo; coisa leve sai voando */
+function drawBroken(o, mesh, y, size) {
+  const t = (performance.now() - o.gone) / 1000,
+    ca = Math.cos(o.fall),
+    sa = Math.sin(o.fall);
+  if (mesh.brk.heavy) {
+    if (t > 6) return;
+    const q = Math.min(1, t / 0.55),
+      sink = clamp(t - 5, 0, 1) * 40;
+    put(mesh, o.x + ca * 14 * q, y + 3 - sink, o.y + sa * 14 * q, o.fall, { ...size, pitch: -1.45 * q * q });
+    return;
+  }
+  if (t > 1.5) return;
+  const far = o.push * 0.75 * t,
+    x = o.x + ca * far,
+    z = o.y + sa * far;
+  put(mesh, x, groundAt(x, z) + 6 + 150 * t - 130 * t * t, z, o.fall, { ...size, pitch: -7 * t, roll: 2.5 * t });
 }
 function drawScenery() {
   const wide = cam.range + 120;
