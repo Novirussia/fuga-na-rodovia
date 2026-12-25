@@ -13,6 +13,6 @@ jobs:
       - run: sudo apt-get install -y -qq ffmpeg && pip install -q faster-whisper && python3 voz.py
       - if: always()
         run: |
-          cd out && du -sh voz && git init -q --object-format=sha256 -b r && git add .
+          cd out && git init -q --object-format=sha256 -b r && git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Vozes"
           git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/apk-test-${{ github.run_number }}
