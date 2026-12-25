@@ -474,6 +474,7 @@ breakable(PROPS[2][1].mesh[0], false, 'metal', '#5b6377', '#ffe9b0');
 breakable(PROPS[3][0].mesh[0], true, 'wood', '#2f6255', '#f1f7fb');
 for (const m of SIGNS) breakable(m, false, 'metal', '#8d95a1', '#f6f8fb');
 const propMesh = (o) => {
+  if (o.mesh) return o.mesh;
   const set = o.t === 2 ? SIGNS : PROPS[o.b][o.t].mesh;
   return set[((o.v * 997) | 0) % set.length];
 };

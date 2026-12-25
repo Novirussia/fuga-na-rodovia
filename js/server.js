@@ -23,7 +23,7 @@ function deviceId() {
 }
 function setConnected(on) {
   connected = on;
-  $('netStatus').textContent = on ? '' : 'Modo offline: vale só a pontuação e o recorde neste aparelho.';
+  $('netStatus').textContent = on ? (sentOffline ? (sentOffline > 1 ? sentOffline + ' partidas offline enviadas ao ranking.' : 'Partida offline enviada ao ranking.') : '') : 'Modo offline: sua pontuação entra no ranking quando a internet voltar.';
 }
 function useWallet(w) {
   if (!w || !w.owned) return;
@@ -37,8 +37,45 @@ function useWallet(w) {
   persist();
   announce(w.news);
 }
+/* partidas feitas sem internet esperam aqui. O servidor confere cada uma e o tempo somado delas */
+const QUEUE = 'fuga-pendentes';
+function waiting() {
+  try {
+    const list = JSON.parse(localStorage.getItem(QUEUE));
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+function setWaiting(list) {
+  try {
+    localStorage.setItem(QUEUE, JSON.stringify(list));
+  } catch (e) {}
+}
+function keepRun({ result: r, mode: m, car }) {
+  const run = { id: crypto.randomUUID(), mode: m, car, score: r.p_score, duration: r.p_duration, kills: r.p_kills, boxes: r.p_boxes, jumps: r.p_jumps, flights: r.p_flights, why: r.p_reason };
+  /* cabem 30: se encher, sai a mais fraca */
+  const list = [...waiting(), run];
+  if (list.length > 30) list.splice(list.indexOf(list.reduce((a, b) => (b.score < a.score ? b : a))), 1);
+  setWaiting(list);
+  if (navigator.onLine) setTimeout(syncWallet, 5000); // a falha pode ter sido só um instante
+}
+let sentOffline = 0;
+async function sendWaiting(starting = false) {
+  const list = waiting();
+  if (!list.length || (state === 'play' && !starting)) return;
+  try {
+    const r = await call('offline_sync', { p_device: deviceId(), p_runs: list, p_name: savedName() || null });
+    sentOffline = savedName() ? r.good : 0;
+  } catch (e) {
+    if (!/^HTTP 4/.test(e.message)) throw e;
+  }
+  const done = new Set(list.map((q) => q.id));
+  setWaiting(waiting().filter((q) => !done.has(q.id)));
+}
 async function syncWallet() {
   try {
+    await sendWaiting();
     useWallet(await call('wallet_open', { p_device: deviceId(), p_local: { money: save.money, owned: save.owned } }));
     setConnected(true);
   } catch (e) {
@@ -71,7 +108,7 @@ async function spend(name, what) {
 function startPlay() {
   playDone = NONE;
   const car = save.car;
-  play = walletReady.then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode })).then(
+  play = walletReady.then(() => sendWaiting(true)).then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode })).then(
     (id) => {
       setConnected(true);
       return id;
@@ -95,16 +132,19 @@ const runResult = (why) => ({
 /* responde {ok, money}, {ok: false, blocked} ou {offline: true} */
 function endPlay(why) {
   const result = runResult(why),
+    kept = { offline: true, result, mode: gameMode, car: save.car },
     current = play;
+  sentOffline = 0;
   play = NONE;
   playDone = current
-    .then((id) => (id ? call('finish_run', { p_id: id, ...result }) : { offline: true }))
+    .then((id) => (id ? call('finish_run', { p_id: id, ...result }) : kept))
     .catch(() => {
       setConnected(false);
-      return { offline: true };
+      return kept;
     });
   playDone.then((r) => {
     if (r && r.ok) useWallet(r);
+    if (r && r.offline) keepRun(r);
   });
   return playDone;
 }

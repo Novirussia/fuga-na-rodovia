@@ -90,6 +90,7 @@ addEventListener('blur', () => {
 });
 
 function over(why) {
+  learnRun(why);
   state = 'over';
   sirenOff();
   $('radio').hidden = true;

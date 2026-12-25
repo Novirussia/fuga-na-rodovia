@@ -26,6 +26,7 @@ function leaveCar(hunt = true) {
   foot = { t: 0, can: false, breath: 1, car: left, ammo: w ? w.ammo : 0 };
   skids.length = 0;
   if (!hunt) return;
+  ranDry = true;
   bust = 0;
   /* um galão por perto dá a chance de voltar */
   boxes = boxes.filter((o) => o.k !== 'G' || Math.hypot(o.x - P.x, o.y - P.y) > 900);

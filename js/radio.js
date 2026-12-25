@@ -24,6 +24,27 @@ const LINES = {
   voltou: ['Ele voltou para o carro! Retomem a perseguição!'],
   rendeu: ['O suspeito se rendeu. Podem algemar.', 'Ele está de joelhos. Aproximem com cuidado.'],
   preso: ['Suspeito no chão! Algemem ele.', 'Pegamos ele! Suspeito detido.'],
+  saiu: ['Ele saiu da rodovia e está seguindo por fora!', 'Suspeito fora da pista! Vão pelo mato atrás dele.', 'Ele cortou por fora da rodovia. Não percam de vista.'],
+  naPista: ['Ele voltou para a rodovia.', 'Suspeito de volta na pista, sentido {dir}.'],
+  passou: ['Ele furou o bloqueio! Repito, ele furou o bloqueio!', 'O bloqueio não segurou. Ele passou por cima dos spikes!', 'Bloqueio rompido! Continuem a perseguição.'],
+  desviou: ['Ele contornou o bloqueio pelo acostamento!', 'Passou por fora do bloqueio! Quem deixou aquele lado aberto?'],
+  cercado: ['Ele está cercado! Não deixem ele sair!', 'Fecharam ele! Segurem firme!'],
+  escapuliu: ['Ele escapou do cerco! Vai, vai, vai!', 'Não acredito, ele saiu do meio de todo mundo.'],
+  sumiu: ['Perdemos contato visual. Alguém está vendo o suspeito?', 'Ele abriu vantagem. Acelerem!'],
+  achado: ['Achei ele! Retomando a perseguição.', 'Suspeito localizado de novo, sentido {dir}.'],
+  avariado: ['O carro dele está soltando fumaça. Falta pouco!', 'Ele está quase parando. Mais uma batida!'],
+  dez: ['Já perdemos dez viaturas! Quem é esse motorista?'],
+  minutos: ['Já faz {name} que ele está fugindo. Isso tem que acabar.'],
+  armado: ['Cuidado! Tem um atirador no veículo!', 'Estamos sendo alvejados! Mantenham distância!'],
+  galao: ['Ele pegou um galão! Não deixem ele voltar para o carro!'],
+  vila: ['Suspeito entrando em um vilarejo. Cuidado com os moradores!', 'Ele se escondeu em um vilarejo. Cerquem as saídas.'],
+  fantasma: ['Cadê ele? Ele sumiu na nossa frente!', 'Perdemos o suspeito! Procurem por toda a área.'],
+  furia: ['Ele ficou maluco! Saiam da frente!'],
+  apagao: ['Central, as viaturas apagaram! Todas elas!'],
+  batedor: ['Esse gosta de bater. Mandem os blindados!'],
+  corredor: ['Esse aí só corre. Quero as viaturas mais rápidas!'],
+  tatica: ['A gente já conhece esse motorista. Usem a mesma tática da última vez!'],
+  vigia: ['Ele sempre vai atrás de {name}. Fiquem de olho!'],
   esquerda: ['Ele sempre foge pela esquerda. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a esquerda.'],
   direita: ['Ele sempre foge pela direita. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a direita.'],
   meio: ['Ele não sai do meio da pista. Spikes no centro!'],
@@ -32,7 +53,7 @@ const LINES = {
   escapou: ['Perdemos o fugitivo. Volte para a base.'],
 };
 /* o que é mais urgente passa na frente do intervalo entre as falas */
-const URGENT = new Set(['ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
+const URGENT = new Set(['saiu', 'passou', 'desviou', 'vila', 'fantasma', 'furia', 'apagao', 'achado', 'ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
 const radioState = { until: 0, hideAt: 0, last: '', turn: 0, talkUntil: 0 };
 let voiceOn = true;
 try {

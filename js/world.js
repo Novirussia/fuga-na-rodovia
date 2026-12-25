@@ -116,6 +116,11 @@ function cell(i) {
       yy = y + 70;
     c.push({ x: roadX(yy) + s * (ROAD / 2 + 28), y: yy, b, t: 2, sc: 1, v: hash(i, 79), r: 5 });
   }
+  const v = nearVillage(y, 1200);
+  if (v) {
+    c = c.filter((o) => !onVillage(v, o.x, o.y, o.r));
+    c.push(...v.props.filter((o) => Math.floor(o.y / 150) === i));
+  }
   cells.set(i, c);
   if (cells.size > 90)
     for (const k of cells.keys()) {

@@ -181,6 +181,8 @@ function drawHud(px, py, now) {
           ? 'ACELERA! Estão te prendendo'
           : P.flat > 0
             ? 'Pneu furado'
+            : P.ghost > 0
+              ? 'Fantasma ' + Math.ceil(P.ghost) + 's'
             : P.shield > 0
               ? 'Escudo ' + Math.ceil(P.shield) + 's'
               : P.nitro > 0

@@ -169,6 +169,7 @@ function updateHeli(dt) {
   }
 }
 function aimAt(c, dt, dist) {
+  if (P.ghost > 0 && !policeMode()) return (c.aim = c.burst = 0);
   const d = Math.hypot(P.x - c.x, P.y - c.y);
   if (c.aim > 0) {
     c.aim -= dt;
@@ -236,6 +237,7 @@ function control(dt) {
 }
 /* a polícia aparece cada vez mais: viaturas, tocaias, spikes e bloqueios */
 function sendPolice(dt) {
+  if (P.ghost > 0) return;
   spawnT -= dt;
   if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14)) {
     spawnCop();
@@ -365,7 +367,9 @@ function update(dt) {
     if (!policeMode() && !foot) {
       sendPolice(dt);
       updateHabits(dt);
+      updateCalls(dt);
     }
+    if (!policeMode()) updateVillages(dt, alive);
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);
@@ -395,8 +399,10 @@ function update(dt) {
   else for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
       lead = Math.min(d / 900, 0.55),
-      pass = headOn(c),
-      [gx, gy] = pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
+      lost = P.ghost > 0 && (c.lost ||= [P.x + rnd(-700, 700), P.y + rnd(-500, 500)]),
+      pass = lost ? null : headOn(c),
+      [gx, gy] = lost || pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
+    if (!lost) c.lost = null;
     let diff = wrap(Math.atan2(gy - c.y, gx - c.x) - c.a);
     const ci = Math.floor(c.y / 150),
       ca = Math.cos(c.a),
@@ -418,7 +424,7 @@ function update(dt) {
     } else {
       /* quem vem atrás mantém o fôlego até encostar; antes largava a perseguição a meia tela */
       const behind = (c.x - P.x) * P.vx + (c.y - P.y) * P.vy < 0,
-        boost = pass ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
+        boost = pass || lost ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
       drive(
         c,
         dt,
@@ -429,7 +435,7 @@ function update(dt) {
         Math.abs(diff) > 1 ? 3 : 6,
       );
       if (c.t.gun && alive) aimAt(c, dt, 520);
-      if (alive && (c.t.ram || c.t.spiker)) {
+      if (alive && !lost && (c.t.ram || c.t.spiker)) {
         c.skill -= dt;
         c.charge -= dt;
         if (c.skill <= 0) {
@@ -552,11 +558,11 @@ function update(dt) {
       t = clamp(((P.x - ox) * dx + (P.y - oy) * dy) / (dx * dx + dy * dy), 0, 1);
     if (Math.hypot(ox + dx * t - P.x, oy + dy * t - P.y) < (foot ? 9 : 17) && !P.air) {
       s.life = 0;
-      if (foot) hurt(11 * (1 - 0.15 * bodyLevel('colete')));
+      if (foot) hurt(11 * (1 - 0.15 * bodyLevel('colete')), 'tiro');
       else {
         sparks(P.x, P.y, 7);
         bulletHit();
-        hurt(1.8 * harm());
+        hurt(1.8 * harm(), 'tiro');
       }
     }
   }
@@ -579,16 +585,19 @@ function update(dt) {
   };
   cops = cops.filter((c) => !dead(c));
   for (const c of cops)
-    if (alive && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
+    if (alive && !(P.ghost > 0) && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
   units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
       let cash = pay(60);
+      if (!policeMode() && !foot) learnWant(o.k, true);
       if (chargeTool(o.k)) {
         // spikes, bloqueio ou reforço do modo polícia
       } else if (o.k === 'G') {
-        if (foot) foot.can = true;
-        else P.fuel = Math.min(100, P.fuel + 45);
+        if (foot) {
+          foot.can = true;
+          radio('galao');
+        } else P.fuel = Math.min(100, P.fuel + 45);
         say(foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
       } else if (o.k === '$') {
         cash += pay(450);

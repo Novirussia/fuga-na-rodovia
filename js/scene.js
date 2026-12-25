@@ -145,6 +145,7 @@ function drawProp(o) {
     y = groundAt(o.x, o.y),
     size = { s: o.sc, sy: 0.85 + o.v * 0.3 };
   if (o.gone) return drawBroken(o, mesh, y, size);
+  if (o.mesh) return put(mesh, o.x, y, o.y, o.yaw, { s: o.sc });
   put(mesh, o.x, y, o.y, o.t === 2 || (o.b === 2 && !o.t) ? 0 : o.v * TAU, size);
   if (o.t === 2) return;
   const kind = PROPS[o.b][o.t];
@@ -178,14 +179,15 @@ function drawScenery() {
   const wide = cam.range + 120;
   for (let i = Math.floor((camY - wide) / 150) - 1; i <= (camY + wide * 0.8) / 150; i++)
     for (const o of cell(i)) if (Math.abs(o.x - camX) < wide) drawProp(o);
-  const S = 105;
+  const S = 105,
+    v = nearVillage(camY, cam.range + 700);
   for (let ix = Math.floor((camX - wide * 0.8) / S); ix <= (camX + wide * 0.8) / S; ix++)
     for (let iy = Math.floor((camY - wide) / S); iy <= (camY + wide * 0.8) / S; iy++) {
       const n = hash(ix, iy);
       if (n < 0.5) continue;
       const x = ix * S + hash(iy, ix) * 80,
         y = iy * S + ((n * 57) % 1) * 80;
-      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34) continue;
+      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34 || (v && onVillage(v, x, y))) continue;
       const set = DECO[biomeAt(y)];
       put(set[((n * 97) | 0) % set.length], x, groundAt(x, y), y, n * 40, { s: 0.7 + ((n * 13) % 1) * 0.7 });
     }
@@ -240,6 +242,11 @@ function drawEffects(px, py, ph, now) {
       billboard(CELL.smoke, w.x + Math.sin(i * 4) * 8, y + up + 14 + q * 26, w.y + Math.cos(i * 4) * 6, 17 * (1.2 - q), q < 0.4 ? '#ffc04a' : '#ff5a1a', burn * (1 - q), true);
     }
     if (burn) addLight(w.x, y + 30, w.y, 190, '#ff8a3a', burn * 1.6);
+  }
+  if (P.ghost > 0 && !foot) {
+    const a = P.ghost < 2 && ((now / 120) | 0) % 2 ? 0.25 : 0.8;
+    for (let i = 0; i < 3; i++) billboard(CELL.smoke, px + Math.sin(now / 300 + i * 2.1) * 18, ph + 14 + i * 6, py + Math.cos(now / 340 + i * 2.1) * 18, 34, '#8ff5ea', a * 0.4, false, now / 900 + i);
+    decal(CELL.soft, px, py, 74, '#58e6d9', a * 0.5, true);
   }
   if (P.shield > 0 && !foot) {
     const a = P.shield < 1.5 && ((now / 100) | 0) % 2 ? 0.3 : 0.9;
@@ -298,6 +305,7 @@ function draw(k, fd, now) {
   else if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
   drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
+  drawVillage(now);
   drawEffects(px, py, ph, now);
   if (season && season.scene) season.scene(now, pal);
   drawWeather(pal.air, now);

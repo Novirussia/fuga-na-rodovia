@@ -96,10 +96,12 @@ async function offerScore(value, done, id, record) {
     return;
   }
   $('sCash').textContent = 'não contou';
-  if (r.offline) keepLocal(savedName() || 'Você', value);
-  $('saveMsg').textContent = r.offline
-    ? 'Modo offline: a pontuação e o recorde ficaram neste aparelho. O ranking global e o dinheiro não contam.'
-    : 'Esta partida não passou na conferência do servidor.';
+  if (!r.offline) return ($('saveMsg').textContent = 'Esta partida não passou na conferência do servidor.');
+  pending = { score: value, offline: true };
+  if (savedName()) return sendScore(savedName());
+  $('saveMsg').textContent = 'Sem internet. Coloque seu apelido para entrar no ranking quando ela voltar.';
+  $('playerName').value = '';
+  $('saveScore').hidden = false;
 }
 
 async function sendScore(name) {
@@ -113,6 +115,7 @@ async function sendScore(name) {
   } catch (e) {}
   const done = playDone,
     tell = (text) => done === playDone && ($('saveMsg').textContent = text);
+  if (run.offline) return tell('Partida guardada. Ela entra no ranking global, como ' + name + ', quando a internet voltar. O dinheiro não conta.');
   tell('Enviando ao ranking...');
   try {
     await call('rank_run', { p_id: run.id, p_name: name });

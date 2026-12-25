@@ -3,14 +3,19 @@
    As medidas mais novas pesam mais, então mudar de estilo confunde a polícia de novo */
 const HABIT_KEY = 'fuga-habitos',
   HABIT_LIMIT = 0.7; // nunca acerta sempre: 3 em cada 10 vezes ela chuta
-const freshHabits = () => ({ right: 0.5, dodges: 0, lanes: [0.05, 0.3, 0.3, 0.3, 0.05], time: 0, exits: [0, 0], blocks: 0 });
+const freshHabits = () => ({ right: 0.5, dodges: 0, lanes: [0.05, 0.3, 0.3, 0.3, 0.05], time: 0, exits: [0, 0], blocks: 0, loss: { batida: 0, tiro: 0, cerco: 0, gasolina: 0 }, runs: 0, attack: 0.35, want: {} });
 let habits = freshHabits(),
   habitSaveT = 0,
   habitTalkT = 0;
 const share = (v) => typeof v === 'number' && v >= 0 && v <= 1;
 try {
   const h = JSON.parse(localStorage.getItem(HABIT_KEY));
-  if (h && share(h.right) && h.lanes?.length === 5 && h.lanes.every(share) && h.exits?.length === 2 && h.exits.every(share) && [h.dodges, h.time, h.blocks].every((v) => v >= 0)) habits = h;
+  if (h && share(h.right) && h.lanes?.length === 5 && h.lanes.every(share) && h.exits?.length === 2 && h.exits.every(share) && [h.dodges, h.time, h.blocks].every((v) => v >= 0)) {
+    const base = freshHabits();
+    habits = { ...base, ...h };
+    if (!share(habits.attack) || !(habits.runs >= 0) || !Object.keys(base.loss).every((k) => share((habits.loss || {})[k]))) Object.assign(habits, { loss: base.loss, runs: 0, attack: base.attack });
+    if (typeof habits.want !== 'object' || !habits.want || !Object.values(habits.want).every((w) => Array.isArray(w) && share(w[0]) && w[1] >= 0)) habits.want = {};
+  }
 } catch (e) {}
 function saveHabits() {
   try {
@@ -61,6 +66,7 @@ function learn(threat, side) {
   habits.dodges = Math.min(habits.dodges + 1, 999);
 }
 function updateHabits(dt) {
+  watchBoxes();
   if (P.air || Math.hypot(P.vx, P.vy) < 150) return;
   const side = across();
   if (Math.abs(side) < 3) {
@@ -87,4 +93,84 @@ function updateHabits(dt) {
     habitSaveT = 8;
     saveHabits();
   }
+}
+
+/* ---------- estilo de jogo ----------
+   Como ele costuma perder, se ataca ou só foge, e que item ele não resiste. No começo de cada partida
+   a polícia escolhe no máximo UMA dessas informações para usar: muda quem vem, não quantos vêm */
+const WANTS = { N: 'nitro', E: 'escudo', '+': 'reparo', $: 'malote', P: 'pulso', O: 'óleo', G: 'gasolina' };
+let plan = null,
+  damage = { batida: 0, tiro: 0 },
+  ranDry = false;
+function learnWant(k, took) {
+  if (!WANTS[k]) return;
+  const w = (habits.want[k] ||= [0.4, 0]);
+  w[0] += ((took ? 1 : 0) - w[0]) * 0.18;
+  w[1] = Math.min(w[1] + 1, 999);
+}
+/* item que ficou para trás sem ele ir buscar também ensina */
+function watchBoxes() {
+  for (const o of boxes) {
+    const d = Math.hypot(o.x - P.x, o.y - P.y);
+    if (!o.noticed) o.noticed = d < 620;
+    else if (!o.missed && d > 260 && (o.x - P.x) * P.vx + (o.y - P.y) * P.vy < 0) {
+      o.missed = true;
+      learnWant(o.k, false);
+    }
+  }
+}
+function favoriteItem() {
+  const all = Object.entries(habits.want).filter(([k, w]) => WANTS[k] && w[1] >= 5);
+  if (all.length < 3) return null;
+  const mean = all.reduce((s, [, w]) => s + w[0], 0) / all.length,
+    [k, w] = all.reduce((a, b) => (b[1][0] > a[1][0] ? b : a));
+  return w[0] > 0.5 && w[0] > mean + 0.12 ? k : null;
+}
+function learnRun(why) {
+  if (policeMode() || T < 12 || (typeof dev !== 'undefined' && dev.cheated)) return;
+  const cause = ranDry && foot ? 'gasolina' : /destru/.test(why) ? (damage.tiro > damage.batida ? 'tiro' : 'batida') : 'cerco';
+  for (const k in habits.loss) habits.loss[k] += ((k === cause ? 1 : 0) - habits.loss[k]) * 0.25;
+  habits.attack += (clamp(kills / (T / 60) / 8, 0, 1) - habits.attack) * 0.25;
+  habits.runs = Math.min(habits.runs + 1, 999);
+  saveHabits();
+}
+function makePlan() {
+  plan = null;
+  damage = { batida: 0, tiro: 0 };
+  ranDry = false;
+  if (policeMode() || habits.runs < 3 || Math.random() > HABIT_LIMIT) return;
+  const ideas = [],
+    type = (test, say_) => ideas.push({ types: TYPES.filter(test), say: say_ }),
+    [cause, much] = Object.entries(habits.loss).reduce((a, b) => (b[1] > a[1] ? b : a)),
+    item = favoriteItem();
+  if (much > 0.42) {
+    if (cause === 'batida') type((t) => t.ram || t.mass >= 2, 'tatica');
+    if (cause === 'tiro') type((t) => t.gun, 'tatica');
+    if (cause === 'cerco') type((t) => t.max >= 470, 'tatica');
+    if (cause === 'gasolina') ideas.push({ item: 'G', say: 'vigia' });
+  }
+  if (habits.attack > 0.6) type((t) => t.mass >= 2, 'batedor');
+  if (habits.attack < 0.2) type((t) => t.max >= 470, 'corredor');
+  if (item) ideas.push({ item, say: 'vigia' });
+  plan = ideas[(Math.random() * ideas.length) | 0] || null;
+}
+/* parte das viaturas segue o plano; o resto continua sorteado */
+function plannedType(avail) {
+  if (!plan || !plan.types || Math.random() > 0.35) return null;
+  const list = avail.filter((t) => plan.types.includes(t));
+  if (!list.length) return null;
+  if (T > 12) tellPlan();
+  return list[(Math.random() * list.length) | 0];
+}
+/* a viatura do acostamento pode esperar ao lado do item preferido, sempre fora da tela */
+function guardedBox() {
+  if (!plan || !plan.item || Math.random() > HABIT_LIMIT) return null;
+  const o = boxes.find((b) => b.k === plan.item && (b.y - P.y) * P.vy > 0 && Math.abs(b.y - P.y) > 500 && !onScreen(b.x, b.y, 40) && Math.abs(b.x - roadX(b.y)) < ROAD / 2);
+  if (o) tellPlan();
+  return o;
+}
+function tellPlan() {
+  if (plan.told || performance.now() < radioState.until) return;
+  plan.told = true;
+  radio(plan.say, { name: WANTS[plan.item] });
 }

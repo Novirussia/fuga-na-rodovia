@@ -68,6 +68,9 @@ function reset() {
   resetChase();
   resetTools();
   resetFoot();
+  resetVillages();
+  resetCalls();
+  makePlan();
   cells.clear();
   T = 0;
   habitTalkT = 20;
@@ -167,8 +170,9 @@ function explode(c) {
     boom();
   }
 }
-function hurt(d) {
+function hurt(d, by = 'batida') {
   if (P.shield > 0 || P.air || state !== 'play') return;
+  damage[by] += d;
   P.hp -= d;
   P.flash = 0.12;
   shake = Math.min(14, shake + d * 0.7);
@@ -207,7 +211,7 @@ function place(c) {
 }
 function spawnCop(type) {
   const avail = TYPES.filter((t) => T >= t.at),
-    t = type || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
+    t = type || plannedType(avail) || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
   const c = car(0, 0, 0, {
     t,
     l: t.l,
@@ -226,8 +230,9 @@ function spawnCop(type) {
   cops.push(c);
 }
 function spawnUnit() {
-  const y = P.y - (Math.max(H / zoom, 800) * 0.75 + rnd(150, 500)),
-    s = Math.random() < 0.5 ? -1 : 1;
+  const bait = guardedBox(),
+    y = bait ? bait.y : P.y - (Math.max(H / zoom, 800) * 0.75 + rnd(150, 500)),
+    s = bait ? (bait.x < roadX(bait.y) ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
   units.push(
     car(roadX(y) + s * (ROAD / 2 + 22), y, -Math.PI / 2 + s * -0.5, {
       t: SUV,
