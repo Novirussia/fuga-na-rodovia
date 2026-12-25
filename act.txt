@@ -1,0 +1,10 @@
+    topResumedActivity=ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
+    * Hist  #1: ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
+      Intent { act=android.intent.action.CHOOSER flg=0x800001 cmp=com.android.intentresolver/.ChooserActivity clip={text/uri-list hasLabel(0) {U(content)}} (has extras) }
+      mActivityComponent=com.android.intentresolver/.ChooserActivity
+      windows=[Window{79e14ab u0 com.android.intentresolver/com.android.intentresolver.ChooserActivity}]
+    Resumed: ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
+  ResumedActivity: ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
+  mCurrentFocus=Window{79e14ab u0 com.android.intentresolver/com.android.intentresolver.ChooserActivity}
+  mFocusedApp=ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
+        * ActivityRecord{8dc38bc u0 com.android.intentresolver/.ChooserActivity t8}
