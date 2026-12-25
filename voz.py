@@ -9,7 +9,7 @@ for v in ['faber','cadu','jeff']:
         try: urllib.request.urlretrieve(f'{B}{v}/medium/MODEL_CARD',f'out/card-{v}.txt')
         except Exception as e: open(f'out/card-{v}.txt','w').write('sem cartao '+str(e))
     except Exception as e: open(f'out/card-{v}.txt','w').write('falhou '+str(e))
-UNITS={'saiu','naPista','passou','desviou','cercado','escapuliu','sumiu','achado','avariado','armado','fantasma','furia','apagao','vila','galao','esquerda','direita','heli','baixa','voo','furou','ape','preso'}
+UNITS={'trapaca','saiu','naPista','passou','desviou','cercado','escapuliu','sumiu','achado','avariado','armado','fantasma','furia','apagao','vila','galao','esquerda','direita','heli','baixa','voo','furou','ape','preso'}
 SAY={'Interceptador':'Interceptador','SUV':'esse u vê','UFO':'UFO'}
 def clip(v,text,dst):
     for a,b in SAY.items(): text=text.replace(a,b)
