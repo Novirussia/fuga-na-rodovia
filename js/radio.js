@@ -1,5 +1,6 @@
 /* ---------- rádio da polícia ----------
-   Legenda na tela, chiado e, se o aparelho tiver voz em português, a fala */
+   Legenda na tela, chiado e a fala gravada, em voz/. O nome do arquivo sai do próprio texto:
+   mudou a frase, precisa gravar de novo (sem o arquivo, fica só a legenda) */
 const LINES = {
   inicio: ['Todas as unidades, suspeito em fuga pela rodovia, sentido {dir}.', 'Central para viaturas: veículo {car} não parou. Iniciem perseguição.'],
   bloqueio: ['Bloqueio montado adiante. Fechem as duas pistas!', 'Unidades em posição. Ele não passa por aqui.'],
@@ -14,12 +15,16 @@ const LINES = {
   patrulha: ['Viatura, fugitivos na rodovia. Capture todos que puder.', 'Central para viatura: a rodovia é sua. Boa caçada.'],
   alvo: ['Fugitivo adiante, em um {car}. Pode interceptar.', 'Novo alvo: {car}, em alta velocidade.', 'Procurado visto em um {car}. Vá atrás dele.'],
   captura: ['Fugitivo detido. Excelente trabalho!', 'Boa captura! Já tem outro na pista.', 'Positivo, {car} apreendido.'],
+  liberado: ['Reforço liberado: {name}.', 'Boa captura! Agora você pode chamar {name}.'],
+  chamou: ['{name} a caminho.', 'Positivo, enviando {name}. Aguente firme!'],
+  spikes: ['Spikes na pista, bem na frente dele.', 'Faixa de spikes lançada.'],
+  cerco: ['Bloqueio montado. Ele não tem saída!', 'Rodovia fechada adiante. Empurre ele para cá.'],
   tempo: ['O tempo está acabando, viatura. Rápido!'],
   escapou: ['Perdemos o fugitivo. Volte para a base.'],
 };
 /* o que é mais urgente passa na frente do intervalo entre as falas */
-const URGENT = new Set(['bloqueio', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo']);
-const radioState = { until: 0, hideAt: 0, last: '' };
+const URGENT = new Set(['bloqueio', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
+const radioState = { until: 0, hideAt: 0, last: '', turn: 0, talkUntil: 0 };
 let voiceOn = true;
 try {
   voiceOn = localStorage.getItem('fuga-voz') !== 'nao';
@@ -39,28 +44,48 @@ function squelch(delay = 0, vol = 0.07) {
   src.connect(band).connect(gain).connect(AC.destination);
   src.start(AC.currentTime + delay);
 }
-function talk(text) {
-  if (!voiceOn || muted) return false;
-  if (window.FugaApp && window.FugaApp.speak) {
-    window.FugaApp.speak(text);
-    return true;
+function voiceFile(text) {
+  let h = 5381;
+  for (const ch of text) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+  return 'voz/' + h.toString(36) + '.mp3';
+}
+const clips = new Map();
+let speaking = null;
+async function talk(text) {
+  if (!voiceOn || muted || !AC) return;
+  const file = voiceFile(text),
+    turn = (radioState.turn = (radioState.turn || 0) + 1);
+  try {
+    if (!clips.has(file))
+      clips.set(
+        file,
+        fetch(file).then(async (r) => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return AC.decodeAudioData(await r.arrayBuffer());
+        }),
+      );
+    const buffer = await clips.get(file);
+    if (turn !== radioState.turn || muted || !voiceOn) return; // já veio outra fala
+    if (speaking) speaking.stop();
+    const src = AC.createBufferSource(),
+      vol = AC.createGain();
+    src.buffer = buffer;
+    vol.gain.value = 0.55;
+    src.connect(vol).connect(AC.destination);
+    src.start(AC.currentTime + 0.14);
+    speaking = src;
+    radioState.talkUntil = AC.currentTime + 0.14 + buffer.duration;
+    radioState.hideAt = Math.max(radioState.hideAt, performance.now() + buffer.duration * 1000 + 700);
+    squelch(0.16 + buffer.duration, 0.05);
+  } catch (e) {
+    clips.delete(file);
   }
-  if (!('speechSynthesis' in window)) return false;
-  const voice = speechSynthesis.getVoices().find((v) => /^pt/i.test(v.lang));
-  if (!voice) return false;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = voice;
-  u.lang = voice.lang;
-  u.rate = 1.2;
-  u.pitch = 0.75;
-  u.volume = 0.9;
-  speechSynthesis.speak(u);
-  return true;
 }
 function hush() {
-  if (window.FugaApp && window.FugaApp.speak) window.FugaApp.speak('');
-  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+  radioState.turn = (radioState.turn || 0) + 1;
+  radioState.talkUntil = 0;
+  if (speaking) speaking.stop();
+  speaking = null;
 }
 function radio(kind, data = {}) {
   const now = performance.now();
@@ -75,7 +100,7 @@ function radio(kind, data = {}) {
   $('radioText').textContent = text;
   $('radio').hidden = false;
   squelch();
-  if (talk(text)) squelch(0.3 + text.length * 0.062, 0.05);
+  talk(text);
 }
 function updateRadio() {
   if (!$('radio').hidden && performance.now() > radioState.hideAt) $('radio').hidden = true;

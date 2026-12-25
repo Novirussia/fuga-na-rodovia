@@ -69,6 +69,8 @@ const MAP = {
   s: 'dn',
   ' ': 'd',
   shift: 'd',
+  f: 'b',
+  control: 'b',
 };
 for (const ev of ['keydown', 'keyup'])
   addEventListener(ev, (e) => {
@@ -82,6 +84,7 @@ addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   release();
   setD(false);
+  setBrake(false);
 });
 
 function over(why) {
@@ -91,6 +94,7 @@ function over(why) {
   radio(why === 'O fugitivo escapou' ? 'escapou' : 'fim');
   release();
   setD(false);
+  setBrake(false);
   $('msg').textContent = '';
   const s = Math.floor(score),
     rec = s > best;
@@ -139,6 +143,7 @@ function start() {
   for (const k in keys) keys[k] = false;
   release();
   setD(false);
+  setBrake(false);
   clearTimeout(endId);
   reset();
   state = 'play';

@@ -66,6 +66,7 @@ function reset() {
   rampT = 9;
   jumps = flights = 0;
   resetChase();
+  resetTools();
   cells.clear();
   T = 0;
   score = 0;
@@ -97,7 +98,7 @@ function say(t) {
   msgT = 1.8;
 }
 function addBox(y, k, x = roadX(y) + rnd(-0.36, 0.36) * ROAD) {
-  const ks = Object.keys(ITEMS).filter((k) => k !== 'G' && !(policeMode() && k === 'O'));
+  const ks = policeMode() ? [...'SSBBRNE+P$'] : [...'$NE+PO'];
   boxes.push({ x, y, k: k || ks[(Math.random() * ks.length) | 0] });
 }
 /* fora da pista os itens aparecem no caminho do carro, longe de árvores e casas */

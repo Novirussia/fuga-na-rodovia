@@ -6,7 +6,7 @@ read -r NAME CODE < version
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[5-9]* | sort -V | head -1)
 JAR=$ANDROID_HOME/platforms/android-35/android.jar
 rm -rf out && mkdir -p out/assets/site out/gen out/classes
-(cd .. && cp -r index.html sw.js css js natal dev android/out/assets/site/)
+(cd .. && cp -r index.html sw.js css js natal dev voz android/out/assets/site/)
 "$BT/aapt2" compile --dir res -o out/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -A out/assets --java out/gen --auto-add-overlay \
   --min-sdk-version 26 --target-sdk-version 35 --version-code "$CODE" --version-name "$NAME" -o out/base.apk out/res.zip

@@ -2,7 +2,7 @@
 const MODES = [
   ['joystick', 'Joystick', 'Arraste o polegar no lado esquerdo da tela.'],
   ['setas', 'Setas', 'Esquerda e direita, como um volante. Toque de leve para corrigir e segure para fechar a curva.'],
-  ['console', 'Controle de console', 'Xbox, PlayStation e outros, por Bluetooth ou cabo. Analógico ou direcional dirige; A/X, R1 ou R2 faz drift.'],
+  ['console', 'Controle de console', 'Xbox, PlayStation e outros, por Bluetooth ou cabo. Analógico ou direcional dirige; A/X, R1 ou R2 faz drift. No modo polícia: L2 freia, L1 chama reforço, X/quadrado joga spikes e Y/triângulo monta o bloqueio.'],
 ];
 let mode = 'joystick',
   padName = '';
@@ -96,7 +96,7 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
   });
 
 /* controle de console: lido a cada quadro, funciona em qualquer modo */
-const pad = { steering: false, drift: false, ok: false, back: false, rumbleAt: 0 };
+const pad = { steering: false, drift: false, brake: false, ok: false, back: false, rumbleAt: 0 };
 function readPad(now) {
   const p = navigator.getGamepads && [...navigator.getGamepads()].find((q) => q && q.connected),
     name = p ? p.id.replace(/\(.*/, '').trim().slice(0, 40) || 'controle' : '';
@@ -118,8 +118,21 @@ function readPad(now) {
     input.y = y;
   }
   pad.steering = steering;
-  const drift = state === 'play' && down(0, 2, 5, 7);
+  const cop = policeMode(),
+    drift = state === 'play' && (cop ? down(0, 5, 7) : down(0, 2, 5, 7)),
+    brake = state === 'play' && cop && down(6);
   if (drift !== pad.drift) setD((pad.drift = drift));
+  if (brake !== pad.brake) setBrake((pad.brake = brake));
+  /* X spikes, Y bloqueio, L1 reforço */
+  for (const [i, fn] of [
+    [2, dropSpikes],
+    [3, setBlock],
+    [4, callBackup],
+  ]) {
+    const on = down(i);
+    if (on && !pad[i] && cop) fn();
+    pad[i] = on;
+  }
 
   /* menus: A/X ou Start joga, B/círculo volta */
   const ok = down(0, 9),

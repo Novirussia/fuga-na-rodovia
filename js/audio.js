@@ -228,7 +228,8 @@ function siren() {
     to = (param, v, s = 0.12) => param.setTargetAtTime(v, AC.currentTime, s),
     near = clamp(1 - d / 1300, 0, 1),
     more = clamp((crowd - 1) / 7, 0, 1); // de uma viatura até oito em volta
-  to(S.out.gain, muted ? 0 : (0.035 + 0.085 * more) * near ** 1.3, 0.3);
+  const duck = AC.currentTime < radioState.talkUntil ? 0.4 : 1; // abaixa enquanto o rádio fala
+  to(S.out.gain, muted ? 0 : (0.035 + 0.085 * more) * near ** 1.3 * duck, 0.2);
   to(S.pack.vol.gain, crowd > 2 ? 0.25 + 0.55 * more : 0, 0.5); // coro das outras viaturas
   if (!c) return;
   yelping = d < (yelping ? 330 : 230);

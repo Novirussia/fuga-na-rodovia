@@ -204,7 +204,7 @@ function aimAt(c, dt, dist) {
   }
 }
 
-const input = { x: 0, y: 0, side: 0, drift: false },
+const input = { x: 0, y: 0, side: 0, drift: false, brake: false },
   keys = {};
 /* setas: um volante. Toque curto corrige de leve; segurando, a curva vai fechando.
    Ao soltar ele volta ao centro e, se o carro já estiver quase reto, acompanha a pista */
@@ -259,7 +259,7 @@ function sendPolice(dt) {
   }
 }
 function update(dt) {
-  for (const c of [P, ...cops, ...units, ...runners]) {
+  for (const c of [P, ...cops, ...units, ...runners, ...allies]) {
     c.px = c.x;
     c.py = c.y;
     c.pa = c.a;
@@ -302,13 +302,15 @@ function update(dt) {
   let max = P.nitro > 0 ? P.vmax * 1.42 : P.vmax;
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
+  const braking = alive && policeMode() && (input.brake || keys.b) && !P.air;
+  if (braking) max = 60;
   if (!alive || dry) max = 0;
   const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1);
   const slip = drive(
     P,
     dt,
     alive ? control(dt) * (P.air ? 0.3 : 1) : 0,
-    alive && !dry && !P.air ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
+    alive && !dry && !P.air && !braking ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
     max,
     drift ? P.turn * 1.2 : P.turn,
     grip,
@@ -317,6 +319,13 @@ function update(dt) {
     fx = Math.cos(P.a),
     fy = Math.sin(P.a);
   if (alive) dist += sp * dt;
+  if (braking) {
+    const k = Math.exp(-2.4 * dt);
+    P.vx *= k;
+    P.vy *= k;
+    if (sp > 160)
+      for (const q of [-10, 10]) skids.push({ x: P.x - fx * 17 - fy * q, y: P.y - fy * 17 + fx * q, dx: -P.vx * dt * 1.3, dy: -P.vy * dt * 1.3, life: 2 });
+  }
   updateRamps(dt, alive);
   if (Math.abs(slip) > 75 && sp > 150 && !P.air) {
     if (alive && !policeMode()) score += Math.abs(slip) * dt * 0.25;
@@ -460,7 +469,7 @@ function update(dt) {
       }
     }
     const h = collide(P, u);
-    if (h > 80) {
+    if (h > 80 && !u.ally) {
       hurt(h * 0.02);
       u.hp -= h * 0.18;
     }
@@ -492,7 +501,7 @@ function update(dt) {
 
   for (const s of strips) {
     s.life -= dt;
-    if (!s.used && alive && !P.air && segHit(P, s)) {
+    if (!s.used && !s.ally && alive && !P.air && segHit(P, s)) {
       s.used = true;
       if (P.shield <= 0) {
         P.flat = P.flatT;
@@ -508,7 +517,7 @@ function update(dt) {
     if (!P.air && Math.abs(o.x - P.x) < 34 && Math.abs(o.y - P.y) < 24) {
       debris(o.x, o.y, 10, '#ff7a1a');
       sparks(o.x, o.y, 6);
-      hurt(2);
+      if (!o.ally) hurt(2);
       return false;
     }
     return Math.abs(o.y - P.y) < 2200;
@@ -554,7 +563,9 @@ function update(dt) {
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
       let cash = pay(60);
-      if (o.k === 'G') {
+      if (chargeTool(o.k)) {
+        // spikes, bloqueio ou reforço do modo polícia
+      } else if (o.k === 'G') {
         P.fuel = Math.min(100, P.fuel + 45);
         say('GASOLINA!');
       } else if (o.k === '$') {

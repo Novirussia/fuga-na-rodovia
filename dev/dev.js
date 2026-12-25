@@ -233,7 +233,7 @@ function devControls(root, data) {
       }),
     );
   box = group('Soltar item na frente');
-  const names = { G: 'Gasolina', $: 'Malote', N: 'Nitro', E: 'Escudo', '+': 'Reparo', P: 'Pulso', O: 'Óleo' };
+  const names = { G: 'Gasolina', $: 'Malote', N: 'Nitro', E: 'Escudo', '+': 'Reparo', P: 'Pulso', O: 'Óleo', S: 'Spikes (polícia)', B: 'Bloqueio (polícia)', R: 'Reforço (polícia)' };
   for (const k in ITEMS)
     add(box, names[k] || k, live(() => boxes.push({ x: P.x + P.vx * 0.6, y: P.y + P.vy * 0.6, k })));
 }
@@ -255,6 +255,7 @@ function devTravel(i) {
   barriers = [];
   ramps = [];
   runners = [];
+  allies = [];
   oils = [];
   heli = null;
   nextBox = P.y - 700;

@@ -103,6 +103,7 @@ function updateChase(dt, alive) {
       if (level >= 4) aimAt(c, dt, 480);
     }
     hitProps(c);
+    trapRunner(c);
     const h = collide(P, c);
     if (h) {
       c.hp -= h > 50 ? h * 0.17 * (P.nitro > 0 ? 1.5 : 1) : 14 * dt;
@@ -111,6 +112,7 @@ function updateChase(dt, alive) {
     if (c.hp < c.max * 0.6 && Math.random() < 0.25) smoke(c.x + Math.cos(c.a) * 14, c.y + Math.sin(c.a) * 14, '#30333a', rnd(6, 11));
     if (alive && c.hp <= 0) capture(c);
   }
+  updateAllies(dt, alive);
   runners = runners.filter((c) => (c.caught === undefined || c.caught > 0) && Math.abs(c.y - P.y) < 3200);
   /* óleo do fugitivo: a viatura desliza */
   P.slip = Math.max(0, (P.slip || 0) - dt);
@@ -139,5 +141,9 @@ function capture(c) {
     Object.assign(P, { model, l, w, vmax, acc, turn, mass, flatT, max: hp, hp });
     say('PROMOVIDO! Nova viatura: ' + rank.name);
   } else say('CAPTURADO! + $ ' + cash);
-  radio('captura', { car: c.name });
+  const fresh = unlockAt(kills);
+  if (fresh) {
+    if (!rank) say('CAPTURADO! Reforço liberado: ' + fresh.name);
+    radio('liberado', { name: fresh.name });
+  } else radio('captura', { car: c.name });
 }

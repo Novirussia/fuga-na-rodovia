@@ -110,6 +110,7 @@ function drawHud(px, py, now) {
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   updateRadio();
+  drawTools();
   const cop = policeMode();
   set('stars', cop ? kills + (kills === 1 ? ' captura' : ' capturas') : '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
   set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : 'GASOLINA', txt);

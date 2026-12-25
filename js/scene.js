@@ -68,7 +68,7 @@ function drawCar(c, model, k, now, fd) {
   c.squat = (c.squat || 0) + (push - (c.squat || 0)) * e;
   c.spin = ((c.spin || 0) + sp * fd) % 1e4;
   const mine = c === P,
-    cop = policeMode() ? mine : !mine,
+    cop = policeMode() ? mine || Boolean(c.ally) : !mine,
     under = mine ? null : rampUnder(x, y),
     lift = mine ? lerp(P.pz || 0, P.z || 0, k) : under ? under.h : 0,
     h = (front + back) / 2 + lift,
@@ -283,6 +283,7 @@ function draw(k, fd, now) {
   drawScenery();
   for (const c of units) drawCar(c, c.t.model, k, now, fd);
   for (const c of cops) drawCar(c, c.t.model, k, now, fd);
+  for (const c of allies) drawCar(c, c.t.model, k, now, fd);
   for (const c of runners) drawCar(c, c.model, k, now, fd);
   if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
   if (heli) drawHeli(heli, now);

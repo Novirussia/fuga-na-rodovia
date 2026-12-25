@@ -13,7 +13,8 @@ const hash = (a, b) => {
   const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return n - Math.floor(n);
 };
-/* cor de cada item: Gasolina, $ malote, Nitro, Escudo, + reparo, Pulso, Óleo */
+/* cor de cada item: Gasolina, $ malote, Nitro, Escudo, + reparo, Pulso, Óleo.
+   Só no modo polícia: Spikes, Bloqueio e Reforço */
 const ITEMS = {
   G: '#ff5a3c',
   $: '#ffe066',
@@ -22,6 +23,9 @@ const ITEMS = {
   '+': '#43d17a',
   P: '#ffb224',
   O: '#c9ced8',
+  S: '#8fb4ff',
+  B: '#ff8f3a',
+  R: '#4f8dff',
 };
 /* câmera: vista de cima, inclinada para mostrar a altura das coisas */
 const FOV = 0.66,
