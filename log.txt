@@ -1,0 +1,4 @@
+Standby Time mSec: 3000
+  Standby: no
+  Standby delay ns=3000000000
+  Frames written: 3994048
