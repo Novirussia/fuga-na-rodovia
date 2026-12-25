@@ -35,7 +35,7 @@ let W,
   D,
   baseZ,
   camDist,
-  maxD = 1.75,
+  maxD = 1.5,
   slow = 0;
 function resize() {
   D = Math.min(devicePixelRatio || 1, maxD);

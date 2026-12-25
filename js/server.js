@@ -53,9 +53,13 @@ async function syncWallet() {
 const purchase = (car, up = null) => spend('wallet_buy', { p_car: car, p_up: up });
 const purchaseBody = (attr) => spend('body_buy', { p_attr: attr });
 const purchaseItem = (item) => spend('style_buy', { p_item: item });
+let receipt = 0; // número da última compra, dado pelo servidor
+const receiptLine = () => (receipt ? ['Compra nº ' + receipt + ' confirmada pelo servidor.'] : []);
 async function spend(name, what) {
   try {
-    useWallet(await call(name, { p_device: deviceId(), ...what }));
+    const w = await call(name, { p_device: deviceId(), ...what });
+    useWallet(w);
+    receipt = (w && w.receipt) || 0;
     setConnected(true);
     return true;
   } catch (e) {
@@ -113,23 +117,20 @@ addEventListener('pagehide', () => {
 addEventListener('online', syncWallet);
 addEventListener('offline', () => setConnected(false));
 
-/* guarda o jogo no aparelho para abrir sem internet */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-
-/* jogo aberto há muito tempo: se saiu versão nova no site, recarrega sozinho, mas só na tela inicial */
-const loadedAt = Date.parse(document.lastModified);
-let lookedAt = Date.now();
-async function lookForUpdate() {
-  const idle = () => !document.hidden && $('game').classList.contains('menu') && ['options', 'shop', 'rank', 'badges', 'share'].every((id) => $(id).hidden);
-  if (!idle() || !navigator.onLine || location.protocol !== 'https:' || Date.now() - lookedAt < 60000) return;
-  lookedAt = Date.now();
-  try {
-    const res = await fetch('./', { method: 'HEAD', cache: 'no-store' }),
-      stamp = res.headers.get('last-modified');
-    if (!res.ok || !(Date.parse(stamp) > loadedAt) || sessionStorage.getItem('fuga-versao') === stamp || !idle()) return;
-    sessionStorage.setItem('fuga-versao', stamp); // no máximo uma recarga por versão
-    location.reload();
-  } catch (e) {}
+/* o jogo abre da cópia guardada no aparelho, sem esperar a internet. Enquanto isso o sw.js confere o site,
+   baixa a versão nova inteira e avisa: a troca acontece na tela inicial, nunca no meio da partida */
+let newVersion = false;
+const checkSite = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('conferir');
+function useNewVersion() {
+  if (newVersion && state === 'menu' && !document.hidden && !covered()) location.reload();
 }
-document.addEventListener('visibilitychange', lookForUpdate);
-setInterval(lookForUpdate, 300000);
+if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data !== 'versao-nova') return;
+    newVersion = true;
+    useNewVersion();
+  });
+  setInterval(() => (newVersion ? useNewVersion() : document.hidden || checkSite()), 60000);
+  document.addEventListener('visibilitychange', () => (newVersion ? useNewVersion() : document.hidden || checkSite()));
+}

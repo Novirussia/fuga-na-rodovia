@@ -105,7 +105,7 @@ async function buyBody(k) {
   const ok = await purchaseBody(k);
   buying = false;
   notice = ok
-    ? { title: BODY[k].title + ' nível ' + bodyLevel(k), lines: [BODY[k].show(bodyLevel(k))] }
+    ? withReceipt({ title: BODY[k].title + ' nível ' + bodyLevel(k), lines: [BODY[k].show(bodyLevel(k))] })
     : { title: 'A compra não foi feita.', lines: ['Confira a internet e tente de novo.'] };
   changed();
 }

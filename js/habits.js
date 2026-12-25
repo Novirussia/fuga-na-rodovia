@@ -44,7 +44,6 @@ function habitRadio(kind) {
   habitTalkT = T + 35;
   radio(kind);
 }
-const sideName = (s) => (s > 0 ? 'direita' : 'esquerda');
 
 function learn(threat, side) {
   const v = Math.hypot(P.vx, P.vy),
@@ -89,21 +88,3 @@ function updateHabits(dt) {
     saveHabits();
   }
 }
-
-/* o que a polícia já descobriu, em Opções */
-function renderHabits() {
-  const known = [],
-    s = favorite(),
-    e = favoriteExit(),
-    l = favoriteLane();
-  if (s) known.push('desvia mais para a ' + sideName(s) + ' (' + Math.round((s > 0 ? habits.right : 1 - habits.right) * 100) + '% das vezes)');
-  if (e) known.push('fura bloqueio pelo acostamento da ' + sideName(e));
-  if (l) known.push(l === 2 ? 'anda quase sempre no meio da pista' : 'anda quase sempre na ' + sideName(l - 2) + ' da pista');
-  $('habitText').textContent = known.length ? 'Ela já percebeu que você ' + known.join('; ') + '.' : 'Ela ainda não descobriu seus hábitos. Continue jogando.';
-  $('forget').hidden = !habits.time;
-}
-$('forget').onclick = () => {
-  habits = freshHabits();
-  saveHabits();
-  renderHabits();
-};

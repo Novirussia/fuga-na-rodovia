@@ -3,8 +3,17 @@ let AC,
   noise,
   muted = false,
   lastBoom = 0;
+/* fora da partida o som desliga por completo; acorda sozinho no próximo barulho */
+function quiet() {
+  if (AC && AC.state === 'running' && AC.currentTime > radioState.talkUntil + 1) AC.suspend();
+}
+function wake() {
+  restAt = performance.now();
+  if (AC.state === 'suspended' && !document.hidden) AC.resume();
+}
 function beep(f, d, delay = 0, vol = 0.05, type = 'square') {
   if (!AC || muted) return;
+  wake();
   const o = AC.createOscillator(),
     v = AC.createGain(),
     t = AC.currentTime + delay;
@@ -122,11 +131,20 @@ function crash(kind) {
    Imita o circuito de uma sirene eletrônica de verdade: o tom sobe carregando e desce
    descarregando, sai quase quadrado do amplificador e passa pela corneta do alto-falante.
    "wail" é o toque longo; "yelp" é o rápido, usado de perto. */
-function sirenLoop(seconds, cycles, low, high) {
-  const rate = AC.sampleRate,
+const SIREN = { wail: [5.2, 2, 620, 1480], yelp: [2.4, 8, 680, 1450], pack: [6.4, 3, 560, 1300] },
+  SIREN_RATE = 24000,
+  sirenWaves = {};
+function sirenLoop(name) {
+  const d = (sirenWaves[name] ||= sirenWave(...SIREN[name])),
+    buf = AC.createBuffer(1, d.length, SIREN_RATE);
+  buf.copyToChannel(d, 0);
+  return buf;
+}
+/* a conta não depende do som estar ligado: dá para adiantar antes da partida */
+function sirenWave(seconds, cycles, low, high) {
+  const rate = SIREN_RATE,
     n = Math.round(rate * seconds),
-    buf = AC.createBuffer(1, n, rate),
-    d = buf.getChannelData(0),
+    d = new Float32Array(n),
     freq = new Float32Array(n);
   let total = 0;
   for (let i = 0; i < n; i++) {
@@ -146,7 +164,7 @@ function sirenLoop(seconds, cycles, low, high) {
     const w = Math.sin(phase * TAU);
     d[i] = Math.tanh(3.2 * w + 0.5 * Math.sin(phase * TAU * 2 + 0.6)) * 0.8;
   }
-  return buf;
+  return d;
 }
 /* eco da rua */
 function streetEcho() {
@@ -199,7 +217,7 @@ function makeSiren() {
     src.start();
     return { src, vol };
   };
-  return { wail: voice(sirenLoop(5.2, 2, 620, 1480)), yelp: voice(sirenLoop(2.4, 8, 680, 1450)), pack: voice(sirenLoop(6.4, 3, 560, 1300)), air, pan, out, dry, wet };
+  return { wail: voice(sirenLoop('wail')), yelp: voice(sirenLoop('yelp')), pack: voice(sirenLoop('pack')), air, pan, out, dry, wet };
 }
 let sirens = null,
   yelping = false;
@@ -248,7 +266,7 @@ function sirenOff() {
   if (sirens) sirens.out.gain.setTargetAtTime(0, AC.currentTime, 0.1);
 }
 document.addEventListener('visibilitychange', () => {
-  if (AC) AC[document.hidden ? 'suspend' : 'resume']();
+  if (AC) AC[document.hidden || state !== 'play' ? 'suspend' : 'resume']();
 });
 $('mute').onclick = (e) => {
   muted = !muted;

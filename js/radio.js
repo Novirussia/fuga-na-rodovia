@@ -41,6 +41,7 @@ try {
 let hiss;
 function squelch(delay = 0, vol = 0.07) {
   if (!AC || muted) return;
+  wake();
   hiss ||= recipe(0.26, (t, n, low) => (n - low * 2) * 0.5 * Math.min(1, t * 60) * (t > 0.2 ? 0.4 : 1) + (t < 0.05 ? Math.sin(TAU * 1450 * t) * 0.5 : 0));
   const src = AC.createBufferSource(),
     band = AC.createBiquadFilter(),

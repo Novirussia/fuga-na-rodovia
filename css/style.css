@@ -1122,20 +1122,3 @@ body.cop #tools {
     top: 200px;
   }
 }
-
-/* ---------- a polícia aprende ---------- */
-#habits {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border: 2px solid #fff3;
-  border-radius: 10px;
-  text-align: left;
-}
-#habits span {
-  font-size: 14px;
-  line-height: 1.4;
-  color: #c3cbd8;
-}

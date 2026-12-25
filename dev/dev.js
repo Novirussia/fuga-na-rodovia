@@ -54,6 +54,7 @@ async function devOpen() {
     data = await devCall('dev_stats');
     data.blocked = await devCall('dev_blocked');
     data.police = await devCall('dev_police');
+    data.purchases = await devCall('dev_purchases');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!dev.ready) return devLogin(offline ? 'Sem conexão com o servidor.' : 'Senha errada.');
@@ -67,6 +68,16 @@ async function devOpen() {
   if (!devBox.hidden) devPanel(data);
 }
 
+/* 'melhoria:hatch:motor:2' vira 'Hatch turbo, Motor nível 2' */
+function itemName(item) {
+  const [kind, a, b, c] = item.split(':'),
+    car = (id) => (CARS.find((q) => q.id === id) || { name: id }).name;
+  if (kind === 'carro') return car(a);
+  if (kind === 'melhoria') return car(a) + ', ' + (UPS.find(([k]) => k === b) || [0, b])[1] + ' nível ' + c;
+  if (kind === 'personagem') return (BODY[a] || { title: a }).title + ' nível ' + b;
+  if (LOOKS[kind]) return LOOKS[kind].title + ' ' + (LOOKS[kind].list[a] || [a])[0];
+  return 'Liberado: ' + a;
+}
 function devPanel(data) {
   const root = devFrame('Desenvolvedor');
   devControls(make('div', '', null, root), data);
@@ -110,6 +121,14 @@ function devPanel(data) {
   );
   bars('Como as partidas terminam', data.reasons);
   bars('Trapaças barradas', data.blocked);
+
+  make('h3', '', 'Últimas compras', root);
+  if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);
+  for (const q of data.purchases) {
+    const line = make('div', 'dev-row', null, root);
+    make('span', '', 'nº ' + q.id + ' · ' + q.at + ' · ' + q.player + ' (' + q.code + ') · ' + itemName(q.item), line);
+    make('b', '', q.price ? cashFmt(q.price) : 'painel', line);
+  }
 
   make('h3', '', 'Ranking', root);
   if (!data.scores.length) make('p', 'info', 'Nada ainda.', root);

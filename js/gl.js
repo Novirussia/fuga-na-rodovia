@@ -1,7 +1,7 @@
 /* ---------- motor 3D (WebGL 2) ----------
    Eixos: x para a direita, y para cima, z para baixo na tela (é o "y" do jogo). */
 const view3d = $('c3d'),
-  gl = view3d.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  gl = view3d.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'default' });
 if (!gl) {
   $('screen').textContent = 'Seu navegador não tem suporte a 3D (WebGL 2). Atualize o navegador para jogar.';
   throw new Error('WebGL 2 indisponível');
@@ -50,9 +50,18 @@ class Mesh {
     this.move = (p) => p;
     this.data = []; // instâncias do quadro atual
     this.n = 0;
-    build(this);
-    this.upload();
+    this.build = build;
+    this.look = [paintSwap, addStripe];
     meshes.push(this);
+  }
+  /* a forma só é montada quando a peça vai aparecer: abrir o jogo fica bem mais rápido */
+  ready() {
+    const keep = [paintSwap, addStripe];
+    [paintSwap, addStripe] = this.look;
+    this.build(this);
+    [paintSwap, addStripe] = keep;
+    this.build = null;
+    this.upload();
   }
   /* desenha um trecho deslocado, girado e em outra escala */
   at(x, y, z, scale, yaw, fn) {
@@ -188,7 +197,7 @@ class Mesh {
   /* suaviza a luz entre faces quase alinhadas e envia para a placa de vídeo */
   upload() {
     const near = new Map(),
-      key = (p) => p.map((v) => Math.round(v * 50)).join();
+      key = (p) => (Math.round(p[0] * 50) + 32768) * 4294967296 + (Math.round(p[1] * 50) + 32768) * 65536 + Math.round(p[2] * 50) + 32768;
     for (const t of this.tris)
       for (const p of t.p || []) {
         const k = key(p);
@@ -339,17 +348,27 @@ function program(vs, fs) {
     const s = gl.createShader(type);
     gl.shaderSource(s, HEAD + src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost())
-      throw new Error(gl.getShaderInfoLog(s));
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
+  /* só pergunta o resultado no primeiro uso: até lá a placa de vídeo prepara todos ao mesmo tempo */
+  let u;
+  return {
+    p,
+    get u() {
+      return (u ||= uniforms(p));
+    },
+  };
+}
+function uniforms(p) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost())
+    throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join('\n'));
   const u = {};
   for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
     const name = gl.getActiveUniform(p, i).name;
     u[name.replace('[0]', '')] = gl.getUniformLocation(p, name);
   }
-  return { p, u };
+  return u;
 }
 const solidProg = program(
   INSTANCE +
@@ -590,7 +609,7 @@ function shadowSize(size) {
   gl.drawBuffers([gl.NONE]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
-shadowSize(2048);
+shadowSize(1536);
 
 /* ---------- instâncias: cada peça repetida é desenhada de uma vez ---------- */
 const origin = { x: 0, z: 0 }; // tudo é medido a partir da câmera, para não perder precisão longe do início
@@ -611,6 +630,7 @@ function put(mesh, x, y, z, yaw = 0, o) {
     sp = Math.sin(pitch),
     cr = Math.cos(roll),
     sr = Math.sin(roll);
+  if (mesh.build) mesh.ready();
   const d = mesh.data,
     i = mesh.n * 16;
   mesh.n++;
@@ -654,6 +674,17 @@ function drawInstances() {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, m.count, m.n);
   }
   gl.bindVertexArray(null);
+}
+/* adianta as peças que faltam nos momentos livres, um pouco de cada vez, para nada travar na partida */
+function warmMeshes(idle) {
+  do {
+    const m = meshes.find((q) => q.build),
+      wave = Object.keys(SIREN).find((k) => !sirenWaves[k]);
+    if (wave) sirenWaves[wave] = sirenWave(...SIREN[wave]);
+    else if (m) m.ready();
+    else return;
+  } while (idle.timeRemaining() > 5);
+  requestIdleCallback(warmMeshes, { timeout: 250 });
 }
 const clearInstances = () => {
   for (const m of meshes) m.n = 0;

@@ -152,9 +152,9 @@ function renderLooks(list, el) {
       pick = look[kind],
       text = el('div', '', null, head);
     el('div', 'name', title, text);
-    el('div', 'info', pick ? options[pick][0] : kind === 'neon' ? 'Sem neon' : 'Original', text);
-    const has = !pick || save.items.includes(kind + ':' + pick),
-      used = now[kind] === pick,
+    const has = !pick || save.items.includes(kind + ':' + pick);
+    el('div', 'info', pick ? options[pick][0] + (has ? ' · já comprado' : ' · só prévia') : kind === 'neon' ? 'Sem neon' : 'Original', text);
+    const used = now[kind] === pick,
       b = el('button', 'shop-btn', used ? 'Em uso' : has ? 'Usar' : cashFmt(options[pick][2]), head);
     b.disabled = used || (!has && save.money < options[pick][2]);
     b.onclick = () => (has ? wear(id, kind, pick) : buyLook(id, kind, pick));
@@ -188,7 +188,11 @@ async function buyLook(car, kind, id) {
   buying = true;
   const ok = await purchaseItem(kind + ':' + id);
   buying = false;
-  if (ok) return wear(car, kind, id);
+  if (ok) {
+    wear(car, kind, id);
+    notice = withReceipt({ title: LOOKS[kind].title + ': ' + LOOKS[kind].list[id][0], lines: ['Comprado uma vez, serve em todos os seus carros.'] });
+    return changed();
+  }
   notice = { title: 'A compra não foi feita.', lines: ['Confira a internet e tente de novo.'] };
   changed();
 }

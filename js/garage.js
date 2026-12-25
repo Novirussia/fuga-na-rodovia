@@ -130,7 +130,7 @@ const CARS = [
   },
   {
     id: 'picape',
-    name: 'Picape blindada',
+    name: 'Picape reforçada',
     info: 'Tanque de guerra: atropela viatura',
     price: 1000000,
     lim: 5,
@@ -210,13 +210,14 @@ const SHOW = {
 };
 let notice = null;
 let buying = false;
+const withReceipt = (n) => ({ ...n, lines: [...n.lines, ...receiptLine()] });
 /* tenta comprar no servidor; done() monta o aviso de sucesso */
 async function checkout(car, up, done) {
   if (buying) return;
   buying = true;
   const ok = await purchase(car, up);
   buying = false;
-  notice = ok ? done() : { title: 'A compra não foi feita.', lines: ['Confira a internet e tente de novo.'] };
+  notice = ok ? withReceipt(done()) : { title: 'A compra não foi feita.', lines: ['Confira a internet e tente de novo.'] };
   changed();
 }
 const buyUpgrade = (c, u, key, label) => {

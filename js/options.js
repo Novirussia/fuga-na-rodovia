@@ -54,7 +54,6 @@ for (const b of document.querySelectorAll('.openOptions'))
   b.onclick = () => {
     renderModes();
     applyMode();
-    renderHabits();
     $('options').hidden = false;
   };
 function renderVoice() {
@@ -153,7 +152,8 @@ function readPad(now) {
       .playEffect('dual-rumble', { duration: 180, strongMagnitude: force, weakMagnitude: force * 0.6 })
       .catch(() => {});
   }
-  requestAnimationFrame(readPad);
+  if (p) requestAnimationFrame(readPad);
+  else setTimeout(readPad, 700, performance.now());
 }
 applyMode();
 requestAnimationFrame(readPad);

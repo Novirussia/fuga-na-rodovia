@@ -174,7 +174,7 @@ $('toHome').onclick = () => {
   $('screen').style.display = '';
   $('game').classList.add('menu');
   reset();
-  renderHome();
+  renderHome();  useNewVersion();
 };
 for (const b of document.querySelectorAll('.openShop'))
   b.onclick = () => {
@@ -198,14 +198,32 @@ reset();
 walletReady = syncWallet();
 const STEP = 1 / 60;
 let last = performance.now(),
-  acc = 0;
+  acc = 0,
+  due = 0,
+  restAt = 0;
+const covered = () => ['options', 'shop', 'rank', 'badges', 'share', 'end'].some((id) => !$(id).hidden);
+/* bateria: 60 quadros por segundo no máximo (mesmo em tela de 90 ou 120 Hz), 30 na tela inicial,
+   e nada é desenhado quando outra tela cobre a cena ou o jogo está escondido */
 function loop(now) {
+  if (state !== 'play' && covered()) {
+    last = now;
+    acc = 0;
+    if (now - restAt > 2500) quiet();
+    setTimeout(() => requestAnimationFrame(loop), 120);
+    return;
+  }
+  requestAnimationFrame(loop);
+  if (now < due - 2) return;
+  const gap = 1000 / (state === 'menu' ? 30 : 60);
+  due = Math.max(due + gap, now + gap / 2);
+  if (state !== 'menu') restAt = now;
+  else if (now - restAt > 4000) quiet();
   const fd = Math.min(0.1, (now - last) / 1000);
   last = now;
   timeScale += ((state === 'play' && P.air ? P.slow : 1) - timeScale) * Math.min(1, fd * 9);
   acc += fd * timeScale; // câmera lenta durante o salto
-  if (state !== 'over' && maxD > 0.7) {
-    slow = fd > 0.022 ? slow + 1 : Math.max(0, slow - 1);
+  if (state === 'play' && maxD > 0.7) {
+    slow = fd > 0.026 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40) {
       // aparelho mais fraco: menos pontos na tela e sombra mais leve
       maxD = maxD > 1 ? 1 : 0.7;
@@ -219,6 +237,8 @@ function loop(now) {
     acc -= STEP;
   }
   draw(state === 'menu' ? 1 : acc / STEP, fd, now);
-  requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+requestAnimationFrame((now) => {
+  loop(now);
+  if (window.requestIdleCallback) requestIdleCallback(warmMeshes, { timeout: 900 });
+});

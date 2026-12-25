@@ -110,3 +110,6 @@
   color: var(--ink);
   font: 13px var(--display);
 }
+.dev-row b {
+  white-space: nowrap;
+}
