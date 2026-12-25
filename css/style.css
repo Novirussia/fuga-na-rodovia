@@ -425,45 +425,31 @@ h1 {
 /* ---------- controles ---------- */
 #pad {
   position: absolute;
-  left: max(18px, env(safe-area-inset-left, 0px));
-  bottom: 24px;
-  width: 174px;
-  height: 174px;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 34px;
+  display: flex;
+  gap: 10px;
   touch-action: none;
 }
+#pad[hidden] {
+  display: none;
+}
 #pad i {
-  position: absolute;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
+  width: clamp(70px, 22vw, 88px);
+  height: 96px;
   box-sizing: border-box;
   border: 3px solid #fff7;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #0006;
   color: var(--paper);
-  font: 22px var(--body);
+  font: 30px var(--body);
   pointer-events: none;
 }
 #pad i.on {
   background: var(--amber);
   color: var(--ink);
-}
-#pad [data-dir='up'] {
-  left: 58px;
-  top: 0;
-}
-#pad [data-dir='left'] {
-  left: 0;
-  top: 58px;
-}
-#pad [data-dir='right'] {
-  right: 0;
-  top: 58px;
-}
-#pad [data-dir='down'] {
-  left: 58px;
-  bottom: 0;
 }
 #options {
   position: absolute;
@@ -512,4 +498,8 @@ h1 {
 .mode span {
   font: 13px/1.4 var(--body);
   opacity: 0.85;
+}
+/* respiro entre o dinheiro e a gasolina */
+#money {
+  margin: 5px 0;
 }

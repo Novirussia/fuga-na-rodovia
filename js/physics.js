@@ -180,9 +180,23 @@ function aimAt(c, dt, dist) {
   }
 }
 
-const input = { x: 0, y: 0, drift: false },
+const input = { x: 0, y: 0, side: 0, drift: false },
   keys = {};
-function control() {
+/* setas: um volante. Toque curto corrige de leve; segurando, a curva vai fechando.
+   Ao soltar ele volta ao centro e, se o carro já estiver quase reto, acompanha a pista */
+function wheel(dt) {
+  const side = input.side;
+  P.held = side && side === P.side ? P.held + dt : 0;
+  P.side = side;
+  const goal = side * (0.2 + 0.26 * clamp(P.held / 0.6, 0, 1));
+  P.wheel = (P.wheel || 0) + (goal - (P.wheel || 0)) * (1 - Math.exp(-dt * (side ? 9 : 14)));
+  if (side || input.drift || keys.d) return P.wheel;
+  const way = Math.sin(P.a) < 0 ? -1 : 1,
+    road = Math.atan2(way * 60, roadX(P.y + way * 60) - roadX(P.y)),
+    miss = wrap(road - P.a);
+  return P.wheel + (Math.abs(miss) < 0.45 ? miss * 0.25 : 0);
+}
+function control(dt) {
   let x = input.x,
     y = input.y;
   const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0),
@@ -192,6 +206,7 @@ function control() {
     x = kx / h;
     y = ky / h;
   }
+  if (mode === 'setas' && !x && !y) return wheel(dt);
   return Math.hypot(x, y) > 0.12 ? clamp(wrap(Math.atan2(y, x) - P.a) * 4, -1, 1) : 0;
 }
 function update(dt) {
@@ -239,7 +254,7 @@ function update(dt) {
   const slip = drive(
     P,
     dt,
-    alive ? control() : 0,
+    alive ? control(dt) : 0,
     alive && !dry ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
     max,
     drift ? P.turn * 1.2 : P.turn,

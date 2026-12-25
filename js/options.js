@@ -1,7 +1,7 @@
 /* ---------- opções de controle: joystick na tela, setas na tela ou controle de console ---------- */
 const MODES = [
   ['joystick', 'Joystick', 'Arraste o polegar no lado esquerdo da tela.'],
-  ['setas', 'Setas', 'Quatro setas na tela. Deslize entre elas para ir na diagonal.'],
+  ['setas', 'Setas', 'Esquerda e direita, como um volante. Toque de leve para corrigir e segure para fechar a curva.'],
   ['console', 'Controle de console', 'Xbox, PlayStation e outros, por Bluetooth ou cabo. Analógico ou direcional dirige; A/X, R1 ou R2 faz drift.'],
 ];
 let mode = 'joystick',
@@ -42,7 +42,8 @@ function renderModes() {
         localStorage.setItem('fuga-controle', id);
       } catch (e) {}
       release();
-      arrows(0, 0);
+      fingers.clear();
+      arrows();
       renderModes();
       applyMode();
     };
@@ -57,41 +58,28 @@ for (const b of document.querySelectorAll('.openOptions'))
   };
 $('closeOptions').onclick = () => ($('options').hidden = true);
 
-/* setas na tela: o ângulo do dedo escolhe uma de oito direções */
-let arrowPointer = null;
-function arrows(x, y) {
-  const n = Math.hypot(x, y) || 1;
-  input.x = x / n;
-  input.y = y / n;
-  for (const i of $('pad').children)
-    i.classList.toggle(
-      'on',
-      { left: x < 0, right: x > 0, up: y < 0, down: y > 0 }[i.dataset.dir],
-    );
+/* setas na tela: vale o dedo que tocou por último, e dá para deslizar de uma para a outra */
+const fingers = new Map();
+function arrows() {
+  input.side = [...fingers.values()].pop() || 0;
+  for (const i of $('pad').children) i.classList.toggle('on', Number(i.dataset.side) === input.side);
 }
-function pointArrows(e) {
-  const r = $('pad').getBoundingClientRect(),
-    dx = e.clientX - r.left - r.width / 2,
-    dy = e.clientY - r.top - r.height / 2;
-  if (Math.hypot(dx, dy) < 14) return arrows(0, 0);
-  const a = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI) / 4;
-  arrows(Math.round(Math.cos(a)), Math.round(Math.sin(a)));
+function pointArrow(e) {
+  const r = $('pad').getBoundingClientRect();
+  fingers.set(e.pointerId, e.clientX < r.left + r.width / 2 ? -1 : 1);
+  arrows();
 }
 $('pad').addEventListener('pointerdown', (e) => {
-  if (arrowPointer !== null) return;
   e.preventDefault();
-  arrowPointer = e.pointerId;
   $('pad').setPointerCapture(e.pointerId);
-  pointArrows(e);
+  pointArrow(e);
 });
 $('pad').addEventListener('pointermove', (e) => {
-  if (e.pointerId === arrowPointer) pointArrows(e);
+  if (fingers.has(e.pointerId)) pointArrow(e);
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
   $('pad').addEventListener(ev, (e) => {
-    if (e.pointerId !== arrowPointer) return;
-    arrowPointer = null;
-    arrows(0, 0);
+    if (fingers.delete(e.pointerId)) arrows();
   });
 
 /* controle de console: lido a cada quadro, funciona em qualquer modo */
