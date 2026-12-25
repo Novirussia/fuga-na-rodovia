@@ -362,7 +362,10 @@ function update(dt) {
   const { dry, sp, drift } = foot ? walkPlayer(dt, alive) : drivePlayer(dt, alive);
 
   if (alive) {
-    if (!policeMode() && !foot) sendPolice(dt);
+    if (!policeMode() && !foot) {
+      sendPolice(dt);
+      updateHabits(dt);
+    }
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);

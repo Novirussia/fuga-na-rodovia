@@ -70,6 +70,7 @@ function reset() {
   resetFoot();
   cells.clear();
   T = 0;
+  habitTalkT = 20;
   score = 0;
   kills = got = dist = earned = 0;
   heli = null;
@@ -191,7 +192,8 @@ function place(c) {
   c.aim = c.burst = c.lane = 0;
   if (q >= 0.3) return;
   /* de frente: já entra numa faixa ao lado, reta e em velocidade de cruzar */
-  const s = rel < 0 ? -1 : 1,
+  const known = recall(favorite), // fecha o lado para onde ele costuma desviar
+    s = known || (rel < 0 ? -1 : 1),
     far = Math.hypot(c.x - P.x, c.y - P.y),
     off = s * rnd(95, 150),
     v = c.t.max * pace() * PASS.slow;
@@ -201,6 +203,7 @@ function place(c) {
   c.vx = Math.cos(c.a) * v;
   c.vy = Math.sin(c.a) * v;
   c.lane = s;
+  if (known) habitRadio(known > 0 ? 'direita' : 'esquerda');
 }
 function spawnCop(type) {
   const avail = TYPES.filter((t) => T >= t.at),
@@ -243,8 +246,11 @@ function spawnUnit() {
 }
 function spawnSpikes() {
   const y = P.y - (Math.max(H / zoom, 800) * 0.65 + rnd(100, 400)),
-    s = Math.random() < 0.5 ? -1 : 1;
-  strips.push({ x: roadX(y) + s * rnd(0.16, 0.26) * ROAD, y, len: rnd(150, 210), life: 25 });
+    lane = recall(favoriteLane), // a faixa onde ele mais anda
+    way = travel(),
+    s = lane === 2 || !lane ? (Math.random() < 0.5 ? -1 : 1) : (lane - 2) * way;
+  if (lane) habitRadio(lane === 2 ? 'meio' : s * way > 0 ? 'direita' : 'esquerda');
+  strips.push({ x: roadX(y) + (lane === 2 ? rnd(-0.05, 0.05) : s * rnd(0.16, 0.26)) * ROAD, y, len: rnd(150, 210), life: 25 });
   units.push(
     car(roadX(y) + s * (ROAD / 2 + 24), y + 34, -Math.PI / 2, {
       t: VIAT,
@@ -292,11 +298,15 @@ function spawnBlock() {
     );
     barriers.push({ x, y: y - dir * 74, a: rnd(-0.1, 0.1) });
   }
+  /* se ele sempre foge pelo mesmo acostamento, uma viatura espera ali; o outro fica livre */
+  const exit = recall(favoriteExit);
+  if (exit)
+    units.push(car(roadX(y) + exit * -dir * (half + 34), y, rnd(-0.14, 0.14), { t: SUV, l: SUV.l, w: SUV.w, mass: 5, hp: 80, max: 80, cool: 1, aim: 0, burst: 0, side: exit * -dir, fixed: true, block: true }));
   strips.push({ x: roadX(y) - s * half * 0.5, y, len: half - 8, life: 40, block: true });
   /* rampa do lado das viaturas: quem acertar passa voando */
   const ry = y - dir * 215;
   spawnRamp(roadX(ry) + s * half * 0.5, ry, dir, true);
   rampT = Math.max(rampT, 14);
   say('BLOQUEIO NA RODOVIA!');
-  radio('bloqueio');
+  radio(exit ? 'acostamento' : 'bloqueio');
 }

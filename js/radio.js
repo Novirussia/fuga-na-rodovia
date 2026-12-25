@@ -24,11 +24,15 @@ const LINES = {
   voltou: ['Ele voltou para o carro! Retomem a perseguição!'],
   rendeu: ['O suspeito se rendeu. Podem algemar.', 'Ele está de joelhos. Aproximem com cuidado.'],
   preso: ['Suspeito no chão! Algemem ele.', 'Pegamos ele! Suspeito detido.'],
+  esquerda: ['Ele sempre foge pela esquerda. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a esquerda.'],
+  direita: ['Ele sempre foge pela direita. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a direita.'],
+  meio: ['Ele não sai do meio da pista. Spikes no centro!'],
+  acostamento: ['Bloqueio montado, e desta vez com viatura no acostamento. Ele sempre foge por ali!'],
   tempo: ['O tempo está acabando, viatura. Rápido!'],
   escapou: ['Perdemos o fugitivo. Volte para a base.'],
 };
 /* o que é mais urgente passa na frente do intervalo entre as falas */
-const URGENT = new Set(['ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
+const URGENT = new Set(['ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
 const radioState = { until: 0, hideAt: 0, last: '', turn: 0, talkUntil: 0 };
 let voiceOn = true;
 try {
