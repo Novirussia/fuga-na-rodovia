@@ -675,6 +675,6 @@ function update(dt) {
       if (clock_ <= 0) over('O fugitivo escapou');
     } else if (P.giveUp && !P.air && Math.hypot(P.vx, P.vy) < 90) startArrest('rendido');
     else if (bust >= 1) startArrest('preso');
-    else if (dry && !P.air && Math.hypot(P.vx, P.vy) < (P.dryT > 2 ? 170 : 45)) leaveCar(); // batida não o mantém preso no carro
+    else if (dry && !P.air && Math.hypot(P.vx, P.vy) < (P.dryT > 5 ? 900 : P.dryT > 2 ? 170 : 45)) leaveCar(); // batida não o mantém preso no carro
   }
 }
