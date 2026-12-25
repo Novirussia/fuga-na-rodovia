@@ -200,7 +200,8 @@ const STEP = 1 / 60;
 let last = performance.now(),
   acc = 0,
   due = 0,
-  restAt = 0;
+  restAt = 0,
+  shown = false;
 const covered = () => ['options', 'shop', 'rank', 'badges', 'share', 'end'].some((id) => !$(id).hidden);
 /* bateria: 60 quadros por segundo no máximo (mesmo em tela de 90 ou 120 Hz), 30 na tela inicial,
    e nada é desenhado quando outra tela cobre a cena ou o jogo está escondido */
@@ -213,6 +214,12 @@ function loop(now) {
     return;
   }
   requestAnimationFrame(loop);
+  if (!shown) {
+    last = now;
+    if (!glReady()) return;
+    shown = true;
+    renderHome();
+  }
   if (now < due - 2) return;
   const gap = 1000 / (state === 'menu' ? 30 : 60);
   due = Math.max(due + gap, now + gap / 2);

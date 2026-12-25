@@ -339,6 +339,11 @@ layout(location=0)in vec3 aPos;layout(location=1)in vec3 aNor;layout(location=2)
 layout(location=3)in vec4 i0;layout(location=4)in vec4 i1;layout(location=5)in vec4 i2;layout(location=6)in vec4 iTint;
 vec3 place(){vec4 p=vec4(aPos,1.);return vec3(dot(i0,p),dot(i1,p),dot(i2,p));}`;
 
+/* a placa de vídeo prepara os programas em paralelo; a tela já funciona enquanto isso */
+const programs = [],
+  parallel = gl.getExtension('KHR_parallel_shader_compile');
+let glDone = false;
+const glReady = () => (glDone ||= !parallel || programs.every((p) => gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR)));
 function program(vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [
@@ -351,6 +356,7 @@ function program(vs, fs) {
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
+  programs.push(p);
   /* só pergunta o resultado no primeiro uso: até lá a placa de vídeo prepara todos ao mesmo tempo */
   let u;
   return {

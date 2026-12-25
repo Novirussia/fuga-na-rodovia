@@ -24,6 +24,7 @@ function renderHome() {
       pic = b.querySelector('canvas').getContext('2d');
     b.setAttribute('aria-checked', String(on));
     b.querySelector('span').textContent = 'Recorde ' + bestOf(m).toLocaleString('pt-BR');
+    if (!glReady()) continue;
     pic.clearRect(0, 0, 288, 156);
     pic.drawImage(m === 'policia' ? photo(POLICE.car, 288, 156, { siren: true, now: 0 }) : carPhoto(CARS.find((c) => c.id === save.car)), 0, 0);
   }

@@ -1,5 +1,6 @@
 /* ---------- painel do desenvolvedor ----------
-   Abre com #dev no endereço. A senha é conferida no servidor; aqui não fica nenhuma cópia dela. */
+   Abre com #dev no endereço. A senha é conferida no servidor, que devolve uma
+   chave de sessão com validade de 7 dias. Só essa chave fica no aparelho, nunca a senha. */
 const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false };
 const devBox = document.createElement('div');
 devBox.id = 'dev';
@@ -39,11 +40,21 @@ function devLogin(message = '') {
   input.autocomplete = 'current-password';
   make('button', 'shop-btn', 'Entrar', form);
   make('p', 'info', message, root);
-  form.onsubmit = (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    dev.key = input.value.trim();
+    try {
+      await devEnter(input.value.trim());
+    } catch (err) {
+      return devLogin(/^HTTP 4/.test(err.message) ? 'Senha errada.' : 'Sem conexão com o servidor.');
+    }
     devOpen();
   };
+}
+async function devEnter(password) {
+  dev.key = await call('dev_login', { p_key: password });
+  try {
+    localStorage.setItem('fuga-dev', dev.key);
+  } catch (e) {}
 }
 async function devOpen() {
   sirenOff();
@@ -57,14 +68,10 @@ async function devOpen() {
     data.purchases = await devCall('dev_purchases');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
-    if (!dev.ready) return devLogin(offline ? 'Sem conexão com o servidor.' : 'Senha errada.');
+    if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
+    if (!dev.ready) return devLogin('Sem conexão com o servidor.');
   }
-  if (data) {
-    try {
-      localStorage.setItem('fuga-dev', dev.key);
-    } catch (e) {}
-    devUnlock();
-  }
+  if (data) devUnlock();
   if (!devBox.hidden) devPanel(data);
 }
 
@@ -149,7 +156,8 @@ function devPanel(data) {
       }
     };
   }
-  make('button', 'ghost', 'Sair do modo desenvolvedor', make('p', '', null, root)).onclick = () => {
+  make('button', 'ghost', 'Sair do modo desenvolvedor', make('p', '', null, root)).onclick = async () => {
+    await call('dev_logout', { p_key: dev.key }).catch(() => {});
     try {
       localStorage.removeItem('fuga-dev');
     } catch (e) {}
@@ -344,6 +352,11 @@ addEventListener('load', async () => {
   } catch (e) {}
   if (location.hash === '#dev') return devRoute();
   if (!dev.key) return;
+  /* versão antiga guardava a senha: troca pela chave de sessão e apaga a senha */
+  if (!/^[0-9a-f]{64}$/.test(dev.key))
+    await devEnter(dev.key).catch((e) => {
+      if (/^HTTP 4/.test(e.message)) localStorage.removeItem('fuga-dev');
+    });
   try {
     await devCall('dev_stats');
     devUnlock();
