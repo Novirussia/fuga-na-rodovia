@@ -11,7 +11,7 @@ adb shell am start -W -n $P/.MainActivity; sleep 20
 tap 85 63; sleep 6; adb exec-out screencap -p > 1.png
 tap 50 80; sleep 8; adb exec-out screencap -p > 2.png
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do sleep 10; done; adb exec-out screencap -p > 3.png
-tap 25 71; sleep 8; adb exec-out screencap -p > 4.png
-tap 50 64; sleep 12; adb exec-out screencap -p > 5.png
-adb shell dumpsys activity activities | grep -E "ResumedActivity|ACTION_SEND|Chooser" | head > act.txt
-adb logcat -d | grep -E "FATAL|E AndroidRuntime|W Fuga|CardProvider|SecurityException" | tail -40 > log.txt
+tap 25 71; sleep 14; adb exec-out screencap -p > 4.png
+adb shell dumpsys activity activities | grep -E "topResumedActivity" > act.txt
+adb logcat -d | grep -E "FATAL|E AndroidRuntime|W Fuga|CONSOLE" | tail -20 > log.txt
+adb shell dumpsys media.audio_flinger | grep -iE "standby|Frames written" | head -4 >> log.txt
