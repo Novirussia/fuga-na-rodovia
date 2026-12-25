@@ -22,7 +22,10 @@ self.addEventListener('fetch', (e) => {
     (async () => {
       const cache = await caches.open(CACHE);
       try {
-        const res = await fetch(e.request, { signal: AbortSignal.timeout(6000) });
+        /* confere cada arquivo com o site: não mistura pedaços de versões diferentes.
+           As falas ficam de fora porque o nome delas muda junto com o texto */
+        const fresh = url.pathname.includes('/voz/') ? 'default' : 'no-cache',
+          res = await fetch(e.request, { cache: fresh, signal: AbortSignal.timeout(6000) });
         if (res.ok) e.waitUntil(cache.put(key, res.clone()));
         return res;
       } catch (err) {

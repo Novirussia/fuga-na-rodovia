@@ -115,3 +115,21 @@ addEventListener('offline', () => setConnected(false));
 
 /* guarda o jogo no aparelho para abrir sem internet */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* jogo aberto há muito tempo: se saiu versão nova no site, recarrega sozinho, mas só na tela inicial */
+const loadedAt = Date.parse(document.lastModified);
+let lookedAt = Date.now();
+async function lookForUpdate() {
+  const idle = () => !document.hidden && $('game').classList.contains('menu') && ['options', 'shop', 'rank', 'badges', 'share'].every((id) => $(id).hidden);
+  if (!idle() || !navigator.onLine || location.protocol !== 'https:' || Date.now() - lookedAt < 60000) return;
+  lookedAt = Date.now();
+  try {
+    const res = await fetch('./', { method: 'HEAD', cache: 'no-store' }),
+      stamp = res.headers.get('last-modified');
+    if (!res.ok || !(Date.parse(stamp) > loadedAt) || sessionStorage.getItem('fuga-versao') === stamp || !idle()) return;
+    sessionStorage.setItem('fuga-versao', stamp); // no máximo uma recarga por versão
+    location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', lookForUpdate);
+setInterval(lookForUpdate, 300000);
