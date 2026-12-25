@@ -26,11 +26,17 @@ function moveCamera(px, py, now, s) {
     sp = Math.hypot(P.vx, P.vy),
     ease = menu ? 1 : 1 - (1 - s) ** 0.55;
   lookX += ((menu ? 0 : P.vx * 0.15) - lookX) * s;
-  lookY += ((menu ? 0 : P.vy * 0.15 + 40) - lookY) * s;
+  lookY += ((menu ? 0 : P.vy * 0.15 + (arrest ? 0 : foot ? 12 : 40)) - lookY) * s;
   const goal = menu
     ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
     : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (P.air ? 0.68 : 1), up: 0 };
   if (P.air && !menu) goal.pitch = 0.7;
+  if (foot && !menu) {
+    /* a pé a câmera desce; na prisão chega bem perto e gira devagar */
+    goal.dist = camDist * 0.4;
+    goal.pitch = 0.86;
+    if (arrest) Object.assign(goal, { dist: camDist * 0.19, pitch: 0.42, yaw: 0.55 * Math.sin(arrest.t * 0.35 + 0.4), up: 10 });
+  }
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;
   camX = px + lookX;
   camY = py + lookY;
@@ -68,7 +74,7 @@ function drawCar(c, model, k, now, fd) {
   c.squat = (c.squat || 0) + (push - (c.squat || 0)) * e;
   c.spin = ((c.spin || 0) + sp * fd) % 1e4;
   const mine = c === P,
-    cop = policeMode() ? mine || Boolean(c.ally) : !mine,
+    cop = policeMode() ? mine || Boolean(c.ally) : !mine && !c.plain,
     under = mine ? null : rampUnder(x, y),
     lift = mine ? lerp(P.pz || 0, P.z || 0, k) : under ? under.h : 0,
     h = (front + back) / 2 + lift,
@@ -86,6 +92,9 @@ function drawCar(c, model, k, now, fd) {
       tint: hurtBy > 0.15 ? [soot, soot, soot] : undefined,
       lift: true,
       siren: cop,
+      empty: c.plain,
+      turret: c.turret,
+      recoil: c.recoil,
       now,
     };
   (model.draw || putVehicle)(model, x, h, y, a, pose);
@@ -202,7 +211,7 @@ function drawWeather(kind, now) {
 }
 function drawEffects(px, py, ph, now) {
   for (const q of skids)
-    ribbon(q.x, q.y, q.x + q.dx, q.y + q.dy, 2.6, '#0b0d11', Math.min(0.5, q.life * 0.3), false);
+    ribbon(q.x, q.y, q.x + q.dx, q.y + q.dy, q.w || 2.6, '#0b0d11', Math.min(0.5, q.life * 0.3), false);
   for (const o of oils) decal(CELL.smoke, o.x, o.y, 26, '#050608', Math.min(1, o.life), false);
   for (const q of strips) {
     const n = Math.round(q.len / 12);
@@ -232,13 +241,13 @@ function drawEffects(px, py, ph, now) {
     }
     if (burn) addLight(w.x, y + 30, w.y, 190, '#ff8a3a', burn * 1.6);
   }
-  if (P.shield > 0) {
+  if (P.shield > 0 && !foot) {
     const a = P.shield < 1.5 && ((now / 100) | 0) % 2 ? 0.3 : 0.9;
     billboard(CELL.ring, px, ph + 12, py, 50, '#b07cff', a, true);
     billboard(CELL.soft, px, ph + 12, py, 58, '#7a3cff', a * 0.5, true);
     decal(CELL.soft, px, py, 80, '#7a3cff', a * 0.4, true);
   }
-  for (const q of shots) {
+  for (const q of [...shots, ...rounds]) {
     const len = Math.hypot(q.vx, q.vy) || 1;
     ribbon(q.x, q.y, q.x - (q.vx / len) * 30, q.y - (q.vy / len) * 30, 1.8, '#ffe58a', 1, true, 14, 14);
     billboard(CELL.soft, q.x, 14, q.y, 11, '#ffb84a', 0.9, true);
@@ -285,7 +294,9 @@ function draw(k, fd, now) {
   for (const c of cops) drawCar(c, c.t.model, k, now, fd);
   for (const c of allies) drawCar(c, c.t.model, k, now, fd);
   for (const c of runners) drawCar(c, c.model, k, now, fd);
-  if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
+  if (foot) drawCar(foot.car, foot.car.model, k, now, fd);
+  else if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
+  drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
   drawEffects(px, py, ph, now);
   if (season && season.scene) season.scene(now, pal);
@@ -294,7 +305,7 @@ function draw(k, fd, now) {
     cam,
     pal,
     { dir, sun: pal.sun, sky: pal.sky, bounce: pal.bounce, fog: pal.fog, fogRange: [Math.max(cam.dist * 0.62, 420), clamp(cam.dist * 1.5, 1150, 1560)] },
-    pal.night > 0.05
+    pal.night > 0.05 && !foot
       ? { pos: [px - origin.x, ph + 13, py - origin.z], dir: [Math.cos(P.a) * 0.994, -0.11, Math.sin(P.a) * 0.994, pal.night * (pal.snow ? 0.6 : 1.3)] }
       : null,
     now,

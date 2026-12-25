@@ -4,9 +4,9 @@ const CARS = [
     id: 'hatch',
     name: 'Hatch turbo',
     info: 'Pequeno e bom de curva',
-    price: 40000,
+    price: 100000,
     lim: 3,
-    base: 7000,
+    base: 15000,
     model: PLAYER.hatch,
     l: 44,
     w: 25,
@@ -20,9 +20,9 @@ const CARS = [
     id: 'rally',
     name: 'Rali 4x4',
     info: 'Curvas fechadas',
-    price: 180000,
+    price: 380000,
     lim: 4,
-    base: 18000,
+    base: 38000,
     model: PLAYER.rally,
     l: 52,
     w: 27,
@@ -36,9 +36,9 @@ const CARS = [
     id: 'hiper',
     name: 'Hipercarro',
     info: 'Velocidade extrema',
-    price: 750000,
+    price: 1600000,
     lim: 5,
-    base: 55000,
+    base: 120000,
     model: PLAYER.hiper,
     l: 56,
     w: 28,
@@ -52,9 +52,9 @@ const CARS = [
     id: 'monstro',
     name: 'Monster truck',
     info: 'Passa por cima de todo mundo',
-    price: 1000000,
+    price: 2200000,
     lim: 5,
-    base: 70000,
+    base: 140000,
     model: PLAYER.monstro,
     l: 58,
     w: 36,
@@ -70,7 +70,7 @@ const CARS = [
     info: 'O carro de começo',
     price: 0,
     lim: 3,
-    base: 3000,
+    base: 6000,
     model: PLAYER.classico,
     l: 50,
     w: 25,
@@ -84,9 +84,9 @@ const CARS = [
     id: 'muscle',
     name: 'Muscle V8',
     info: 'Mais forte e mais rápido',
-    price: 100000,
+    price: 220000,
     lim: 4,
-    base: 12000,
+    base: 25000,
     model: PLAYER.muscle,
     l: 54,
     w: 27,
@@ -100,9 +100,9 @@ const CARS = [
     id: 'super',
     name: 'Superesportivo',
     info: 'O mais veloz, lataria média',
-    price: 250000,
+    price: 600000,
     lim: 5,
-    base: 25000,
+    base: 55000,
     model: PLAYER.super,
     l: 54,
     w: 27,
@@ -113,12 +113,28 @@ const CARS = [
     mass: 2.6,
   },
   {
+    id: 'blindada',
+    name: 'Picape blindada',
+    info: 'Atirador na caçamba dispara sozinho contra a polícia',
+    price: 2800000,
+    lim: 5,
+    base: 160000,
+    model: PLAYER.blindada,
+    l: 62,
+    w: 34,
+    speed: 585,
+    acc: 1000,
+    turn: 5.5,
+    hp: 360,
+    mass: 4.4,
+  },
+  {
     id: 'picape',
     name: 'Picape blindada',
     info: 'Tanque de guerra: atropela viatura',
-    price: 500000,
+    price: 1000000,
     lim: 5,
-    base: 40000,
+    base: 85000,
     model: PLAYER.picape,
     l: 60,
     w: 32,
@@ -135,7 +151,7 @@ const UPS = [
   ['dir', 'Direção', 'curvas'],
   ['pneu', 'Pneus', 'spikes duram menos'],
 ];
-let save = { money: 0, car: 'classico', owned: { classico: {} }, items: [], badges: [], stats: {}, looks: {} };
+let save = { money: 0, car: 'classico', owned: { classico: {} }, items: [], badges: [], stats: {}, looks: {}, body: {} };
 function loadSave() {
   try {
     const d = JSON.parse(localStorage.getItem('fuga-save'));
@@ -151,6 +167,7 @@ function loadSave() {
       badges: Array.isArray(d.badges) ? d.badges : [],
       stats: d.stats || {},
       looks: d.looks || {},
+      body: d.body || {},
     };
   } catch (e) {}
 }
@@ -254,6 +271,7 @@ function renderShop() {
   }
   for (const b of document.querySelectorAll('#shopTabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === shopTab));
   if (shopTab === 'visual') return renderLooks(list, el);
+  if (shopTab === 'pessoa') return renderBody(list, el);
   const btn = (parent, label, off, fn) => {
     const b = el('button', 'shop-btn', label, parent);
     b.disabled = off;

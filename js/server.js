@@ -32,6 +32,7 @@ function useWallet(w) {
   save.items = w.items || save.items;
   save.badges = w.badges || save.badges;
   save.stats = w.stats || save.stats;
+  save.body = w.body || save.body;
   if (!save.owned[save.car] || !CARS.some((c) => c.id === save.car)) save.car = 'classico';
   persist();
   announce(w.news);
@@ -50,6 +51,7 @@ async function syncWallet() {
 }
 /* o servidor confere o preço e o saldo; devolve se deu certo */
 const purchase = (car, up = null) => spend('wallet_buy', { p_car: car, p_up: up });
+const purchaseBody = (attr) => spend('body_buy', { p_attr: attr });
 const purchaseItem = (item) => spend('style_buy', { p_item: item });
 async function spend(name, what) {
   try {

@@ -287,9 +287,9 @@ CARS.push({
   id: 'treno',
   name: 'Trenó do Papai Noel',
   info: 'Especial de Natal: as renas voam por cima dos spikes',
-  price: 200000,
+  price: 450000,
   lim: 5,
-  base: 22000,
+  base: 45000,
   model: SLEIGH,
   l: 62,
   w: 28,
@@ -329,3 +329,12 @@ const tag = document.createElement('p');
 tag.className = 'natal-tag';
 tag.textContent = 'ESPECIAL DE NATAL';
 $('title').before(tag);
+
+/* o fugitivo e a polícia entram no clima */
+const santaHat = (m) => {
+  cover(m, (w, v) => ramp(-0.06, 0.08, v - 0.46 + 0.3 * ramp(0.5, 2, w)), 0.4, RED);
+  cord(m, Array.from({ length: 21 }, (_, i) => faceAt((i / 20) * TAU, 0.52 - 0.28 * ramp(0.5, 2, Math.abs(wrap((i / 20) * TAU))), 0.4)), 0.72, SNOW, MATTE, 9);
+  cord(m, [[0, 5, 0], [-0.7, 6.6, 0.2], [-2.3, 7.6, 0.7], [-3.8, 7, 1.3], [-4.5, 5.6, 1.7]], 2.35, RED, MATTE, 14, 0.5);
+  m.ball(-4.6, 5.1, 1.75, 0.95, SNOW, MATTE, 12);
+};
+CAST.fugitive.head = headMesh(SKIN[3], wearAll(hair('#2a190f'), santaHat, beard('#2f1d12')));

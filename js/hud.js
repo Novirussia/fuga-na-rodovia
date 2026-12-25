@@ -30,7 +30,7 @@ function drawHud(px, py, now) {
     rx = W * 0.4,
     ry = Math.min(H * 0.3, W * 0.62);
   const arrow = (wx, wy, col, label) => {
-    if (onScreen(wx, wy)) return;
+    if (arrest || onScreen(wx, wy)) return;
     const a = Math.atan2((wy - py) * 0.85, wx - px),
       near = clamp(1 - (Math.hypot(wx - px, wy - py) - 500) / 1200, 0, 1);
     g.save();
@@ -109,25 +109,38 @@ function drawHud(px, py, now) {
   set('score', Math.floor(score), txt);
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
+  if (foot && !arrest) {
+    if (foot.can) arrow(foot.car.x, foot.car.y, '#43d17a', 'C');
+    else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, ITEMS.G, 'G');
+  }
+  const armedNow = Boolean(foot && !arrest && bodyLevel('arma'));
+  set('hpLabel', foot ? 'VIDA' : 'LATARIA', txt);
+  set('bDrift', foot ? 'CORRER' : 'DRIFT', txt);
+  set('bGiveUp', canSurrender() ? (!foot && P.giveUp ? 'CONTINUAR' : 'SE RENDER') : '', (e, v) => ((e.hidden = !v), v && (e.textContent = v)));
+  set('bFire', armedNow ? 'ATIRAR ' + foot.ammo : '', (e, v) => {
+    e.hidden = !v;
+    e.textContent = v;
+  });
+  set('game', Boolean(arrest), (e, v) => e.classList.toggle('arrest', v));
   updateRadio();
   drawTools();
   const cop = policeMode();
   set('stars', cop ? kills + (kills === 1 ? ' captura' : ' capturas') : '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
-  set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : 'GASOLINA', txt);
+  set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : foot ? 'FÔLEGO' : 'GASOLINA', txt);
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';
   });
-  set('fuel', Math.ceil(cop ? clamp(clock_ / 0.6, 0, 100) : P.fuel), (e, v) => {
+  set('fuel', Math.ceil(cop ? clamp(clock_ / 0.6, 0, 100) : foot ? foot.breath * 100 : P.fuel), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 28 ? '#ff4438' : '#ffb224';
   });
   set('bust', Math.round(bust * 20) / 20, (e, v) => (e.firstChild.style.transform = `scaleX(${v})`));
   set(
     'fx',
-    P.fuel <= 0
+    P.fuel <= 0 && !foot
       ? 'Acabou a gasolina!'
-      : P.fuel < 28 && bust <= 0.2
+      : P.fuel < 28 && !foot && bust <= 0.2
         ? 'Gasolina acabando!'
         : bust > 0.2
           ? 'ACELERA! Estão te prendendo'

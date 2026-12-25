@@ -175,9 +175,10 @@ function devControls(root, data) {
       const c = CARS.find((c) => c.id === save.car);
       for (const [key] of UPS) save.owned[c.id][key] = v ? c.lim : 0;
     });
-  add(box, 'Liberar todo o visual', () => {
+  add(box, 'Liberar visual e personagem', () => {
     save.items = Object.entries(LOOKS).flatMap(([kind, l]) => Object.keys(l.list).map((id) => kind + ':' + id));
     persist();
+    save.body = Object.fromEntries(Object.keys(BODY).map((k) => [k, BODY[k].prices.length]));
     devCall('dev_items', { p_device: deviceId() }).catch(() => say('Sem conexão: não salvou'));
   });
   add(box, 'Melhorias no máximo', level(true));
@@ -219,6 +220,8 @@ function devControls(root, data) {
   add(box, '+ 2 min', live(() => (T += 120)));
   add(box, 'Destruir viaturas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
   add(box, 'Bloqueio na rodovia', live(spawnBlock));
+  if (!foot && !policeMode()) add(box, 'Acabar a gasolina', live(() => (P.fuel = 0)));
+  if (foot) add(box, 'Voltar ao carro', live(backToCar));
   add(box, 'Rampa na frente', live(() => spawnRamp(P.x + P.vx * 0.9, P.y + P.vy * 0.9, P.vy > 0 ? 1 : -1)));
   add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
   box = group('Região');
@@ -242,6 +245,7 @@ function devControls(root, data) {
 function devTravel(i) {
   let n = Math.floor(-P.y / SPAN) + 1;
   while (((n % 4) + 4) % 4 !== i) n++;
+  if (foot) backToCar();
   P.y = P.py = -(n * SPAN + 60);
   P.x = P.px = roadX(P.y);
   camX = P.x;
@@ -283,6 +287,7 @@ function devUnlock() {
       if (dev.calm) {
         cops = [];
         units = [];
+        officers = [];
         strips = [];
         heli = null;
         spawnT = unitT = spikeT = heliT = 1;

@@ -5,7 +5,7 @@ const RANKS = [
   { at: 4, name: 'Interceptador', model: POLICE.fast, l: 52, w: 25, vmax: 590, acc: 1120, turn: 6.4, hp: 200, mass: 2.6, flatT: 3 },
   { at: 9, name: 'Federal', model: POLICE.fed, l: 54, w: 27, vmax: 640, acc: 1240, turn: 6.4, hp: 250, mass: 3, flatT: 2.5 },
 ];
-const WANTED = ['classico', 'hatch', 'muscle', 'rally', 'super', 'picape', 'hiper', 'monstro'];
+const WANTED = ['classico', 'hatch', 'muscle', 'rally', 'super', 'picape', 'hiper', 'monstro', 'blindada'];
 let runners = [],
   clock_ = 0,
   nextRunner = 0;
@@ -21,7 +21,7 @@ function resetChase() {
 }
 function spawnRunner() {
   const n = kills,
-    id = WANTED[n < 8 ? n : (Math.random() * 8) | 0],
+    id = WANTED[n < 9 ? n : (Math.random() * 9) | 0],
     c = CARS.find((q) => q.id === id),
     paints = Object.keys(LOOKS.cor.list),
     y = P.y - (n ? 850 : 520),
@@ -100,7 +100,7 @@ function updateChase(dt, alive) {
         strips.push({ x: c.x, y: c.y + 60, len: 100, life: 8 });
         c.spikeT = rnd(6, 10);
       }
-      if (level >= 4) aimAt(c, dt, 480);
+      if (level >= 4 && !c.model.armed) aimAt(c, dt, 480);
     }
     hitProps(c);
     trapRunner(c);

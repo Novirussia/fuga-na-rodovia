@@ -71,6 +71,7 @@ const MAP = {
   shift: 'd',
   f: 'b',
   control: 'b',
+  x: 'x',
 };
 for (const ev of ['keydown', 'keyup'])
   addEventListener(ev, (e) => {
@@ -85,6 +86,7 @@ addEventListener('blur', () => {
   release();
   setD(false);
   setBrake(false);
+  input.fire = false;
 });
 
 function over(why) {
@@ -95,6 +97,7 @@ function over(why) {
   release();
   setD(false);
   setBrake(false);
+  input.fire = false;
   $('msg').textContent = '';
   const s = Math.floor(score),
     rec = s > best;
@@ -108,6 +111,8 @@ function over(why) {
   $('final').textContent = s.toLocaleString('pt-BR');
   $('record').textContent = rec ? 'Novo recorde!' : '';
   $('sCash').textContent = cashFmt(earned);
+  $('sLost').hidden = $('lostLabel').hidden = !lostCash;
+  $('sLost').textContent = '− ' + cashFmt(lostCash);
   $('sTime').textContent = Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0');
   $('sKills').textContent = kills;
   $('sBoxes').textContent = got;
@@ -121,7 +126,7 @@ function over(why) {
     record: rec,
     kills,
     time: $('sTime').textContent,
-    model: P.model,
+    model: foot ? foot.car.model : P.model,
     facts: [
       ['TEMPO', $('sTime').textContent],
       [policeMode() ? 'CAPTURAS' : 'VIATURAS', String(kills)],
@@ -144,6 +149,7 @@ function start() {
   release();
   setD(false);
   setBrake(false);
+  input.fire = false;
   clearTimeout(endId);
   reset();
   state = 'play';

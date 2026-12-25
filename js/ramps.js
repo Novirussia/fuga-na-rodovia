@@ -23,6 +23,7 @@ function rampUnder(x, y) {
   return null;
 }
 function updateRamps(dt, alive) {
+  if (foot) return;
   P.pz = P.z || 0;
   ramps = ramps.filter((r) => Math.abs(r.y - P.y) < 2200);
   if (P.air) {

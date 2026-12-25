@@ -28,6 +28,8 @@
       </div>
       <button id="bDrift">DRIFT</button>
       <button id="bBrake">FREIO</button>
+      <button id="bFire" hidden>ATIRAR</button>
+      <button id="bGiveUp" hidden>SE RENDER</button>
       <div id="tools">
         <button id="bBackup"><b>REFORÇO</b><span></span></button>
         <button id="bSpikes"><b>SPIKES</b><span></span></button>
@@ -35,7 +37,7 @@
       </div>
       <div id="hud">
         <div>
-          <div class="small">LATARIA</div>
+          <div class="small" id="hpLabel">LATARIA</div>
           <div class="bar" id="life"><i></i></div>
           <div class="bar" id="bust"><i></i></div>
           <div class="small cash" id="money">$ 0</div>
@@ -86,6 +88,8 @@
         <dl id="stats">
           <dt>Dinheiro ganho</dt>
           <dd id="sCash" class="cash"></dd>
+          <dt id="lostLabel">Perdido na prisão</dt>
+          <dd id="sLost" class="lost"></dd>
           <dt>Tempo</dt>
           <dd id="sTime"></dd>
           <dt id="killsLabel">Viaturas destruídas</dt>
@@ -123,7 +127,7 @@
         </div>
         <div id="modes" role="radiogroup" aria-label="Tipo de controle"></div>
         <p class="info" id="padStatus" role="status"></p>
-        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio.</p>
+        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. A pé: espaço corre, X atira e R se rende.</p>
         <button class="mode" id="voice" role="switch"><b>Voz do rádio da polícia</b><span></span></button>
       </div>
     </div>
@@ -146,7 +150,7 @@
           ><button class="ghost" id="closeShop" style="margin: 0">Voltar</button>
         </div>
         <div class="tabs" id="shopTabs" role="tablist">
-          <button role="tab" data-tab="carros">Carros</button><button role="tab" data-tab="visual">Visual</button>
+          <button role="tab" data-tab="carros">Carros</button><button role="tab" data-tab="visual">Visual</button><button role="tab" data-tab="pessoa">Personagem</button>
         </div>
         <div id="list"></div>
       </div>
@@ -185,9 +189,13 @@
     <script src="js/world.js"></script>
     <script src="js/state.js"></script>
     <script src="js/physics.js"></script>
+    <script src="js/people.js"></script>
+    <script src="js/body.js"></script>
     <script src="js/ramps.js"></script>
     <script src="js/chase.js"></script>
     <script src="js/tools.js"></script>
+    <script src="js/guns.js"></script>
+    <script src="js/foot.js"></script>
     <script src="js/scene.js"></script>
     <script src="js/hud.js"></script>
     <script src="js/ranking-config.js"></script>

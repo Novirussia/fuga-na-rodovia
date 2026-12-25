@@ -240,6 +240,32 @@ const BUILD = {
     bullbar(m, k, '#c9ced8');
     m.box(k.h * 0.68, k.hood - 0.6, 0, 14, 1.2, 5, '#e02a20', PAINT);
   }),
+  blindada: () => vehicle({ l: 62, w: 34, col: '#5b6340', low: 7, belt: 19, hood: 18.4, roof: 28, deck: 12, nose: 0.92, cabin: [-0.1, 0.42, -0.04, 0.2], wheel: 8, tire: 8 }, (m, k) => {
+    const x = -k.h * 0.56;
+    m.box(x, 11.5, 0, k.h * 0.86, 2, k.v * 1.86, '#23261c');
+    for (const s of [-1, 1]) {
+      m.box(x, 11, s * (k.v - 1.2), k.h * 0.88, 10.5, 3, '#5b6340', PAINT); // laterais blindadas
+      for (const q of [-0.86, -0.56, -0.26]) m.box(k.h * q, 13, s * (k.v + 0.5), 7.6, 7, 1.2, '#4c5436', SATIN);
+      m.box(4, 9, s * (k.v + 0.3), 17, 9, 1.4, '#4c5436', SATIN); // chapa na porta
+      m.box(6.6, k.belt + 1.4, s * (k.v * 0.8), 9, 3.4, 1.2, '#30352a', SATIN); // fresta na janela
+      m.rod([k.h * 0.12, 21, s * (k.v + 1)], [-k.h * 0.02, 32, s * (k.v - 2)], 0.9, DARK, SATIN); // snorkel e antena
+    }
+    m.box(-k.h + 1, 11, 0, 3, 10, k.v * 1.8, '#4c5436', SATIN);
+    for (let i = 0; i < 5; i++) m.box(k.h * 0.3 + 4.4 - i * 0.55, k.belt + 0.9 + i * 1.75, 0, 1.2, 0.9, k.v * 1.42, '#30352a', SATIN); // grade no para-brisa
+    m.loft(
+      [
+        [[k.h - 1, 4, -19], [k.h + 3, 4, -19], [k.h + 1, 17, -18], [k.h - 2, 17, -18]],
+        [[k.h + 4, 3, 0], [k.h + 9, 3, 0], [k.h + 6, 18, 0], [k.h + 2, 18, 0]],
+        [[k.h - 1, 4, 19], [k.h + 3, 4, 19], [k.h + 1, 17, 18], [k.h - 2, 17, 18]],
+      ],
+      '#3b4030',
+      SATIN,
+    );
+    for (const z of [-11, -4, 4, 11]) m.cone(k.h + 5 - Math.abs(z) * 0.16, 9, z, 1.7, 0.2, 6, 5, '#aab2bd', SATIN);
+    for (const z of [-8, 8]) m.rod([k.h * 0.12, k.roof + 2, z], [k.h * 0.12 + 3, k.roof + 2, z], 2.3, '#fff3cf', LIT, 10);
+    m.box(k.h * 0.6, k.hood - 0.5, 0, 12, 2.4, 12, '#4c5436', SATIN, 0.85);
+    m.rod([-4, 13, 13], [-4, 25, 13], 3, '#c0392b', SATIN, 8);
+  }),
   hiper: () => vehicle({ l: 56, w: 28, col: '#7d1fd6', low: 2.2, belt: 10, hood: 7.8, roof: 14.6, nose: 0.52, cabin: [-0.46, 0.52, -0.2, 0.14], wheel: 5.2, tire: 5.4 }, (m, k) => {
     m.box(-14, k.belt - 0.6, 0, 16, 4.4, 1.4, '#12061f', PAINT, 0.4);
     for (const s of [-1, 1]) {

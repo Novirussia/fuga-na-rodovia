@@ -75,6 +75,7 @@ function collide(a, b) {
 }
 /* derruba árvore, poste, placa... A árvore segura e machuca; coisa pequena quase não. */
 function smash(c, o, speed) {
+  if (c === P && foot) return false;
   const brk = propMesh(o).brk;
   if (!brk || speed < 90 || (c !== P && brk.heavy)) return false;
   o.gone = performance.now();
@@ -119,7 +120,7 @@ function hitProps(c) {
       } else if (v < 0) {
         c.vx -= 1.4 * v * dx;
         c.vy -= 1.4 * v * dy;
-        if (-v > 90) {
+        if (-v > 90 && !foot) {
           sparks(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 8);
           debris(c.x - (dx * c.w) / 2, c.y - (dy * c.w) / 2, 4, '#8a7a66');
           c.flash = 0.1;
@@ -204,7 +205,7 @@ function aimAt(c, dt, dist) {
   }
 }
 
-const input = { x: 0, y: 0, side: 0, drift: false, brake: false },
+const input = { x: 0, y: 0, side: 0, drift: false, brake: false, fire: false },
   keys = {};
 /* setas: um volante. Toque curto corrige de leve; segurando, a curva vai fechando.
    Ao soltar ele volta ao centro e, se o carro já estiver quase reto, acompanha a pista */
@@ -258,38 +259,8 @@ function sendPolice(dt) {
     spikeT = Math.max(spikeT, 7);
   }
 }
-function update(dt) {
-  for (const c of [P, ...cops, ...units, ...runners, ...allies]) {
-    c.px = c.x;
-    c.py = c.y;
-    c.pa = c.a;
-    c.flash -= dt;
-  }
-  const alive = state === 'play';
-  msgT -= dt;
-  if (msgT <= 0 && $('msg').textContent) $('msg').textContent = '';
-  if (alive) {
-    T += dt;
-    score += dt * 12;
-  } else overT += dt;
-  const lv = 1 + Math.floor(T / 18);
-  if (lv > level && !policeMode()) {
-    const n = TYPES.find((t) => t.at && t.at > T - 18 && t.at <= T);
-    level = lv;
-    say(n ? 'Chegou: ' + n.name + '!' : 'Procurado nível ' + lv);
-    if (n) radio('reforco', { name: n.name });
-  }
-  const b = biomeAt(P.y);
-  if (b !== biome) {
-    biome = b;
-    say(BIOMES[b].name);
-    if (alive && !policeMode()) radio('regiao', { name: BIOMES[b].name });
-  }
-
-  /* jogador */
-  P.nitro -= dt;
-  P.shield -= dt;
-  P.flat -= dt;
+/* volante, motor, gasolina e marcas no chão */
+function drivePlayer(dt, alive) {
   const drift = alive && (input.drift || keys.d),
     off = Math.abs(P.x - roadX(P.y)) > ROAD / 2;
   if (alive && !policeMode()) {
@@ -299,10 +270,11 @@ function update(dt) {
     if (P.fuel <= 0) P.nitro = 0;
   }
   const dry = P.fuel <= 0;
+  P.dryT = dry ? (P.dryT || 0) + dt : 0;
   let max = P.nitro > 0 ? P.vmax * 1.42 : P.vmax;
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
-  const braking = alive && policeMode() && (input.brake || keys.b) && !P.air;
+  const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b)));
   if (braking) max = 60;
   if (!alive || dry) max = 0;
   const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1);
@@ -353,9 +325,44 @@ function update(dt) {
       oils.push({ x: P.x - fx * 32, y: P.y - fy * 32, life: 7 });
     }
   }
+  return { dry, sp, drift };
+}
+function update(dt) {
+  for (const c of [P, ...cops, ...units, ...runners, ...allies, ...officers]) {
+    c.px = c.x;
+    c.py = c.y;
+    c.pa = c.a;
+    c.flash -= dt;
+  }
+  const alive = state === 'play' && !arrest;
+  msgT -= dt;
+  if (msgT <= 0 && $('msg').textContent) $('msg').textContent = '';
+  if (alive) {
+    T += dt;
+    score += dt * 12;
+  } else if (!arrest) overT += dt;
+  const lv = 1 + Math.floor(T / 18);
+  if (lv > level && !policeMode()) {
+    const n = TYPES.find((t) => t.at && t.at > T - 18 && t.at <= T);
+    level = lv;
+    say(n ? 'Chegou: ' + n.name + '!' : 'Procurado nível ' + lv);
+    if (n) radio('reforco', { name: n.name });
+  }
+  const b = biomeAt(P.y);
+  if (b !== biome) {
+    biome = b;
+    say(BIOMES[b].name);
+    if (alive && !policeMode()) radio('regiao', { name: BIOMES[b].name });
+  }
+
+  /* jogador */
+  P.nitro -= dt;
+  P.shield -= dt;
+  P.flat -= dt;
+  const { dry, sp, drift } = foot ? walkPlayer(dt, alive) : drivePlayer(dt, alive);
 
   if (alive) {
-    if (!policeMode()) sendPolice(dt);
+    if (!policeMode() && !foot) sendPolice(dt);
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);
@@ -366,7 +373,7 @@ function update(dt) {
 
   if (alive) wildItems(dt, sp);
   if (policeMode()) updateChase(dt, alive);
-  if (alive && !policeMode()) updateHeli(dt);
+  if (alive && !policeMode() && !(foot && foot.t < FOOT.fireAt)) updateHeli(dt);
   if (alive && !policeMode()) {
     /* galões: um a cada trecho, e um extra quando o tanque está baixo */
     const gas = (y) => boxes.push({ x: roadX(y) + rnd(-0.36, 0.36) * ROAD, y, k: 'G' });
@@ -374,14 +381,15 @@ function update(dt) {
       gas(Math.min(nextGas, P.y - 700));
       nextGas = Math.min(nextGas, P.y - 700) - rnd(7000, 9500);
     }
-    if (P.fuel < 28 && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
+    if (P.fuel < 28 && !(foot && foot.can) && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
       const dir = P.vy > 100 ? 1 : -1;
       if (P.wild === undefined) gas(P.y + dir * Math.max(H / zoom, 900) * 0.65);
       else wildBox('G');
     }
   }
   let touching = false;
-  for (const c of cops) {
+  if (foot) footCars(dt, alive);
+  else for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
       lead = Math.min(d / 900, 0.55);
     let diff = wrap(
@@ -457,8 +465,11 @@ function update(dt) {
       }
     }
   }
+  updateOfficers(dt, alive);
+  if (arrest) updateArrest(dt);
+  updateGuns(dt, alive);
   for (const u of units) {
-    if (!u.quiet && alive) {
+    if (!u.quiet && alive && !foot) {
       aimAt(u, dt, 640);
       const d = Math.hypot(u.x - P.x, u.y - P.y);
       if (d < 520) u.seen = true;
@@ -469,7 +480,7 @@ function update(dt) {
       }
     }
     const h = collide(P, u);
-    if (h > 80 && !u.ally) {
+    if (h > 80 && !u.ally && !foot) {
       hurt(h * 0.02);
       u.hp -= h * 0.18;
     }
@@ -501,7 +512,7 @@ function update(dt) {
 
   for (const s of strips) {
     s.life -= dt;
-    if (!s.used && !s.ally && alive && !P.air && segHit(P, s)) {
+    if (!s.used && !s.ally && alive && !foot && !P.air && segHit(P, s)) {
       s.used = true;
       if (P.shield <= 0) {
         P.flat = P.flatT;
@@ -514,7 +525,7 @@ function update(dt) {
     }
   }
   barriers = barriers.filter((o) => {
-    if (!P.air && Math.abs(o.x - P.x) < 34 && Math.abs(o.y - P.y) < 24) {
+    if (!P.air && !foot && Math.abs(o.x - P.x) < 34 && Math.abs(o.y - P.y) < 24) {
       debris(o.x, o.y, 10, '#ff7a1a');
       sparks(o.x, o.y, 6);
       if (!o.ally) hurt(2);
@@ -532,11 +543,14 @@ function update(dt) {
     const dx = s.x - ox,
       dy = s.y - oy,
       t = clamp(((P.x - ox) * dx + (P.y - oy) * dy) / (dx * dx + dy * dy), 0, 1);
-    if (Math.hypot(ox + dx * t - P.x, oy + dy * t - P.y) < 17 && !P.air) {
+    if (Math.hypot(ox + dx * t - P.x, oy + dy * t - P.y) < (foot ? 9 : 17) && !P.air) {
       s.life = 0;
-      sparks(P.x, P.y, 7);
-      bulletHit();
-      hurt(1.8 * harm());
+      if (foot) hurt(11 * (1 - 0.15 * bodyLevel('colete')));
+      else {
+        sparks(P.x, P.y, 7);
+        bulletHit();
+        hurt(1.8 * harm());
+      }
     }
   }
 
@@ -566,28 +580,31 @@ function update(dt) {
       if (chargeTool(o.k)) {
         // spikes, bloqueio ou reforço do modo polícia
       } else if (o.k === 'G') {
-        P.fuel = Math.min(100, P.fuel + 45);
-        say('GASOLINA!');
+        if (foot) foot.can = true;
+        else P.fuel = Math.min(100, P.fuel + 45);
+        say(foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
       } else if (o.k === '$') {
         cash += pay(450);
         say('MALOTE! + ' + cashFmt(cash));
       } else if (o.k === 'N') {
-        P.nitro = 3.5;
-        say('NITRO!');
+        if (foot) foot.breath = 1;
+        else P.nitro = 3.5;
+        say(foot ? 'FÔLEGO CHEIO!' : 'NITRO!');
       } else if (o.k === 'E') {
         P.shield = 7;
         say('ESCUDO!');
       } else if (o.k === '+') {
         P.hp = Math.min(P.max, P.hp + P.max * 0.35);
         P.flat = 0;
-        say('REPARO!');
+        say(foot ? 'CURATIVO!' : 'REPARO!');
       } else if (o.k === 'O') {
-        P.oil = 3;
+        if (foot) for (let i = 0; i < 7; i++) oils.push({ x: P.x + rnd(-45, 45), y: P.y + rnd(-45, 45), life: 9 });
+        else P.oil = 3;
         say('ÓLEO NA PISTA!');
       } else {
         pulse = 0.5;
         say('PULSO!');
-        for (const c of [...cops, ...units, ...runners])
+        for (const c of [...cops, ...units, ...runners, ...officers])
           if (Math.hypot(c.x - P.x, c.y - P.y) < 520) {
             c.stun = 2.6;
             c.hp -= 25;
@@ -642,7 +659,9 @@ function update(dt) {
   if (alive) {
     bust = clamp(bust + dt * (sp < 120 && touching ? 0.6 : -0.5), 0, 1);
     siren();
-    if (P.hp <= 0) {
+    if (foot) {
+      if (P.hp <= 0) startArrest('ferido');
+    } else if (P.hp <= 0) {
       flash = 0.25;
       explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { model: P.model } });
       over(policeMode() ? 'Viatura destruída' : 'Carro destruído');
@@ -650,7 +669,8 @@ function update(dt) {
       if (clock_ < 12 && !P.warned) radio('tempo');
       P.warned = clock_ < 12;
       if (clock_ <= 0) over('O fugitivo escapou');
-    } else if (bust >= 1) over('Você foi preso');
-    else if (dry && Math.hypot(P.vx, P.vy) < 35) over('Sem combustível');
+    } else if (P.giveUp && !P.air && Math.hypot(P.vx, P.vy) < 90) startArrest('rendido');
+    else if (bust >= 1) startArrest('preso');
+    else if (dry && !P.air && Math.hypot(P.vx, P.vy) < (P.dryT > 2 ? 170 : 45)) leaveCar(); // batida não o mantém preso no carro
   }
 }

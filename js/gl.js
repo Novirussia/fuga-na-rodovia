@@ -18,6 +18,7 @@ const MATTE = 0,
   LIT = 1;
 const rgbCache = new Map();
 function rgb(hex) {
+  if (Array.isArray(hex)) return hex;
   let c = rgbCache.get(hex);
   if (!c) {
     const n = parseInt(hex.slice(1), 16);
@@ -90,6 +91,53 @@ class Mesh {
     this.face(rings[0], col, mat, centroid(rings[1]));
     this.face(rings[rings.length - 1], col, mat, centroid(rings[rings.length - 2]));
   }
+  /* pele contínua sobre uma grade de anéis: cada ponto tem a sua luz (e, se quiser, a sua cor).
+     "open" é para peças que não dão a volta: um ponto do lado de dentro */
+  skin(rings, col, mat = MATTE, caps = false, open = false, hidden = null) {
+    const rows = rings.length,
+      n = rings[0].length,
+      P = rings.map((r) => r.map(this.move)),
+      N = P.map((r) => r.map(() => [0, 0, 0])),
+      quads = [],
+      core = open && this.move(open);
+    let volume = 0;
+    for (let i = 0; i + 1 < rows; i++)
+      for (let j = 0; j < n - (open ? 1 : 0); j++) {
+        const k = (j + 1) % n,
+          q = [
+            [i, j],
+            [i, k],
+            [i + 1, k],
+            [i + 1, j],
+          ],
+          [a, b, c, d] = q.map(([r, t]) => P[r][t]),
+          f = cross(sub3(c, a), sub3(d, b));
+        for (const [r, t] of q) for (let e = 0; e < 3; e++) N[r][t][e] += f[e];
+        volume += dot3(f, sub3(a, open ? core : P[0][0]));
+        quads.push(q);
+      }
+    const s = volume < 0 ? -1 : 1,
+      paint = typeof col === 'function' ? col : ((c) => () => c)(typeof col === 'string' ? rgb(paintSwap[col] || col) : col);
+    const corner = ([r, t]) => ({ p: P[r][t], n: unit(N[r][t].map((v) => v * s)), c: paint(r, t) });
+    for (const q of quads) {
+      if (hidden && q.every(([r, t]) => hidden(r, t))) continue;
+      const v = q.map(corner);
+      for (const t of [
+        [0, 1, 2],
+        [0, 2, 3],
+      ])
+        this.tris.push({ v: t.map((e) => v[e]), mat });
+    }
+    if (!caps) return;
+    for (const [r, r2] of [
+      [0, 1],
+      [rows - 1, rows - 2],
+    ]) {
+      const mid = centroid(P[r]),
+        nor = unit(sub3(mid, centroid(P[r2])));
+      for (let j = 0; j < n; j++) this.tris.push({ v: [P[r][j], P[r][(j + 1) % n], mid].map((p) => ({ p, n: nor, c: paint(r, j) })), mat });
+    }
+  }
   /* caixa apoiada em y; tx/tz afinam o topo */
   box(x, y, z, sx, sy, sz, col, mat = MATTE, tx = 1, tz = 1) {
     const ring = (yy, a, b) => [
@@ -142,19 +190,24 @@ class Mesh {
     const near = new Map(),
       key = (p) => p.map((v) => Math.round(v * 50)).join();
     for (const t of this.tris)
-      for (const p of t.p) {
+      for (const p of t.p || []) {
         const k = key(p);
         if (!near.has(k)) near.set(k, []);
         near.get(k).push(t.n);
       }
     const out = [];
-    for (const t of this.tris)
+    for (const t of this.tris) {
+      if (t.v) {
+        for (const v of t.v) out.push(...v.p, ...v.n, ...v.c, t.mat);
+        continue;
+      }
       for (const p of t.p) {
         let n = [0, 0, 0];
         for (const m of near.get(key(p)))
           if (dot3(m, t.n) > 0.72) n = [n[0] + m[0], n[1] + m[1], n[2] + m[2]];
         out.push(...p, ...unit(n), ...t.c, t.mat);
       }
+    }
     this.count = out.length / 10;
     this.tris = null;
     this.vao = gl.createVertexArray();

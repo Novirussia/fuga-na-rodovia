@@ -418,7 +418,7 @@ h1 {
 }
 
 /* o painel só aparece depois que a partida começa */
-#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools) {
+#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp) {
   visibility: hidden;
 }
 
@@ -908,6 +908,9 @@ body.cop #screen::before {
   height: 156px;
   z-index: 1;
 }
+.stage canvas.tall {
+  height: 300px;
+}
 .stage .name {
   position: relative;
   z-index: 1;
@@ -1061,5 +1064,53 @@ body.cop #tools {
     width: auto;
     right: max(136px, env(safe-area-inset-right, 0px));
     bottom: 24px;
+  }
+}
+
+/* ---------- fuga a pé ---------- */
+#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #mute) {
+  visibility: hidden;
+}
+#bFire,
+#bGiveUp {
+  position: absolute;
+  color: var(--paper);
+  touch-action: none;
+}
+#bFire {
+  right: max(24px, env(safe-area-inset-right, 0px));
+  bottom: 156px;
+  width: 92px;
+  height: 92px;
+  border: 3px solid #ff8a7f;
+  border-radius: 50%;
+  background: #7a1510aa;
+  font: 15px/1.2 var(--display);
+}
+#bFire:active {
+  background: var(--red);
+}
+#bGiveUp {
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: 206px;
+  padding: 9px 14px;
+  border: 2px solid #fff9;
+  border-radius: 8px;
+  background: #10141dcc;
+  font: 14px var(--display);
+}
+#stats .lost {
+  color: #ff6b5e;
+}
+#stats [hidden] {
+  display: none;
+}
+@media (max-height: 560px) {
+  #bFire {
+    right: 136px;
+    bottom: 30px;
+  }
+  #bGiveUp {
+    bottom: 148px;
   }
 }

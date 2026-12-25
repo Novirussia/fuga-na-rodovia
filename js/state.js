@@ -67,6 +67,7 @@ function reset() {
   jumps = flights = 0;
   resetChase();
   resetTools();
+  resetFoot();
   cells.clear();
   T = 0;
   score = 0;

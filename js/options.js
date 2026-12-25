@@ -135,6 +135,9 @@ function readPad(now) {
   }
 
   /* menus: A/X ou Start joga, B/círculo volta */
+  if (foot) input.fire = down(2) || (input.fire && !pad.fire);
+  pad.fire = down(2);
+  if (down(1) && !pad.back && state === 'play') surrender();
   const ok = down(0, 9),
     back = down(1),
     overlay = ['share', 'badges', 'options', 'rank', 'shop'].find((id) => !$(id).hidden);
