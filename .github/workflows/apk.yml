@@ -1,18 +1,28 @@
-name: Vozes
+name: Teste do APK
 on:
   push:
     branches: [apk-test]
 permissions:
   contents: write
 jobs:
-  voz:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - run: git clone -q --depth 1 -b apk-test "https://github.com/${{ github.repository }}" .
-      - run: sudo apt-get install -y -qq ffmpeg && pip install -q piper-tts && python3 voz.py
+      - run: $(ls -d $ANDROID_HOME/build-tools/3[5-9]* | sort -V | head -1)/apksigner verify --verbose --min-sdk-version 26 Fuga-na-rodovia-1.2.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          script: bash ./emu.sh
       - if: always()
         run: |
-          cd out && git init -q --object-format=sha256 -b r && git add .
-          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Vozes"
+          mkdir -p /tmp/o && cp *.png *.txt /tmp/o/ && cd /tmp/o
+          git init -q --object-format=sha256 -b apk-test-result && git add .
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Resultado"
           git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/apk-test-${{ github.run_number }}
