@@ -149,7 +149,10 @@ function drawHud(px, py, now) {
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   if (policeMode()) {
-    if (suspect && !suspect.held) arrow(suspect.x, suspect.y, '#ff4438', '!');
+    if (suspect && !suspect.held) {
+      arrow(suspect.x, suspect.y, '#ff4438', '!');
+      if (suspect.gas && !suspect.gas.held) arrow(suspect.gas.x, suspect.gas.y, itemColor('G'), 'G');
+    }
   } else if (foot && !arrest) {
     if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
     else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, itemColor('G'), electric() ? '⚡' : 'G');

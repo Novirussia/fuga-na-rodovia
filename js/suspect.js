@@ -1,6 +1,7 @@
 /* ---------- modo polícia: perseguição a pé ----------
    Carro do fugitivo parado, ele desce e corre. Chegue perto: a viatura freia sozinha, você desce,
-   derruba com o taser ou alcança na corrida e algema. Depois volta para a viatura */
+   derruba com o taser ou alcança na corrida e algema. Depois volta para a viatura.
+   Se ele pegar o galão e chegar ao carro, a fuga de carro recomeça */
 const CHASE = { reach: 330, run: 128, sprint: 196, taser: 135, recharge: 3.2, tackle: 17, lost: 900, time: 40 };
 const SUSPECTS = [
   { chapeu: 'gorro', roupa: 'moletom', corRoupa: '#7a3cff' },
@@ -22,7 +23,7 @@ const taserMesh = new Mesh((m) => {
   for (const s of [-1, 1]) m.ball(3.3, 0.5, s * 0.28, 0.16, '#7fdcff', LIT, 6);
 });
 /* o primeiro sempre corre; depois, pouco mais da metade */
-const bails = () => !suspect && !foot && (kills === 0 || Math.random() < 0.55);
+const bails = (c) => !c.refueled && !suspect && !foot && (kills === 0 || Math.random() < 0.55);
 function bailOut(c) {
   const s = c.x < roadX(c.y) ? -1 : 1;
   Object.assign(c, { caught: 90, whirl: 0, aim: 0, burst: 0, turbo: 0 });
@@ -31,8 +32,13 @@ function bailOut(c) {
     ...{ ride: c, look: SUSPECTS[id], l: 11, w: 11, side: s, t: 0, wind: 1, weave: rnd(0, 6), step: 0 },
     ...{ gun: kills >= 2 && Math.random() < 0.55, life: SERVICE.life, cool: rnd(1.5, 3), aim: 0, burst: 0, stun: 0, cuff: 0 },
   });
+  /* o galão cai longe do carro, para o lado que ele corre */
+  c.vx *= 0.2; // para logo, senão o carro rola até o galão
+  c.vy *= 0.2;
+  const gy = c.y - rnd(400, 560);
+  suspect.gas = { x: roadX(gy) + s * rnd(0.35, 0.8) * ROAD, y: gy, held: false };
   clock_ = Math.min(99, clock_ + 12);
-  say('ELE FUGIU A PÉ! Chegue perto');
+  say('ELE FUGIU A PÉ! Não deixe pegar a gasolina');
   radio('ape');
   sparks(c.x, c.y, 14);
 }
@@ -131,10 +137,51 @@ function runAway(s, dt) {
   const off = Math.abs(s.x - roadX(s.y)) > ROAD * 1.5 ? 0 : 0.8;
   let hx = (s.x - P.x) / (d || 1) + s.side * off,
     hy = (s.y - P.y) / (d || 1) - 0.35;
+  /* atrás do galão, e depois de volta ao carro; só desvia quando você está em cima */
+  const goal = s.gas ? (s.gas.held ? s.ride : s.gas) : null;
+  if (goal) {
+    const gx = goal.x - s.x,
+      gy = goal.y - s.y,
+      g_ = Math.hypot(gx, gy) || 1,
+      fear = clamp((150 - d) / 90, 0, 1) * 1.3;
+    hx = gx / g_ + ((s.x - P.x) / (d || 1)) * fear;
+    hy = gy / g_ + ((s.y - P.y) / (d || 1)) * fear;
+  }
   const n = Math.hypot(hx, hy) || 1,
-    a = Math.atan2(hy / n, hx / n) + Math.sin(s.weave) * 0.5,
-    v = (chased && !s.tired ? CHASE.sprint : s.tired ? CHASE.run * 0.86 : CHASE.run) + level * 2.2 + (s.t < 3 ? 60 : 0);
+    a = Math.atan2(hy / n, hx / n) + Math.sin(s.weave) * (goal ? 0.25 : 0.5),
+    v = (chased && !s.tired ? CHASE.sprint : s.tired ? CHASE.run * 0.86 : CHASE.run) + level * 2.2 + (s.t < 3 ? 60 : 0) - (s.gas && s.gas.held ? 14 : 0);
   runTo(s, s.x + Math.cos(a) * 200, s.y + Math.sin(a) * 200, v, dt);
+}
+/* galão: ele pega, você pode tirar do caminho, e ele larga quando cai. Devolve true se ele voltou ao carro */
+function gasRun(s) {
+  const q = s.gas;
+  if (!q) return false;
+  if (q.held) {
+    q.x = s.x;
+    q.y = s.y;
+    if (s.stun > 0) q.held = false;
+    return !(s.stun > 0) && Math.hypot(s.ride.x - s.x, s.ride.y - s.y) < 40;
+  }
+  if (foot && Math.hypot(q.x - P.x, q.y - P.y) < 24) {
+    s.gas = null;
+    say('VOCÊ TIROU O GALÃO DELE!');
+    beep(660, 0.08);
+    beep(990, 0.12, 0.08);
+  } else if (s.stun <= 0 && Math.hypot(q.x - s.x, q.y - s.y) < 18) {
+    q.held = true;
+    say('ELE PEGOU A GASOLINA! Não deixe voltar ao carro');
+  }
+  return false;
+}
+function driveOff(s) {
+  const c = s.ride;
+  delete c.caught;
+  Object.assign(c, { refueled: true, hp: c.max * 0.5, stun: 0, turbo: 1.2, turboT: rnd(5, 8), oilT: rnd(3, 6), cool: 2, laneT: 0, a: Math.atan2(-240, roadX(c.y - 240) - c.x) });
+  suspect = null;
+  clock_ = Math.min(99, clock_ + 10);
+  stepIn();
+  say('ELE VOLTOU PARA O CARRO! Atrás dele');
+  radio('voltou');
 }
 function updateSuspect(dt, alive) {
   if (foot && foot.cop) {
@@ -195,6 +242,7 @@ function updateSuspect(dt, alive) {
       s.shown = true;
     }
   }
+  if (gasRun(s)) return driveOff(s);
   /* a viatura empurra, não atropela */
   if (!foot && d < 30) {
     s.x += ((s.x - P.x) / (d || 1)) * (30 - d);
@@ -243,7 +291,12 @@ function drawSuspect(show, now) {
   const s = suspect;
   if (s) {
     const cuffed = s.held > 1,
-      [x, y] = show(s, heroPerson({ ...HERO_BASE, chapeu: 'nada', ...s.look }), cuffed ? { held: cuffMesh, heldAt: 0 } : s.goal === POSES.aim ? { held: ARMS.pistola, heldAt: 0.2 } : {});
+      [x, y] = show(s, heroPerson({ ...HERO_BASE, chapeu: 'nada', ...s.look }), cuffed ? { held: cuffMesh, heldAt: 0 } : s.goal === POSES.aim ? { held: ARMS.pistola, heldAt: 0.2 } : s.gas && s.gas.held ? { held: itemMesh('G'), heldScale: 0.36 } : {});
+    if (s.gas && !s.gas.held) {
+      const { x: gx, y: gy } = s.gas;
+      put(itemMesh('G'), gx, groundAt(gx, gy) + 9 + Math.sin(now / 260) * 2, gy, now / 700, { s: 0.8 });
+      decal(CELL.ring, gx, gy, 24, itemColor('G'), 0.8, true);
+    }
     if (!s.held) decal(CELL.ring, x, y, 16 + Math.sin(now / 160) * 2, s.stun > 0 ? '#7fdcff' : '#ff4438', 0.9, true);
     if (s.aim > 0) aimLine(s, x, y, groundAt(x, y) + 20, now);
   }

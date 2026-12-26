@@ -111,7 +111,7 @@ function updateChase(dt, alive) {
       if (h > 90) hurt(h * 0.012);
     }
     if (c.hp < c.max * 0.6 && Math.random() < 0.25) smoke(c.x + Math.cos(c.a) * 14, c.y + Math.sin(c.a) * 14, '#30333a', rnd(6, 11));
-    if (alive && c.hp <= 0) (bails() ? bailOut : capture)(c);
+    if (alive && c.hp <= 0) (bails(c) ? bailOut : capture)(c);
   }
   updateSuspect(dt, alive);
   updateAllies(dt, alive);
