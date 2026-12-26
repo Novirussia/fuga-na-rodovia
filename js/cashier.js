@@ -45,7 +45,10 @@ async function openCashier() {
   }
   if (!$('shop').hidden && shopTab === 'carros') renderShop();
 }
+let ordering = false;
 async function placeOrder() {
+  if (ordering) return;
+  ordering = true;
   cashier.note = 'Criando a cobrança…';
   renderShop();
   try {
@@ -57,6 +60,7 @@ async function placeOrder() {
   } catch (e) {
     cashier.note = netNote(e);
   }
+  ordering = false;
   renderShop();
 }
 const netNote = (e) => (/fetch|abort|timed/i.test(e.message) ? 'Sem conexão. Tente de novo.' : e.message);
@@ -131,15 +135,20 @@ async function useCode(code) {
   }
   renderShop();
 }
-async function copyText(text, input, button) {
+/* dentro do aplicativo o jeito novo de copiar pode ser negado; o antigo funciona, desde que rode já no toque */
+async function copyField(text, input, button) {
+  input.focus({ preventScroll: true });
+  input.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (e) {}
   try {
     await navigator.clipboard.writeText(text);
-    button.textContent = 'Copiado!';
-  } catch (e) {
-    input.focus();
-    input.select();
-    button.textContent = document.execCommand && document.execCommand('copy') ? 'Copiado!' : 'Selecione e copie';
-  }
+    ok = true;
+  } catch (e) {}
+  if (button) button.textContent = ok ? 'Copiado! Cole na carteira' : 'Segure no código e copie';
+  return ok;
 }
 /* cartão do carro na loja: vitrine, cobrança com QR Code, código de recuperação */
 function renderCashier(box, el, owned) {
@@ -158,7 +167,7 @@ function renderCashier(box, el, owned) {
     if (!cashier.code) return area.remove();
     el('div', 'info', 'Código para levar este carro a outro celular. Guarde e não mostre a ninguém:', area);
     const i = field({ readOnly: true }, cashier.code),
-      b = btn('Copiar código', () => copyText(cashier.code, i, b));
+      b = btn('Copiar código', () => copyField(cashier.code, i, b));
     return;
   }
   if (cashier.mode === 'teste') el('div', 'info warn', 'MODO DE TESTE: só você vê isto. O pagamento é de verdade.', area);
@@ -194,8 +203,18 @@ function renderCashier(box, el, owned) {
     pic.setAttribute('aria-label', 'QR Code da cobrança');
     if (!drawQr(pic, o.invoice)) pic.remove();
     const i = field({ readOnly: true, ariaLabel: 'Cobrança Lightning' }, o.invoice),
-      b = btn('Copiar cobrança', () => copyText(o.invoice, i, b), 'real');
-    if (!inApp) el('a', 'shop-btn plain', 'Abrir na carteira', area).href = 'lightning:' + o.invoice;
+      b = btn('Copiar cobrança', () => copyField(o.invoice, i, b), 'real');
+    if (!inApp) {
+      const open = el('a', 'shop-btn plain', 'Abrir na carteira', area);
+      open.href = 'lightning:' + o.invoice;
+      /* sem carteira ligada a esse tipo de link o navegador não faz nada: a cobrança já fica copiada */
+      open.addEventListener('click', () => {
+        copyField(o.invoice, i);
+        setTimeout(() => {
+          if (!document.hidden) said.textContent = 'Se nenhuma carteira abriu, abra a sua e cole: a cobrança já está copiada.';
+        }, 1800);
+      });
+    }
     btn('Cancelar', () => {
       clearTimeout(watching);
       keepOrder(null);

@@ -60,6 +60,14 @@ public class MainActivity extends Activity {
     @Override
     public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl();
+      if ("lightning".equals(u.getScheme()) && r.hasGesture()) {
+        try {
+          startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (android.content.ActivityNotFoundException e) {
+          android.util.Log.w("Fuga", "Nenhuma carteira instalada", e);
+        }
+        return true;
+      }
       return !(HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith(BASE));
     }
 
