@@ -409,7 +409,7 @@ void main(){
 }`,
   RELIEF +
     LIGHTING +
-    `uniform vec2 uTile;uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow;uniform sampler2D uNoise;
+    `uniform vec2 uTile;uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet;uniform sampler2D uNoise;
 in vec3 vW;in vec2 vP;out vec4 o;
 float band(float d,float half_,float aa){return 1.-smoothstep(half_-aa,half_+aa,abs(d));}
 void main(){
@@ -436,7 +436,10 @@ void main(){
   vec3 kerb=mix(vec3(.78,.05,.04),vec3(.9,.88,.82),curb);
   float onRoad=1.-smoothstep(HALF-aa,HALF+aa,e),onKerb=1.-smoothstep(HALF+10.-aa,HALF+10.+aa,e);
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
-  gloss=mix(gloss,.1+.25*ice,onRoad);
+  /* molhado: poças lisas entre o asfalto áspero */
+  float pool=uWet*smoothstep(.46,.62,a.b*.6+b.g*.4);
+  gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
+  n=normalize(mix(n,vec3(0.,1.,0.),pool*onRoad*.85));
   o=vec4(finish(light(c,n,gloss,vW),vW),1.);
 }`,
 );
@@ -868,6 +871,7 @@ function renderScene(cam, pal, env, beam, now) {
   gl.uniform3fv(G.uEdge, pal.edge);
   gl.uniform3fv(G.uRoad, pal.road);
   gl.uniform1f(G.uSnow, pal.snow);
+  gl.uniform1f(G.uWet, pal.wet || 0);
   gl.uniform1i(G.uNoise, 1);
   gl.bindVertexArray(groundVao);
   gl.drawElements(gl.TRIANGLES, groundCount, gl.UNSIGNED_SHORT, 0);

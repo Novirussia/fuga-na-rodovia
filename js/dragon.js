@@ -96,7 +96,7 @@ function rehearse(turn, push, way, world, keep) {
       s = t < 0.5 ? turn : clamp(wrap(home - a) * 3, -1, 1);
     a += s * P.turn * clamp(0.6 + sp / 300, 0, 1) * step;
     const v = sp + clamp(max - sp, -200 * step, P.acc * step),
-      hold = 1 - Math.exp(-11 * step);
+      hold = 1 - Math.exp(-11 * wetGrip() * step);
     vx += (Math.cos(a) * v - vx) * hold;
     vy += (Math.sin(a) * v - vy) * hold;
     x += vx * step;

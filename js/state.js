@@ -71,6 +71,7 @@ function reset() {
   resetVillages();
   resetCalls();
   makePlan();
+  resetSky();
   resetFair();
   resetDragon();
   resetClown();

@@ -197,14 +197,15 @@ function drawScenery() {
 function drawWeather(kind, now) {
   if (!kind) return;
   const snow = kind === 'snow',
-    n = snow ? 260 : 46,
+    storm = state === 'menu' ? 0 : sky.storm,
+    n = snow ? 260 + Math.round(200 * storm) : 46,
     R = Math.min(cam.dist * 0.6, 760),
     top = Math.min(cam.dist * 0.5, 480),
     fit = (v, m) => ((v % m) + m) % m;
   for (let i = 0; i < n; i++) {
-    const fall = snow ? 34 + hash(i, 7) * 40 : 12,
+    const fall = snow ? 34 + hash(i, 7) * 40 + storm * 60 : 12,
       sway = Math.sin(now / 900 + i) * 14,
-      x = camX - R + fit(hash(i, 1) * R * 2 + sway - (snow ? now / 60 : now / 25) - camX, R * 2),
+      x = camX - R + fit(hash(i, 1) * R * 2 + sway - (snow ? now / 60 + storm * now / 3.2 : now / 25) - camX, R * 2),
       z = camY - R + fit(hash(i, 2) * R * 2 + sway - camY, R * 2),
       y = fit(hash(i, 3) * top - (now / 1000) * fall, top),
       r = (snow ? 1.4 + hash(i, 4) * 1.6 : 2.2) * (cam.dist / 900 + 0.25);
@@ -293,7 +294,7 @@ function draw(k, fd, now) {
     ph = groundAt(px, py) + (P.z || 0),
     s = 1 - Math.exp(-7 * fd);
   moveCamera(px, py, now, s);
-  const pal = palette(camY),
+  const pal = tintSky(palette(camY)),
     dir = SUN;
   scene.night = pal.night;
   scene.snow = pal.snow;
@@ -312,10 +313,11 @@ function draw(k, fd, now) {
   drawEffects(px, py, ph, now);
   if (season && season.scene) season.scene(now, pal);
   drawWeather(pal.air, now);
+  drawSplashes(now);
   renderScene(
     cam,
     pal,
-    { dir, sun: pal.sun, sky: pal.sky, bounce: pal.bounce, fog: pal.fog, fogRange: [Math.max(cam.dist * 0.62, 420), clamp(cam.dist * 1.5, 1150, 1560)] },
+    { dir, sun: pal.sun, sky: pal.sky, bounce: pal.bounce, fog: pal.fog, fogRange: skyRange([Math.max(cam.dist * 0.62, 420), clamp(cam.dist * 1.5, 1150, 1560)]) },
     pal.night > 0.05 && !foot
       ? { pos: [px - origin.x, ph + 13, py - origin.z], dir: [Math.cos(P.a) * 0.994, -0.11, Math.sin(P.a) * 0.994, pal.night * (pal.snow ? 0.6 : 1.3)] }
       : null,

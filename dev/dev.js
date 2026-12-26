@@ -369,6 +369,11 @@ function devControls(root, data) {
   add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
   box = group('Região');
   BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
+  box = group('Clima e hora');
+  for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => startWeather(kind, 60)), sky.kind === kind);
+  add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60))), !sky.kind);
+  add(box, 'Noite', live(() => ((sky.sunset = T), (sky.sunrise = T + 90))), sky.dark > 0.5);
+  add(box, 'Dia', live(() => ((sky.sunset = T + 90), (sky.sunrise = T + 160))), sky.dark <= 0.5);
   box = group('Chamar polícia');
   for (const t of TYPES)
     add(

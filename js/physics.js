@@ -162,7 +162,7 @@ function updateHeli(dt) {
   h.x += (tx - h.x) * k + (out ? 0 : P.vx * dt * 0.85);
   h.y += (ty - h.y) * k + (out ? 0 : P.vy * dt * 0.85);
   h.a = Math.atan2(P.y - h.y, P.x - h.x);
-  if (!out) aimAt(h, dt, 460);
+  if (!out) aimAt(h, dt, 460 * sight());
   if (h.life < -3) {
     heli = null;
     heliT = rnd(14, 22);
@@ -280,7 +280,7 @@ function drivePlayer(dt, alive) {
   const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b)));
   if (braking) max = 60;
   if (!alive || dry) max = 0;
-  const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1);
+  const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1) * wetGrip();
   const slip = drive(
     P,
     dt,
@@ -372,6 +372,7 @@ function update(dt) {
       updateCalls(dt);
     }
     if (!policeMode()) updateVillages(dt, alive);
+    updateSky(dt);
     updateClown();
     watchFair(dt);
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
@@ -436,9 +437,9 @@ function update(dt) {
         c.t.acc * boost * pace() * 1.25,
         c.t.max * pace() * boost * (Math.abs(diff) > 1.6 ? 0.55 : 1),
         c.t.turn,
-        Math.abs(diff) > 1 ? 3 : 6,
+        (Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
-      if (c.t.gun && alive) aimAt(c, dt, 520);
+      if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
       if (alive && !lost && (c.t.ram || c.t.spiker)) {
         c.skill -= dt;
         c.charge -= dt;
@@ -485,7 +486,7 @@ function update(dt) {
   updateGuns(dt, alive);
   for (const u of units) {
     if (!u.quiet && alive && !foot) {
-      aimAt(u, dt, 640);
+      aimAt(u, dt, 640 * sight());
       const d = Math.hypot(u.x - P.x, u.y - P.y);
       if (d < 520) u.seen = true;
       /* a que está parada na pista só arranca depois que o carro passa por ela */

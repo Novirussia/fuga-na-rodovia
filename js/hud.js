@@ -47,6 +47,7 @@ function drawHud(px, py, now) {
   g.setTransform(D, 0, 0, D, 0, 0);
   g.clearRect(0, 0, W, H);
   if (state === 'menu') return;
+  drawRain(now);
   if (P.nitro > 0) {
     g.strokeStyle = '#ffffff55';
     g.lineWidth = 2;

@@ -94,6 +94,7 @@ function over(why) {
   learnRun(why);
   state = 'over';
   sirenOff();
+  rainOff();
   $('radio').hidden = true;
   radio(why === 'O fugitivo escapou' ? 'escapou' : 'fim');
   release();
