@@ -142,6 +142,7 @@ function drawHud(px, py, now) {
     g.fillRect(0, 0, W, H);
   }
 
+  drawGhostNote(px, py);
   drawClown(px, py, now);
   set('score', Math.floor(score), txt);
   set('money', cashFmt(save.money + earned), txt);

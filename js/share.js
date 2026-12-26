@@ -54,7 +54,7 @@ function drawCard(cv2, run) {
   }
   poly('#e8362b', [410, 470], [420, 470], [-50, 960], [-90, 960]);
   poly('#e8362b', [660, 470], [670, 470], [1170, 960], [1130, 960]);
-  x.drawImage(photo(run.model, 900, 488, { siren: cop, now: 0 }), 90, 440);
+  x.drawImage(photo(run.model, 900, 488, { siren: cop, now: 0, plate: cop ? null : plateMesh(savedName()) }), 90, 440);
 
   write('FUGA NA RODOVIA', 540, 118, 74, '#fff6e6', 'center');
   write(cop ? 'MODO POLÍCIA' : run.why.toUpperCase(), 540, 178, 36, main, 'center', 900);

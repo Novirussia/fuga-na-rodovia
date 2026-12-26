@@ -110,6 +110,7 @@ function over(why) {
       localStorage.setItem(bestKey(), s);
     } catch (e) {}
   }
+  if (!policeMode()) keepGhost(s);
   $('why').textContent = save.troll ? 'Nem trapaceando!' : why;
   $('final').textContent = s.toLocaleString('pt-BR');
   $('record').textContent = rec ? 'Novo recorde!' : '';
@@ -155,8 +156,8 @@ function start() {
   setBrake(false);
   input.fire = false;
   clearTimeout(endId);
-  reset();
   state = 'play';
+  reset();
   radioState.until = 0;
   radio(policeMode() ? 'patrulha' : 'inicio');
   setPause(false);

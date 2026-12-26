@@ -55,6 +55,7 @@ for (const b of document.querySelectorAll('.openOptions'))
   b.onclick = () => {
     renderModes();
     applyMode();
+    renderGhostSwitch();
     $('options').hidden = false;
   };
 function renderVoice() {

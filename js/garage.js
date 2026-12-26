@@ -265,12 +265,12 @@ const buyCar = (c) =>
 /* foto de um modelo, tirada uma vez só */
 const photos = new Map();
 function photo(model, w = 288, h = 156, pose = {}) {
-  const key = w + 'x' + h;
+  const key = w + 'x' + h + (pose.plate ? plateText(savedName()) : '');
   if (!photos.has(model)) photos.set(model, {});
   const own = photos.get(model);
   return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, 0.12, pose), w, h));
 }
-const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look));
+const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look), 288, 156, { plate: plateMesh(savedName()) });
 let shopTab = 'carros';
 function renderShop() {
   $('wallet').textContent = cashFmt(save.money);

@@ -391,12 +391,18 @@ void main(){
   LIGHTING +
     `in vec3 vW,vN;in vec4 vC;flat in float vFlash;out vec4 o;
 void main(){
+  /* carro fantasma: um ponto em cada quatro some e o resto fica azul elétrico */
+  if(vFlash>1.5){
+    if(mod(floor(gl_FragCoord.x),2.)+mod(floor(gl_FragCoord.y),2.)<.5)discard;
+    float rim=1.-abs(dot(normalize(vN),normalize(uEye-vW)));
+    o=vec4(finish(mix(vec3(.01,.1,.5),vec3(.1,.95,1.5),smoothstep(.15,.75,rim)+.35*step(.95,vC.a))*(.75+.5*normalize(vN).y),vW),1.);return;
+  }
   vec3 c=vC.a>.95?vC.rgb*1.9:light(vC.rgb,normalize(vN),vC.a,vW);
   o=vec4(finish(c+vFlash,vW),1.);
 }`,
 );
 const shadowProg = program(
-  INSTANCE + 'uniform mat4 uView;void main(){gl_Position=uView*vec4(place(),1.);}',
+  INSTANCE + 'uniform mat4 uView;void main(){gl_Position=uView*vec4(place(),1.)*step(iTint.a,1.5);}',
   'out vec4 o;void main(){o=vec4(1.);}',
 );
 const groundProg = program(

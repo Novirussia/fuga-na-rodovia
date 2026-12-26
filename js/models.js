@@ -86,7 +86,8 @@ function vehicle(o, extra) {
   const wheels = [];
   for (const x of [-0.6, 0.6])
     for (const s of [-1, 1]) wheels.push({ x: x * h, z: s * (v - 1.6), r, w: o.tire ?? 4.6, front: x > 0 });
-  return { body, wheels, bar: o.bar ? { x: ((rt + ft) / 2) * h, y: roof + 0.8, w: w * 0.6 } : null };
+  const plates = [{ x: -h - 0.7, y: Math.max(low + 2.6, (low + deck) / 2 - 0.4) }, { x: h + (o.plate ?? 0.6), y: low + 2.4, s: 0.86 }];
+  return { body, wheels, plates, bar: o.bar ? { x: ((rt + ft) / 2) * h, y: roof + 0.8, w: w * 0.6 } : null };
 }
 /* faixas pintadas no capô, teto e porta-malas */
 function stripes(m, k, col, at, width) {
@@ -210,7 +211,7 @@ const BUILD = {
     m.box(k.rt - 1, k.roof - 0.4, 0, 5, 1.2, k.v * 1.3, DARK, SATIN);
     stripes(m, k, '#10141d', [5], 3);
   }),
-  rally: () => vehicle({ l: 52, w: 27, col: '#1f5fe0', low: 4.4, belt: 14, roof: 21.5, wheel: 5.6, tire: 5.6 }, (m, k) => {
+  rally: () => vehicle({ plate: 3.4, l: 52, w: 27, col: '#1f5fe0', low: 4.4, belt: 14, roof: 21.5, wheel: 5.6, tire: 5.6 }, (m, k) => {
     stripes(m, k, '#ffd23f', [-5, 5], 3);
     wing(m, k, '#ffd23f', 7, 1.02);
     m.rod([k.h + 2, 9.5, -9], [k.h + 2, 9.5, 9], 0.8, DARK);
@@ -227,7 +228,7 @@ const BUILD = {
     for (const s of [-1, 1]) m.box(-7, 5, s * (k.v - 0.2), 9, 4, 1.4, DARK);
     wing(m, k, '#0b2a33', 4.5);
   }),
-  picape: () => vehicle({ l: 60, w: 32, col: '#4a505e', low: 6, belt: 18, hood: 17.6, roof: 27, deck: 11, nose: 0.9, cabin: [-0.16, 0.42, -0.1, 0.18], wheel: 7.4, tire: 7 }, (m, k) => {
+  picape: () => vehicle({ plate: 3.8, l: 60, w: 32, col: '#4a505e', low: 6, belt: 18, hood: 17.6, roof: 27, deck: 11, nose: 0.9, cabin: [-0.16, 0.42, -0.1, 0.18], wheel: 7.4, tire: 7 }, (m, k) => {
     const x = -k.h * 0.58;
     m.box(x, 10, 0, k.h * 0.82, 2, k.v * 1.86, '#20232b');
     for (const s of [-1, 1]) {
@@ -551,7 +552,7 @@ const DECO = [
 /* ---------- desenho de um veículo ---------- */
 const CHAR = [0.05, 0.05, 0.055];
 function putVehicle(o, x, y, z, a, s = {}) {
-  const { pitch = 0, roll = 0, steer = 0, spin = 0, flash = 0, tint, now = 0, siren } = s,
+  const { pitch = 0, roll = 0, steer = 0, spin = 0, flash = 0, tint, now = 0, siren, plate } = s,
     ca = Math.cos(a),
     sa = Math.sin(a);
   put(o.body, x, y, z, a, { pitch, roll, flash, tint });
@@ -564,7 +565,9 @@ function putVehicle(o, x, y, z, a, s = {}) {
       sz: w.w,
       pitch: -spin / w.r,
       tint: tint ? [0.3, 0.3, 0.3] : o.rim,
+      flash: flash > 1.5 ? flash : 0,
     });
+  if (plate) putPlates(o, plate, x, y, z, a, pitch, roll, flash);
   if (!o.bar) return;
   const b = o.bar,
     f = ((now / 110) | 0) % 4,

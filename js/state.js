@@ -74,6 +74,7 @@ function reset() {
   resetSky();
   resetFair();
   resetDragon();
+  resetGhost();
   resetClown();
   cells.clear();
   T = 0;

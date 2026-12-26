@@ -96,6 +96,7 @@ function drawCar(c, model, k, now, fd) {
       empty: c.plain,
       turret: c.turret,
       recoil: c.recoil,
+      plate: (mine && !policeMode()) || (foot && c === foot.car) ? plateMesh(savedName()) : null,
       now,
     };
   (model.draw || putVehicle)(model, x, h, y, a, pose);
@@ -309,6 +310,7 @@ function draw(k, fd, now) {
   drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
   drawVillage(now);
+  drawGhost(now);
   drawDragon(px, py, ph, now);
   if (reveal) drawReveal(px, py, ph, now);
   drawEffects(px, py, ph, now);

@@ -373,6 +373,7 @@ function update(dt) {
     }
     if (!policeMode()) updateVillages(dt, alive);
     updateSky(dt);
+    updateGhost();
     updateClown();
     watchFair(dt);
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
