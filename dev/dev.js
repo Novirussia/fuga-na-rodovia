@@ -68,6 +68,7 @@ async function devOpen() {
     data.purchases = await devCall('dev_purchases');
     data.fair = await devCall('dev_fair');
     data.orders = await devCall('dev_orders');
+    data.shop = await devCall('dev_shop');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
@@ -77,6 +78,46 @@ async function devOpen() {
   if (!devBox.hidden) devPanel(data);
 }
 
+/* loja em satoshis: carteira que recebe, preço e quem pode comprar */
+const SHOP_MODES = { fechada: 'Fechada', teste: 'Teste: só eu', aberta: 'Aberta a todos' };
+function devShop(root, shop) {
+  root.textContent = '';
+  make('h3', '', 'Venda do Dragão E9', root);
+  make('p', 'info', shop.address ? 'Recebe em: ' + shop.address : 'Escreva o endereço Lightning da carteira que vai receber.', root);
+  const form = make('form', '', null, root),
+    to = make('input', '', null, form),
+    save_ = make('button', 'shop-btn', 'Salvar carteira', form),
+    price = make('form', '', null, root),
+    sats = make('input', '', null, price),
+    note = make('p', 'info', '', root),
+    opts = make('div', 'dev-btns', null, root);
+  Object.assign(to, { placeholder: 'nome@coinos.io', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, value: shop.address || '', ariaLabel: 'Endereço Lightning' });
+  Object.assign(sats, { type: 'number', min: 1, max: 1000000, value: shop.sats, ariaLabel: 'Preço em satoshis' });
+  make('button', 'shop-btn', 'Salvar preço em sats', price);
+  const run = async (fn) => {
+    note.textContent = 'Salvando…';
+    try {
+      await fn();
+      devShop(root, await devCall('dev_shop'));
+    } catch (e) {
+      note.textContent = /^HTTP/.test(e.message) ? 'Salve a carteira primeiro.' : e.message;
+    }
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    save_.blur();
+    run(() => shopCall('carteira', { address: to.value, dev: dev.key }));
+  };
+  price.onsubmit = (e) => {
+    e.preventDefault();
+    run(() => devCall('dev_shop', { p_sats: Math.round(+sats.value) }));
+  };
+  for (const [mode, label] of Object.entries(SHOP_MODES)) {
+    const b = make('button', 'shop-btn ' + (mode === shop.mode ? 'on' : ''), label, opts);
+    b.setAttribute('aria-pressed', String(mode === shop.mode));
+    b.onclick = () => run(() => devCall('dev_shop', { p_mode: mode }));
+  }
+}
 /* vendas em dinheiro real. Devolver o dinheiro é feito no provedor; aqui só sai o carro */
 function devOrders(root, list) {
   root.textContent = '';
@@ -84,7 +125,7 @@ function devOrders(root, list) {
   if (!list.length) make('p', 'info', 'Nenhuma ainda.', root);
   for (const q of list) {
     const line = make('div', 'dev-row', null, root);
-    make('span', '', q.at + ' · ' + q.player + ' (' + q.code + ') · ' + reais(q.cents) + ' · ' + q.status + (q.live ? '' : ' · teste'), line);
+    make('span', '', q.at + ' · ' + q.player + ' (' + q.code + ') · ' + (q.sats ? satsFmt(q.sats) : '—') + ' · ' + q.status + (q.live ? '' : ' · teste'), line);
     if (q.status !== 'pago') continue;
     const b = make('button', '', 'Retirar carro', line);
     b.onclick = async () => {
@@ -185,6 +226,7 @@ function devPanel(data) {
   bars('Trapaças barradas', data.blocked);
 
   devFair(make('div', '', null, root), data.fair);
+  devShop(make('div', '', null, root), data.shop);
   devOrders(make('div', '', null, root), data.orders);
   make('h3', '', 'Últimas compras', root);
   if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);

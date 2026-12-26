@@ -1,8 +1,8 @@
 /* ---------- compra em dinheiro real ----------
    O carro só aparece à venda quando a loja está aberta no servidor. No modo de teste, só o dono do jogo vê.
-   O CPF vai direto ao pagamento e é apagado da tela: não fica neste aparelho nem no nosso servidor */
-const cashier = { mode: '', cents: 0, step: '', note: '', order: null, code: '', seen: 0 };
-const reais = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+   O pagamento é em satoshis pela rede Lightning, direto para a carteira do dono; nenhum dado de quem paga é pedido */
+const cashier = { mode: '', sats: 0, step: '', note: '', order: null, code: '' };
+const satsFmt = (v) => v.toLocaleString('pt-BR') + ' sats';
 const ORDER = 'fuga-pedido';
 const inApp = /; wv\)/.test(navigator.userAgent);
 const owner = () => typeof dev !== 'undefined' && dev.ready;
@@ -30,11 +30,11 @@ async function openCashier() {
   try {
     const r = await shopCall('estado');
     cashier.mode = r.mode;
-    cashier.cents = r.cents;
+    cashier.sats = r.sats;
     if (save.owned.dragao) cashier.code = (await call('my_code', { p_device: deviceId() })) || '';
     if (!cashier.order) {
       const o = JSON.parse(localStorage.getItem(ORDER) || 'null');
-      if (o && o.order && Date.now() < o.until) {
+      if (o && o.invoice && Date.now() < o.until) {
         cashier.order = o;
         cashier.step = 'pagar';
         watchOrder();
@@ -45,17 +45,31 @@ async function openCashier() {
   }
   if (!$('shop').hidden && shopTab === 'carros') renderShop();
 }
-async function placeOrder(cpf) {
-  cashier.note = 'Criando o Pix…';
+async function placeOrder() {
+  cashier.note = 'Criando a cobrança…';
   renderShop();
   try {
-    const r = await shopCall('comprar', { device: deviceId(), cpf, dev: devKey() });
-    keepOrder({ order: r.order, pix: r.pix, url: r.url, test: r.test, until: Date.now() + 19 * 60000 });
+    const r = await shopCall('comprar', { device: deviceId(), dev: devKey() });
+    keepOrder({ order: r.order, invoice: r.invoice, sats: r.sats, until: Date.now() + 50 * 60000 });
     cashier.step = 'pagar';
     cashier.note = '';
     watchOrder();
   } catch (e) {
-    cashier.note = /fetch|abort|timed/i.test(e.message) ? 'Sem conexão. Tente de novo.' : e.message;
+    cashier.note = netNote(e);
+  }
+  renderShop();
+}
+const netNote = (e) => (/fetch|abort|timed/i.test(e.message) ? 'Sem conexão. Tente de novo.' : e.message);
+/* pagou, mas fechou o jogo antes de o carro chegar */
+async function findPaid() {
+  cashier.note = 'Procurando seu pagamento…';
+  renderShop();
+  try {
+    const r = await shopCall('atrasado', { device: deviceId() });
+    if (r.status === 'pago') return paidOrder(r.code);
+    cashier.note = 'Nenhum pagamento novo deste aparelho.';
+  } catch (e) {
+    cashier.note = netNote(e);
   }
   renderShop();
 }
@@ -67,25 +81,29 @@ function watchOrder(wait = 5000) {
   watching = setTimeout(async () => {
     if (document.hidden || state === 'play') return watchOrder();
     try {
-      cashier.seen++;
-      const r = await shopCall('conferir', { device: deviceId(), order: o.order, ask: cashier.seen % 4 === 0 });
+      const r = await shopCall('conferir', { device: deviceId(), order: o.order });
       if (r.status === 'pago') return paidOrder(r.code);
       if (/cancelado|expirado|falhou/.test(r.status)) {
         keepOrder(null);
         cashier.step = '';
-        cashier.note = r.status === 'expirado' ? 'O Pix venceu sem pagamento. É só gerar outro.' : 'O pagamento não foi concluído.';
+        cashier.note = 'O pagamento não foi concluído.';
         if (!$('shop').hidden) renderShop();
         return;
       }
     } catch (e) {}
-    if (Date.now() > o.until + 600000) keepOrder(null);
+    if (Date.now() > o.until) {
+      keepOrder(null);
+      cashier.step = '';
+      cashier.note = 'A cobrança venceu. É só gerar outra.';
+      if (!$('shop').hidden) renderShop();
+      return;
+    }
     watchOrder();
   }, wait);
 }
-/* voltou do app do banco: confere na hora */
+/* voltou da carteira: confere na hora */
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !cashier.order) return;
-  cashier.seen = 3;
   watchOrder(900);
 });
 async function paidOrder(code) {
@@ -123,7 +141,7 @@ async function copyText(text, input, button) {
     button.textContent = document.execCommand && document.execCommand('copy') ? 'Copiado!' : 'Selecione e copie';
   }
 }
-/* cartão do carro na loja: vitrine, CPF, Pix copia e cola, código de recuperação */
+/* cartão do carro na loja: vitrine, cobrança com QR Code, código de recuperação */
 function renderCashier(box, el, owned) {
   const btn = (label, fn, cls = '') => {
       const b = el('button', 'shop-btn ' + cls, label, area);
@@ -143,56 +161,41 @@ function renderCashier(box, el, owned) {
       b = btn('Copiar código', () => copyText(cashier.code, i, b));
     return;
   }
-  if (cashier.mode === 'teste') el('div', 'info warn', 'MODO DE TESTE: só você vê isto e nenhum dinheiro é cobrado.', area);
+  if (cashier.mode === 'teste') el('div', 'info warn', 'MODO DE TESTE: só você vê isto. O pagamento é de verdade.', area);
   const back = () => ((cashier.step = cashier.note = ''), renderShop());
+  const go = (step) => () => {
+    cashier.step = step;
+    cashier.note = '';
+    renderShop();
+  };
   if (!cashier.step) {
-    if (forSale())
-      btn('Comprar por ' + reais(cashier.cents), () => {
-        cashier.step = 'cpf';
-        cashier.note = '';
-        renderShop();
-      }, 'real');
-    btn('Já comprei: usar código', () => {
-      cashier.step = 'codigo';
-      cashier.note = '';
-      renderShop();
-    }, 'plain');
+    if (forSale()) btn('Comprar por ' + satsFmt(cashier.sats), go('ok'), 'real');
+    btn('Paguei e o carro não chegou', findPaid, 'plain');
+    btn('Já comprei: usar código', go('codigo'), 'plain');
   }
-  if (cashier.step === 'cpf') {
-    el('div', 'info', 'CPF de quem vai pagar o Pix. O serviço de pagamento exige; o jogo não guarda.', area);
-    const cpf = field({ inputMode: 'numeric', placeholder: '000.000.000-00', maxLength: 14, ariaLabel: 'CPF de quem vai pagar' }),
-      label = el('label', 'info', null, area),
+  if (cashier.step === 'ok') {
+    el('div', 'info', 'Pagamento em bitcoin pela rede Lightning. Você precisa de uma carteira, como a Wallet of Satoshi.', area);
+    const label = el('label', 'info', null, area),
       ok = el('input', '', null, label);
     ok.type = 'checkbox';
     label.append(' Tenho 18 anos ou mais, ou um responsável autorizou esta compra.');
-    btn('Gerar Pix de ' + reais(cashier.cents), () => {
+    btn('Gerar cobrança de ' + satsFmt(cashier.sats), () => {
       if (!ok.checked) return ((cashier.note = 'Marque a autorização para continuar.'), (said.textContent = cashier.note));
-      const v = cpf.value;
-      cpf.value = '';
-      placeOrder(v);
+      placeOrder();
     }, 'real');
     btn('Voltar', back, 'plain');
-    el('div', 'info', 'Compra única, sem mensalidade. Dá para desistir em até 7 dias e receber o dinheiro de volta; o carro sai da garagem.', area);
+    el('div', 'info', 'Compra única, sem mensalidade. Dá para desistir em até 7 dias e receber o valor de volta; o carro sai da garagem.', area);
   }
   if (cashier.step === 'pagar' && cashier.order) {
     const o = cashier.order;
-    el('div', 'info', 'Copie o código, abra o app do seu banco e escolha Pix copia e cola. Quando o pagamento cair, o carro aparece aqui sozinho.', area);
-    const i = field({ readOnly: true, ariaLabel: 'Pix copia e cola' }, o.pix),
-      b = btn('Copiar código Pix', () => copyText(o.pix, i, b), 'real');
-    if (o.url && !inApp) {
-      const a = el('a', 'info', 'Ver o QR Code', area);
-      Object.assign(a, { href: o.url, target: '_blank', rel: 'noopener noreferrer' });
-    }
-    if (o.test && owner())
-      btn('Simular pagamento', async () => {
-        try {
-          const r = await shopCall('simular', { device: deviceId(), order: o.order, dev: devKey() });
-          cashier.note = r.ok ? 'Pagamento simulado. Aguarde o aviso…' : 'O simulador não respondeu.';
-        } catch (e) {
-          cashier.note = e.message;
-        }
-        renderShop();
-      }, 'plain');
+    el('div', 'info', 'Copie a cobrança de ' + satsFmt(o.sats) + ' e cole na sua carteira, ou leia o QR Code com outro celular. O carro chega sozinho segundos depois.', area);
+    const pic = el('canvas', 'qr', null, area);
+    pic.setAttribute('role', 'img');
+    pic.setAttribute('aria-label', 'QR Code da cobrança');
+    if (!drawQr(pic, o.invoice)) pic.remove();
+    const i = field({ readOnly: true, ariaLabel: 'Cobrança Lightning' }, o.invoice),
+      b = btn('Copiar cobrança', () => copyText(o.invoice, i, b), 'real');
+    if (!inApp) el('a', 'shop-btn plain', 'Abrir na carteira', area).href = 'lightning:' + o.invoice;
     btn('Cancelar', () => {
       clearTimeout(watching);
       keepOrder(null);

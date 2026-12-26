@@ -313,7 +313,7 @@ function renderShop() {
     el('div', 'info', c.info, t);
     const now = stats(c, u || {});
     el('div', 'info', num(now.vmax * 0.4) + ' km/h · Lataria ' + now.hp, t);
-    if (!u && c.real) el('div', 'price-real', cashier.cents ? reais(cashier.cents) : '', head);
+    if (!u && c.real) el('div', 'price-real', cashier.sats ? satsFmt(cashier.sats) : '', head);
     else if (!u)
       btn(head, cashFmt(c.price), save.money < c.price, () => buyCar(c));
     else

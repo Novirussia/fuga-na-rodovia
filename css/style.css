@@ -1409,3 +1409,19 @@ body.cop #tools {
     animation: none;
   }
 }
+
+.cashier .qr {
+  width: min(260px, 100%);
+  margin: 0 auto;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+.cashier a.shop-btn {
+  text-align: center;
+  text-decoration: none;
+  color: var(--paper);
+}
+
+#game.menu #radio {
+  display: none;
+}
