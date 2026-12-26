@@ -1185,3 +1185,227 @@ body.cop #tools {
   color: #fff;
   font: 20px var(--display);
 }
+
+/* ---------- Dragão E9 ---------- */
+#bHop,
+#bPilot {
+  position: absolute;
+  z-index: 2;
+  width: 76px;
+  height: 76px;
+  padding: 0 4px;
+  border: 3px solid #ff9a2e;
+  border-radius: 50%;
+  background: #3a1606cc;
+  color: var(--paper);
+  font: 13px/1.15 var(--display);
+  white-space: pre-line;
+  touch-action: none;
+}
+#bHop {
+  right: calc(max(24px, env(safe-area-inset-right, 0px)) + 112px);
+  bottom: 26px;
+}
+#bPilot {
+  right: max(34px, env(safe-area-inset-right, 0px));
+  bottom: 150px;
+  border-color: #38d9ff;
+  background: #06303acc;
+}
+#bPilot.on {
+  background: #38d9ff;
+  color: #06222a;
+}
+#bHop.wait,
+#bPilot.wait {
+  opacity: 0.55;
+}
+#bHop[hidden],
+#bPilot[hidden] {
+  display: none;
+}
+#game:is(.menu, .arrest) > :is(#bHop, #bPilot) {
+  visibility: hidden;
+}
+@media (max-height: 560px) {
+  #bPilot {
+    right: calc(max(24px, env(safe-area-inset-right, 0px)) + 200px);
+    bottom: 26px;
+  }
+}
+.price-real {
+  align-self: center;
+  color: #43d17a;
+  font: 18px var(--display);
+  white-space: nowrap;
+}
+.cashier {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cashier input:not([type='checkbox']) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #fff5;
+  border-radius: 6px;
+  background: #0b0e15;
+  color: var(--paper);
+  font: 16px system-ui, sans-serif;
+}
+.cashier .real {
+  background: #43d17a;
+  color: #06250f;
+}
+.cashier .plain {
+  border: 1px solid #fff5;
+  background: none;
+  color: var(--paper);
+}
+.cashier a {
+  color: #7fd6ff;
+}
+.cashier .warn,
+.cashier .note {
+  color: #ffb224;
+}
+
+/* ---------- entrega do carro ---------- */
+#game.reveal > #screen {
+  visibility: hidden;
+}
+#reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(44px + env(safe-area-inset-top, 0px)) 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+}
+#reveal[hidden] {
+  display: none;
+}
+#reveal::before,
+#reveal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+#reveal::before {
+  background: radial-gradient(ellipse 60% 34% at 50% 58%, #05070c55, #05070cf2);
+  transition: opacity 0.9s;
+}
+#reveal.landed::before {
+  opacity: 0.22;
+}
+#reveal::after {
+  background: #fff;
+  opacity: 0;
+}
+#reveal.landed::after {
+  animation: reveal-flash 0.55s ease-out;
+}
+#revealTop {
+  opacity: 0;
+}
+#reveal.landed #revealTop {
+  opacity: 1;
+  animation: reveal-title 0.55s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+#revealTop p {
+  margin: 0;
+  color: #fff;
+  font: 20px var(--display);
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 6px #000a;
+}
+#revealTop h2 {
+  margin: 4px 0 0;
+  color: #ff9a2e;
+  font: clamp(40px, 13vw, 76px) / 1 var(--display);
+  text-shadow: 0 4px 0 #3a1606;
+}
+#revealBottom {
+  display: grid;
+  gap: 10px;
+  width: min(340px, 100%);
+  margin: 0 auto;
+  opacity: 0;
+  transform: translateY(26px);
+  visibility: hidden;
+  transition:
+    opacity 0.45s,
+    transform 0.45s;
+}
+#reveal.ready #revealBottom {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+#revealBottom .ghost {
+  margin: 0;
+}
+#revealKeep {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #0b0e15e0;
+  color: var(--paper);
+  font-size: 13px;
+}
+#revealKeep[hidden] {
+  display: none;
+}
+#revealCode {
+  font: 700 18px ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#revealGo {
+  min-height: 52px;
+  background: #ff4b3a;
+  color: #fff;
+  font: 20px var(--display);
+}
+@keyframes reveal-flash {
+  from {
+    opacity: 0.85;
+  }
+}
+@keyframes reveal-title {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@media (max-height: 560px) {
+  #reveal {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  #revealTop {
+    align-self: flex-start;
+  }
+  #revealTop h2 {
+    font-size: 40px;
+  }
+  #revealBottom {
+    width: 232px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #reveal.landed::after,
+  #reveal.landed #revealTop {
+    animation: none;
+  }
+}

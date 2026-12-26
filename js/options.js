@@ -135,6 +135,10 @@ function readPad(now) {
   }
 
   /* menus: A/X ou Start joga, B/círculo volta */
+  if (down(3) && !pad.hop && !cop) hop();
+  if (down(4) && !pad.auto && !cop) pilot();
+  pad.hop = down(3);
+  pad.auto = down(4);
   if (foot) input.fire = down(2) || (input.fire && !pad.fire);
   pad.fire = down(2);
   if (down(1) && !pad.back && state === 'play') surrender();

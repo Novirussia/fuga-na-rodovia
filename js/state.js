@@ -72,6 +72,7 @@ function reset() {
   resetCalls();
   makePlan();
   resetFair();
+  resetDragon();
   resetClown();
   cells.clear();
   T = 0;

@@ -29,6 +29,8 @@
       </div>
       <button id="bDrift">DRIFT</button>
       <button id="bBrake">FREIO</button>
+      <button id="bHop" hidden>SALTO</button>
+      <button id="bPilot" hidden>PILOTO</button>
       <button id="bFire" hidden>ATIRAR</button>
       <button id="bGiveUp" hidden>SE RENDER</button>
       <div id="tools">
@@ -150,6 +152,21 @@
         <button class="ghost" id="closeRank">Voltar</button>
       </div>
     </div>
+    <div id="reveal" hidden>
+      <div id="revealTop">
+        <p>É seu!</p>
+        <h2 id="revealName"></h2>
+      </div>
+      <div id="revealBottom">
+        <div id="revealKeep">
+          <span>Guarde o código: ele leva o carro para outro celular</span>
+          <b id="revealCode"></b>
+          <button class="ghost" id="revealCopy">Copiar código</button>
+        </div>
+        <button class="shop-btn" id="revealGo">Dirigir agora</button>
+        <button class="ghost" id="revealShop">Ir para a garagem</button>
+      </div>
+    </div>
     <div id="shop" hidden>
       <div id="shopBox">
         <div id="shopTop">
@@ -203,6 +220,7 @@
     <script src="js/calls.js"></script>
     <script src="js/villages.js"></script>
     <script src="js/ramps.js"></script>
+    <script src="js/dragon.js"></script>
     <script src="js/chase.js"></script>
     <script src="js/tools.js"></script>
     <script src="js/guns.js"></script>
@@ -212,6 +230,8 @@
     <script src="js/ranking-config.js"></script>
     <script src="js/ranking.js"></script>
     <script src="js/server.js"></script>
+    <script src="js/cashier.js"></script>
+    <script src="js/reveal.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/radio.js"></script>
     <script src="js/badges.js"></script>

@@ -162,7 +162,8 @@ function drawHud(px, py, now) {
   drawTools();
   const cop = policeMode();
   set('stars', cop ? kills + (kills === 1 ? ' captura' : ' capturas') : '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
-  set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : foot ? 'FÔLEGO' : 'GASOLINA', txt);
+  set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : foot ? 'FÔLEGO' : P.kind === 'dragao' ? 'BATERIA' : 'GASOLINA', txt);
+  dragonButtons();
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';
@@ -175,7 +176,7 @@ function drawHud(px, py, now) {
   set(
     'fx',
     P.fuel <= 0 && !foot
-      ? 'Acabou a gasolina!'
+      ? (P.kind === 'dragao' ? 'Acabou a bateria!' : 'Acabou a gasolina!')
       : P.fuel < 28 && !foot && bust <= 0.2
         ? 'Gasolina acabando!'
         : bust > 0.2

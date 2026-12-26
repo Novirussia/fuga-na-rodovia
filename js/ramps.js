@@ -61,10 +61,18 @@ function land(alive) {
   thud();
   for (let i = 0; i < 10; i++) smoke(P.x + rnd(-20, 20), P.y + rnd(-16, 16), BIOMES[biome].snow ? '#eef4fa' : '#b9b2a6', rnd(8, 15));
   sparks(P.x, P.y, 10);
+  const byWill = P.hopping;
+  P.hopping = false;
   if (!alive) return;
   const { y, dir } = P.from,
     over_ = units.some((u) => u.block && (u.y - y) * dir > 0 && (P.y - u.y) * dir > 0);
-  if (over_) {
+  if (byWill) {
+    /* salto por habilidade não rende pontos: senão era só ficar pulando */
+    if (over_) {
+      say('VOOU POR CIMA DO BLOQUEIO!');
+      radio('voo');
+    }
+  } else if (over_) {
     flights++;
     score += 600;
     say('VOOU POR CIMA DO BLOQUEIO! + 600');

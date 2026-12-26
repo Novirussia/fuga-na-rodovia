@@ -30,6 +30,7 @@ function moveCamera(px, py, now, s) {
   const goal = menu
     ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
     : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (P.air ? 0.68 : 1), up: 0 };
+  if (reveal) revealCamera(goal);
   if (P.air && !menu) goal.pitch = 0.7;
   if (foot && !menu) {
     /* a pé a câmera desce; na prisão chega bem perto e gira devagar */
@@ -306,6 +307,8 @@ function draw(k, fd, now) {
   drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
   drawVillage(now);
+  drawDragon(px, py, ph, now);
+  if (reveal) drawReveal(px, py, ph, now);
   drawEffects(px, py, ph, now);
   if (season && season.scene) season.scene(now, pal);
   drawWeather(pal.air, now);

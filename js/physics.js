@@ -268,7 +268,7 @@ function drivePlayer(dt, alive) {
   if (alive && !policeMode()) {
     if (P.fuel < 25 && !P.warned) radio('gasolina');
     P.warned = P.fuel < 25;
-    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4));
+    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4) * (P.kind === 'dragao' ? 0.75 : 1));
     if (P.fuel <= 0) P.nitro = 0;
   }
   const dry = P.fuel <= 0;
@@ -283,7 +283,7 @@ function drivePlayer(dt, alive) {
   const slip = drive(
     P,
     dt,
-    alive ? control(dt) * (P.air ? 0.3 : 1) : 0,
+    alive ? (dragon.pilot > 0 && hasDragon() && !P.giveUp ? pilotSteer(dt) : control(dt)) * (P.air ? 0.3 : 1) : 0,
     alive && !dry && !P.air && !braking ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
     max,
     drift ? P.turn * 1.2 : P.turn,
@@ -300,6 +300,7 @@ function drivePlayer(dt, alive) {
     if (sp > 160)
       for (const q of [-10, 10]) skids.push({ x: P.x - fx * 17 - fy * q, y: P.y - fy * 17 + fx * q, dx: -P.vx * dt * 1.3, dy: -P.vy * dt * 1.3, life: 2 });
   }
+  if (alive) updateDragon(dt);
   updateRamps(dt, alive);
   if (Math.abs(slip) > 75 && sp > 150 && !P.air) {
     if (alive && !policeMode()) score += Math.abs(slip) * dt * 0.25;
@@ -659,17 +660,7 @@ function update(dt) {
   shots = shots.filter((s) => s.life > 0);
   for (const s of skids) s.life -= dt;
   while (skids.length && (skids[0].life <= 0 || skids.length > 320)) skids.shift();
-  for (const p of parts) {
-    p.life -= dt;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.a += p.va * dt;
-    const k = Math.exp(-(p.t === 2 ? 3 : 1.5) * dt);
-    p.vx *= k;
-    p.vy *= k;
-    if (p.t === 2) p.va *= k;
-  }
-  parts = parts.filter((p) => p.life > 0);
+  updateParts(dt);
 
   shake *= Math.exp(-7 * dt);
   pulse -= dt;
@@ -691,4 +682,18 @@ function update(dt) {
     else if (bust >= 1) startArrest('preso');
     else if (dry && !P.giveUp && !P.air && Math.hypot(P.vx, P.vy) < (P.dryT > 5 ? 900 : P.dryT > 2 ? 170 : 45)) leaveCar(); // batida não o mantém preso no carro
   }
+}
+/* faíscas, fumaça e pedaços soltos */
+function updateParts(dt) {
+  for (const p of parts) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.a += p.va * dt;
+    const k = Math.exp(-(p.t === 2 ? 3 : 1.5) * dt);
+    p.vx *= k;
+    p.vy *= k;
+    if (p.t === 2) p.va *= k;
+  }
+  parts = parts.filter((p) => p.life > 0);
 }

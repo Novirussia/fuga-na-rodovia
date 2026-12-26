@@ -184,6 +184,7 @@ for (const b of document.querySelectorAll('.openShop'))
     notice = trial = null;
     renderShop();
     $('shop').hidden = false;
+    openCashier();
   };
 for (const b of document.querySelectorAll('#shopTabs button'))
   b.onclick = () => {
@@ -224,7 +225,7 @@ function loop(now) {
     renderHome();
   }
   if (now < due - 2) return;
-  const gap = 1000 / (state === 'menu' ? 30 : 60);
+  const gap = 1000 / (state === 'menu' && !reveal ? 30 : 60);
   due = Math.max(due + gap, now + gap / 2);
   if (state !== 'menu') restAt = now;
   else if (now - restAt > 4000) quiet();
@@ -246,6 +247,7 @@ function loop(now) {
     if (state !== 'menu') update(STEP);
     acc -= STEP;
   }
+  if (reveal) stepReveal(fd);
   draw(state === 'menu' ? 1 : acc / STEP, fd, now);
 }
 requestAnimationFrame((now) => {

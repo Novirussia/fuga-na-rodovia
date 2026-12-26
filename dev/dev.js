@@ -67,6 +67,7 @@ async function devOpen() {
     data.police = await devCall('dev_police');
     data.purchases = await devCall('dev_purchases');
     data.fair = await devCall('dev_fair');
+    data.orders = await devCall('dev_orders');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
@@ -76,6 +77,26 @@ async function devOpen() {
   if (!devBox.hidden) devPanel(data);
 }
 
+/* vendas em dinheiro real. Devolver o dinheiro é feito no provedor; aqui só sai o carro */
+function devOrders(root, list) {
+  root.textContent = '';
+  make('h3', '', 'Vendas em dinheiro real', root);
+  if (!list.length) make('p', 'info', 'Nenhuma ainda.', root);
+  for (const q of list) {
+    const line = make('div', 'dev-row', null, root);
+    make('span', '', q.at + ' · ' + q.player + ' (' + q.code + ') · ' + reais(q.cents) + ' · ' + q.status + (q.live ? '' : ' · teste'), line);
+    if (q.status !== 'pago') continue;
+    const b = make('button', '', 'Retirar carro', line);
+    b.onclick = async () => {
+      if (b.textContent !== 'Confirmar?') return (b.textContent = 'Confirmar?');
+      try {
+        devOrders(root, await devCall('dev_orders', { p_revoke: q.id }));
+      } catch (e) {
+        b.textContent = 'Falhou';
+      }
+    };
+  }
+}
 /* suspeitos de trapaça, partidas em análise e apelidos */
 function devFair(root, fair_) {
   root.textContent = '';
@@ -113,6 +134,7 @@ function itemName(item) {
   const [kind, a, b, c] = item.split(':'),
     car = (id) => (CARS.find((q) => q.id === id) || { name: id }).name;
   if (kind === 'carro') return car(a);
+  if (kind === 'dinheiro real') return car(a) + ' (dinheiro real)';
   if (kind === 'melhoria') return car(a) + ', ' + (UPS.find(([k]) => k === b) || [0, b])[1] + ' nível ' + c;
   if (kind === 'personagem') return (BODY[a] || { title: a }).title + ' nível ' + b;
   if (LOOKS[kind]) return LOOKS[kind].title + ' ' + (LOOKS[kind].list[a] || [a])[0];
@@ -163,6 +185,7 @@ function devPanel(data) {
   bars('Trapaças barradas', data.blocked);
 
   devFair(make('div', '', null, root), data.fair);
+  devOrders(make('div', '', null, root), data.orders);
   make('h3', '', 'Últimas compras', root);
   if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);
   for (const q of data.purchases) {
@@ -228,9 +251,26 @@ function devControls(root, data) {
     box,
     'Liberar todos os carros',
     garage(() => {
-      for (const c of CARS) save.owned[c.id] = save.owned[c.id] || {};
+      for (const c of CARS) if (!c.real) save.owned[c.id] = save.owned[c.id] || {};
     }),
   );
+  if (state === 'menu') {
+    add(box, 'Ver entrega do Dragão E9', () => {
+      root.closest('#dev').hidden = true;
+      save.owned.dragao = save.owned.dragao || {};
+      save.car = 'dragao';
+      showReveal('TESTE-SEM-VALOR');
+    });
+    if (save.owned.dragao)
+      add(
+        box,
+        'Tirar Dragão E9',
+        garage(() => {
+          delete save.owned.dragao;
+          if (save.car === 'dragao') save.car = 'classico';
+        }),
+      );
+  }
   const level = (v) =>
     garage(() => {
       const c = CARS.find((c) => c.id === save.car);

@@ -70,6 +70,7 @@ const FACTORY = {
   picape: { cor: ['#4a505e', '#3b404c'], faixa: ['#e02a20'] },
   blindada: { cor: ['#5b6340', '#4c5436'] },
   hiper: { cor: ['#7d1fd6'] },
+  dragao: { cor: ['#e8500f'] },
   monstro: { cor: ['#d81e68'] },
 };
 const lookColor = (kind, id) => (id && LOOKS[kind].list[id] ? LOOKS[kind].list[id][1] : null);
