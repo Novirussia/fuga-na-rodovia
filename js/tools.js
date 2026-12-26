@@ -35,6 +35,7 @@ const deny = (text) => {
 };
 function callBackup() {
   if (state !== 'play' || !policeMode()) return;
+  if (foot) return deny('Volte para a viatura');
   if (tools.backup > 0) return deny('Reforço em ' + Math.ceil(tools.backup) + 's');
   if (allies.length >= TOOL.maxAllies) return deny('Todas as viaturas já estão na rua');
   tools.backup = TOOL.backupEvery;
@@ -53,6 +54,7 @@ function callBackup() {
 /* faixa de spikes bem na frente do fugitivo */
 function dropSpikes() {
   if (state !== 'play' || !policeMode()) return;
+  if (foot) return deny('Volte para a viatura');
   const c = target();
   if (tools.spikes <= 0) return deny('Sem spikes. Pegue o item S');
   if (!c || Math.abs(c.y - P.y) > 1300) return deny('Fugitivo longe demais');
@@ -65,6 +67,7 @@ function dropSpikes() {
 /* viaturas fecham o lado em que ele está e os spikes fecham o outro */
 function setBlock() {
   if (state !== 'play' || !policeMode()) return;
+  if (foot) return deny('Volte para a viatura');
   const c = target();
   if (tools.blocks <= 0) return deny('Sem bloqueio. Pegue o item B');
   if (!c || Math.abs(c.y - P.y) > 1300) return deny('Fugitivo longe demais');
@@ -136,7 +139,7 @@ function updateAllies(dt, alive) {
         sparks(a.x, a.y, 8);
       }
     hitProps(a);
-    collide(P, a);
+    if (!foot) collide(P, a);
     if (c) {
       const h = collide(a, c);
       if (h > 60) c.hp -= h * 0.075 * a.t.dmg;

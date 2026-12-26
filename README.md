@@ -12,7 +12,7 @@ Abra `index.html` no navegador.
 
 **Modo fugitivo:** o carro acelera sozinho. Pegue galões para não ficar sem gasolina, use as caixas de itens, salte nas rampas para passar por cima dos bloqueios e destrua viaturas para ganhar dinheiro.
 
-**Modo polícia:** você dirige a viatura. Bata nos fugitivos até eles pararem, antes que o tempo acabe. Cada captura dá mais tempo.
+**Modo polícia:** você dirige a viatura. Bata nos fugitivos até eles pararem, antes que o tempo acabe. Cada captura dá mais tempo. Alguns descem do carro e correm: vá atrás a pé, com o taser, e com a pistola se o suspeito estiver armado.
 
 O dinheiro compra carros, melhorias e itens de visual na loja.
 

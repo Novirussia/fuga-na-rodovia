@@ -142,23 +142,27 @@ function drawHud(px, py, now) {
     g.fillRect(0, 0, W, H);
   }
 
+  drawAim();
   drawGhostNote(px, py);
   drawClown(px, py, now);
   set('score', Math.floor(score), txt);
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
-  if (foot && !arrest) {
+  if (policeMode()) {
+    if (suspect && !suspect.held) arrow(suspect.x, suspect.y, '#ff4438', '!');
+  } else if (foot && !arrest) {
     if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
     else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, itemColor('G'), electric() ? '⚡' : 'G');
   }
-  const armedNow = Boolean(foot && !arrest && bodyLevel('arma'));
+  const armedNow = Boolean(foot && !foot.cop && !arrest && (bodyLevel('arma') || hasSword()));
   set('hpLabel', foot ? 'VIDA' : 'LATARIA', txt);
   set('bDrift', foot ? 'CORRER' : 'DRIFT', txt);
   set('bGiveUp', canSurrender() ? (!foot && P.giveUp ? 'CONTINUAR' : 'SE RENDER') : '', (e, v) => ((e.hidden = !v), v && (e.textContent = v)));
-  set('bFire', armedNow ? 'ATIRAR ' + foot.ammo : '', (e, v) => {
+  set('bFire', mayShoot() ? (P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? SERVICE.mag)) : onFootCop() ? (foot.volt > 0 ? 'TASER\n' + Math.ceil(foot.volt) + 's' : 'TASER') : armedNow ? (swordTurn() ? 'GOLPEAR' : P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)) + '/' + (foot.ammo - (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)))) : '', (e, v) => {
     e.hidden = !v;
     e.textContent = v;
   });
+  set('msg', onFootCop(), () => $('game').classList.toggle('patrol', onFootCop()));
   set('game', Boolean(arrest), (e, v) => e.classList.toggle('arrest', v));
   updateRadio();
   drawTools();

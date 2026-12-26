@@ -1458,3 +1458,42 @@ body.cop #tools {
 .credit a {
   color: inherit;
 }
+
+/* ---------- aparência do personagem ---------- */
+.stage.hero canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.stage.hero .name {
+  color: #aeb6c6;
+  font-size: 13px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.chip {
+  padding: 9px 13px;
+  border: 1px solid #ffffff2e;
+  border-radius: 18px;
+  background: #2b3448;
+  color: var(--paper);
+  font: 14px var(--body);
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--ink);
+}
+.look .pick {
+  margin-top: 14px;
+}
+#bFire {
+  white-space: pre-line;
+}
+/* policial a pé: some o que é da viatura */
+#game.patrol > :is(#tools, #bBrake) {
+  visibility: hidden;
+}

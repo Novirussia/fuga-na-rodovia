@@ -185,6 +185,7 @@ function loadSave() {
       stats: d.stats || {},
       looks: d.looks || {},
       body: d.body || {},
+      hero: d.hero || {},
       troll: Boolean(d.troll),
     };
   } catch (e) {}

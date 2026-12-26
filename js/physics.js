@@ -277,7 +277,7 @@ function drivePlayer(dt, alive) {
   let max = P.nitro > 0 ? P.vmax * (1.42 + 0.08 * push) : P.vmax * (1 + (DRAGON.boost - 1) * push);
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
-  const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b)));
+  const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b || pullOver())));
   if (braking) max = 60;
   if (!alive || dry) max = 0;
   const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1) * wetGrip();
@@ -401,7 +401,7 @@ function update(dt) {
     }
   }
   let touching = false;
-  if (foot) footCars(dt, alive);
+  if (foot && !foot.cop) footCars(dt, alive);
   else for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
       lead = Math.min(d / 900, 0.55),
@@ -477,7 +477,12 @@ function update(dt) {
     if (h) {
       touching = true;
       if (h > 80) {
-        hurt(Math.min(22, h * 0.022 * c.t.dmg * harm()));
+        /* o blindado empurra encostado: conta uma batida de cada vez, e com teto menor */
+        const heavy = c.t.model === POLICE.tank;
+        if (!heavy || T - (c.hitAt ?? -9) > 0.6) {
+          c.hitAt = T;
+          hurt(Math.min(heavy ? 9 : 22, h * 0.022 * c.t.dmg * harm()));
+        }
         c.hp -= h * (P.shield > 0 ? 0.3 : 0.09) * (drift ? 1.5 : 1);
       }
     }
@@ -620,9 +625,11 @@ function update(dt) {
         P.flat = 0;
         say(foot ? 'CURATIVO!' : 'REPARO!');
       } else if (o.k === 'O') {
-        if (foot) for (let i = 0; i < 7; i++) oils.push({ x: P.x + rnd(-45, 45), y: P.y + rnd(-45, 45), life: 9 });
+        const w = foot && !foot.cop && WEAPONS[bodyLevel('arma')];
+        if (w) foot.ammo += w.mag;
+        else if (foot) for (let i = 0; i < 7; i++) oils.push({ x: P.x + rnd(-45, 45), y: P.y + rnd(-45, 45), life: 9 });
         else P.oil = 3;
-        say('ÓLEO NA PISTA!');
+        say(w ? 'MUNIÇÃO! + ' + w.mag + ' tiros' : 'ÓLEO NA PISTA!');
       } else {
         pulse = 0.5;
         say('PULSO!');
@@ -672,7 +679,10 @@ function update(dt) {
     bust = clamp(bust + dt * (sp < 120 && touching && !(P.ghost > 0) ? 0.6 : -0.5), 0, 1);
     siren();
     if (foot) {
-      if (P.hp <= 0) startArrest('ferido');
+      if (foot.cop) {
+        if (P.hp <= 0) over('Policial ferido');
+        else if (clock_ <= 0) over('O fugitivo escapou');
+      } else if (P.hp <= 0) startArrest('ferido');
     } else if (P.hp <= 0) {
       flash = 0.25;
       explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { model: P.model } });

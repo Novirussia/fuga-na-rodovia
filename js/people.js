@@ -63,7 +63,7 @@ function cord(m, pts, r, col, mat = MATTE, n = 6, r2 = r) {
 
 /* ---------- cabeça ---------- */
 const FACE_ROWS = [-1, -0.97, -0.9, -0.8, -0.7, -0.61, -0.54, -0.47, -0.41, -0.34, -0.26, -0.18, -0.1, -0.02, 0.06, 0.14, 0.22, 0.31, 0.42, 0.55, 0.69, 0.82, 0.92, 0.98, 1];
-const FACE_COLS = 30;
+const FACE_COLS = 38;
 /* ponto do rosto: "a" gira a partir do nariz, "v" sobe do queixo (-1) ao topo (1) */
 function faceAt(a, v, off = 0) {
   const w = Math.abs(wrap(a)),
@@ -110,7 +110,7 @@ const cover = (m, mask, thick, col, mat = MATTE) => {
 const hairline = (w, v) => ramp(-0.12, 0.1, v - (0.52 - 0.3 * ramp(0.75, 1.3, w) + 0.12 * bell(w, 1.62, 0.25) - 0.8 * ramp(1.85, 2.3, w)));
 const beardMask = (w, v) =>
   ramp(1.5, 1.2, w) * ramp(0, -0.14, v + 0.24 - 0.22 * ramp(0.45, 1.1, w)) * (1 - 0.95 * bell(w, 0, 0.3) * bell(v, -0.51, 0.08));
-function headMesh(skin, wear, { eyes = '#3a2415', brow = '#23150d', lips = 0.4 } = {}) {
+function headMesh(skin, wear, { eyes = '#3a2415', brow = '#23150d', lips = 0.4, lashes = false } = {}) {
   const base = rgb(skin),
     dark = base.map((v, i) => v * [0.8, 0.66, 0.62][i]),
     lip = base.map((v, i) => v * [0.86, 0.6, 0.58][i]);
@@ -127,10 +127,12 @@ function headMesh(skin, wear, { eyes = '#3a2415', brow = '#23150d', lips = 0.4 }
     for (const s of [-1, 1]) {
       const p = (a, v, off) => faceAt(s * a, v, off),
         [ex, ey, ez] = p(0.42, 0.1, -0.3);
-      m.ball(ex, ey, ez, 0.56, '#f3f1ec', SATIN, 12);
+      m.ball(ex, ey, ez, 0.63, '#f6f4ef', SATIN, 14);
       const look = (r, out, col, mat) => m.ball(ex + 0.93 * out, ey, ez + s * 0.16 * out, r, col, mat, 10);
-      look(0.31, 0.32, eyes, SATIN);
-      look(0.17, 0.49, '#07080a', GLASS);
+      look(0.39, 0.33, eyes, SATIN);
+      look(0.23, 0.5, '#07080a', GLASS);
+      m.ball(ex + 0.93 * 0.68, ey + 0.17, ez + s * 0.16 * 0.68 - 0.1, 0.085, '#ffffff', LIT, 6); // brilho do olho
+      if (lashes) cord(m, [p(0.18, 0.15, 0.16), p(0.44, 0.255, 0.3), p(0.74, 0.17, 0.2)], 0.13, '#0d0806', MATTE, 5, 0.05);
       cord(m, [p(0.19, 0.12, 0.06), p(0.3, 0.215, 0.2), p(0.46, 0.225, 0.2), p(0.66, 0.11, 0.06)], 0.12, tone(base, [0.08, 0.05, 0.04], 0.55), MATTE, 5); // pálpebra
       cord(m, [p(0.2, 0.02, 0.05), p(0.42, -0.02, 0.12), p(0.64, 0.05, 0.05)], 0.09, dark, MATTE, 5);
       cord(m, [p(0.15, 0.31, 0.06), p(0.36, 0.4, 0.1), p(0.66, 0.33, 0.04)], 0.19, brow, MATTE, 6, 0.1);
@@ -193,9 +195,19 @@ function hand(m, y, col) {
   }
   cord(m, [[0.55, y - 0.25, -0.1], [1.05, y - 0.75, -0.25], [1.05, y - 1.35, -0.45]], 0.27, col, MATTE, 6, 0.2);
 }
+/* dobras do tecido: meias-luas em volta do membro */
+const foldTone = (hex, k) => tone(rgb(hex), rgb(k < 0 ? '#000000' : '#ffffff'), Math.abs(k));
+const creases = (m, col, list) => {
+  for (const [y, rx, rz, from, slant] of list)
+    cord(m, Array.from({ length: 9 }, (_, i) => {
+      const a = from + (i / 8) * 2.7;
+      return [Math.cos(a) * rx, y + Math.sin((i / 8) * Math.PI) * slant, Math.sin(a) * rz];
+    }), 0.17, foldTone(col, -0.13), MATTE, 5, 0.04);
+};
 const upperArm = (col, patch) =>
   new Mesh((m) => {
-    turn(m, [[1.15, -0.1, 0.25, 0.2], [0.85, 0, 0.9, 0.75], [0, 0, 1.34, 1.16], [-1.2, 0, 1.36, 1.2], [-2.6, 0, 1.2, 1.1], [-4.2, 0, 1.08, 1.02], [-5.3, 0, 1, 0.92], [-5.8, 0, 0.5, 0.5]], col, { fold: 0.03 });
+    turn(m, [[1.1, -0.1, 0.25, 0.2], [0.8, 0, 0.95, 0.8], [0, 0, 1.42, 1.2], [-1.1, 0.02, 1.46, 1.26], [-2.3, 0.08, 1.26, 1.1], [-3.5, 0.06, 1.12, 1], [-4.6, 0, 0.98, 0.9], [-5.3, 0, 0.98, 0.9], [-5.8, 0, 0.5, 0.5]], col, { fold: 0.03 });
+    creases(m, col, [[-4.2, 1.04, 0.96, -1.2, 0.5], [-4.9, 1, 0.92, -0.9, -0.4], [-0.6, 1.44, 1.24, 0.4, -0.7]]);
     if (patch) {
       m.box(0, -1.7, 1.24, 1.5, 1.5, 0.25, patch, SATIN, 0.75);
       m.box(0, -1.3, 1.36, 0.7, 0.7, 0.2, '#24407f', SATIN);
@@ -207,7 +219,8 @@ const foreArm = (sleeve, skin, { bare = false, watch } = {}) =>
       turn(m, [[0.8, 0, 0.7, 0.7], [0, 0, 1.0, 0.98], [-1.2, 0, 1.05, 1], [-3.2, 0, 0.72, 0.68], [-4.6, 0, 0.6, 0.5]], skin);
       turn(m, [[0.9, 0, 0.8, 0.8], [0.3, 0, 1.2, 1.15], [-0.5, 0, 1.26, 1.22], [-0.9, 0, 1.15, 1.1], [-0.8, 0, 0.9, 0.9]], sleeve, { fold: 0.05 });
     } else {
-      turn(m, [[0.9, 0, 0.55, 0.55], [0.4, 0, 0.98, 0.94], [-1, 0, 1.12, 1.06], [-2.8, 0, 0.96, 0.92], [-3.7, 0, 0.96, 0.9]], sleeve, { fold: 0.045 });
+      turn(m, [[0.9, 0, 0.55, 0.55], [0.4, 0, 1, 0.94], [-0.9, 0.06, 1.18, 1.06], [-2.2, 0.02, 0.98, 0.9], [-3.1, 0, 0.84, 0.78], [-3.7, 0, 0.92, 0.86]], sleeve, { fold: 0.045 });
+      creases(m, sleeve, [[-0.2, 1.08, 1, -1.4, 0.4], [-2.6, 0.92, 0.86, 0.6, 0.35], [-3.1, 0.86, 0.8, -1.6, -0.3]]);
       turn(m, [[-3.5, 0, 0.92, 0.86], [-3.65, 0, 1.0, 0.94], [-4.25, 0, 0.94, 0.88], [-4.35, 0, 0.6, 0.55]], sleeve, { n: 12 });
     }
     if (watch) turn(m, [[-4.0, 0, 0.7, 0.62], [-4.1, 0, 0.82, 0.74], [-4.5, 0, 0.82, 0.74], [-4.6, 0, 0.7, 0.62]], watch, { mat: SATIN, n: 10 });
@@ -215,7 +228,8 @@ const foreArm = (sleeve, skin, { bare = false, watch } = {}) =>
   });
 const thighMesh = (col, extra) =>
   new Mesh((m) => {
-    turn(m, [[1.5, 0, 0.6, 0.6], [0.9, 0, 1.6, 1.4], [-0.6, -0.05, 1.98, 1.66], [-2.6, 0, 1.75, 1.52], [-4.6, 0.05, 1.42, 1.34], [-6.1, 0.12, 1.32, 1.24], [-7.1, 0.05, 0.9, 0.85]], col, { fold: 0.028 });
+    turn(m, [[1.5, 0, 0.6, 0.6], [0.9, 0, 1.6, 1.4], [-0.6, -0.08, 2.02, 1.68], [-2.4, 0, 1.8, 1.54], [-4.4, 0.05, 1.4, 1.3], [-5.6, 0.14, 1.28, 1.2], [-6.3, 0.16, 1.32, 1.22], [-7.1, 0.05, 0.9, 0.85]], col, { fold: 0.028 });
+    creases(m, col, [[-0.9, 1.98, 1.66, -0.9, 0.7], [-5.2, 1.36, 1.26, 1.9, 0.5], [-5.9, 1.36, 1.24, 1.7, -0.4]]);
     if (extra) extra(m);
   });
 /* pé: cabedal, bico, sola e cadarço */
@@ -225,9 +239,10 @@ function foot3d(m, col, sole, toe, lace) {
   if (toe) turn(m, [[2.3, -5.82, 0.62, 1.16], [3.15, -5.92, 0.5, 0.96], [3.68, -5.98, 0.22, 0.42]], toe, { mat: SATIN, along: true, n: 12 });
   if (lace) for (let i = 0; i < 3; i++) cord(m, [[0.85 + i * 0.5, -4.52 - i * 0.24, -0.62], [0.95 + i * 0.5, -4.3 - i * 0.24, 0], [0.85 + i * 0.5, -4.52 - i * 0.24, 0.62]], 0.13, lace, MATTE, 5);
 }
-const shinMesh = (col, { shoes, sole, toe, lace, boot }) =>
+const shinMesh = (col, { shoes, sole, toe, lace, boot, short }) =>
   new Mesh((m) => {
-    turn(m, [[1, 0.1, 0.8, 0.8], [0.3, 0.12, 1.3, 1.22], [-1.4, -0.12, 1.36, 1.24], [-3, -0.08, 1.16, 1.1], [-4.1, 0, 1.12, 1.08], [-4.75, 0, boot ? 1.1 : 1.32, boot ? 1.05 : 1.2], [-4.95, 0, 0.8, 0.8]], col, { fold: 0.04 });
+    turn(m, [[1, 0.1, 0.8, 0.8], [0.3, 0.14, 1.26, 1.18], [-1.4, -0.22, 1.4, 1.22], [-3, -0.1, 1.1, 1.02], [-4, 0, 1.06, 1], [-4.75, 0, boot ? 1.1 : 1.32, boot ? 1.05 : 1.2], [-4.95, 0, 0.8, 0.8]], col, { fold: 0.04 });
+    if (!short) creases(m, col, [[-0.1, 1.3, 1.22, 1.8, 0.4], [-3.7, 1.14, 1.08, -1.3, 0.4], [-4.25, 1.2, 1.12, 0.2, -0.3]]);
     if (boot) {
       turn(m, [[-2.7, -0.05, 1, 1], [-2.75, -0.05, 1.3, 1.24], [-3.2, -0.05, 1.3, 1.24], [-4.4, -0.05, 1.2, 1.12], [-5.6, 0, 1.2, 1.1]], shoes, { mat: SATIN });
       for (let i = 0; i < 4; i++) m.box(1.16, -3.4 - i * 0.42, 0, 0.3, 0.14, 1, '#3a3f4b', SATIN);
@@ -236,12 +251,12 @@ const shinMesh = (col, { shoes, sole, toe, lace, boot }) =>
   });
 
 /* ---------- tronco ---------- */
-const CHEST = [[0.5, 0, 1.9, 2.55], [1.8, 0, 1.92, 2.52], [3.6, 0.05, 2.1, 2.75], [5.4, 0.1, 2.35, 3.2], [7, 0.05, 2.3, 3.55], [8.2, -0.1, 1.95, 3.45], [9, -0.2, 1.62, 2.6], [9.6, -0.25, 1.4, 1.7], [9.9, -0.25, 1.1, 1.2]];
+const CHEST = [[0.5, 0, 1.86, 2.5], [1.8, 0, 1.84, 2.4], [3.6, 0.06, 2.06, 2.68], [5.4, 0.14, 2.38, 3.2], [7, 0.1, 2.36, 3.6], [8.2, -0.1, 1.95, 3.45], [9, -0.2, 1.62, 2.6], [9.6, -0.25, 1.4, 1.7], [9.9, -0.25, 1.1, 1.2]];
 const grow = (rows, x, z = x) => rows.map(([y, c, rx, rz]) => [y, c, rx + x, rz + z]);
-const torsoMesh = (col, pants, belt, wear) =>
+const torsoMesh = (col, pants, belt, wear, rows = CHEST) =>
   new Mesh((m) => {
     turn(m, [[-2.6, 0, 0.5, 0.6], [-2.1, -0.05, 1.5, 1.9], [-0.8, -0.18, 2.12, 2.72], [0.4, -0.08, 2, 2.66], [1, 0, 1.8, 2.4]], pants, { n: 18, sq: 0.9 });
-    turn(m, CHEST, col, { n: 20, sq: 0.86, fold: 0.014 });
+    turn(m, rows, col, { n: 24, sq: 0.86, fold: 0.014 });
     turn(m, [[0.35, 0, 1.9, 2.5], [0.45, 0, 2.14, 2.8], [1.25, 0, 2.12, 2.78], [1.35, 0, 1.9, 2.5]], belt, { mat: SATIN, n: 20, k: 1, sq: 0.86 });
     m.box(2.12, 0.42, 0, 0.35, 0.9, 1.1, '#cfa23a', PAINT);
     if (wear) wear(m);
@@ -309,7 +324,7 @@ const officerLook = (skin, head, face) =>
   person({ skin, shirt: '#223c78', patch: '#e8c15a', pants: '#131d3c', shoes: '#0b0d12', boot: true, belt: '#0b0d12', watch: '#15181f', head: wearAll(head, policeCap), face, wear: vest('#111827', '#f4f5f7', 'POLICIA') });
 /* moletom com capuz, bolso, zíper e a mochila cheia de dinheiro */
 const hoodie = (col, dark, pack) => (m) => {
-  turn(m, [[0.1, 0, 2, 2.6], [0.2, 0, 2.22, 2.86], [0.9, 0, 2.24, 2.88], [1.3, 0, 2.05, 2.7]], dark, { n: 20, sq: 0.86 });
+  turn(m, [[0.1, 0, 2.05, 2.7], [0.2, 0, 2.36, 3], [1.45, 0, 2.36, 3], [1.6, 0, 2.05, 2.7]], dark, { n: 20, sq: 0.86 });
   cord(m, Array.from({ length: 17 }, (_, i) => {
     const a = (i / 16) * TAU;
     return [-0.35 + Math.cos(a) * 1.75, 9.35 + Math.cos(a) * -0.75, Math.sin(a) * 1.9];
@@ -319,9 +334,12 @@ const hoodie = (col, dark, pack) => (m) => {
   cord(m, [[1.75, 8.7, 0], [2.4, 7, 0], [2.52, 5.2, 0], [2.3, 3.6, 0]], 0.13, '#e9e4d8', SATIN, 5);
   for (const s of [-1, 1]) {
     cord(m, [[1.5, 8.7, s * 0.6], [2.45, 7.4, s * 0.75], [2.6, 5.9, s * 0.7]], 0.14, '#f4f5f7', MATTE, 5);
-    cord(m, [[-2.2, 8.2, s * 2], [-0.4, 9.35, s * 2.25], [1.5, 8.5, s * 2.2], [2.35, 6.6, s * 2.25], [1.7, 4, s * 2.75], [-0.6, 2.8, s * 2.8], [-2.4, 2.6, s * 2.2]], 0.42, '#1b1e26', SATIN, 6);
   }
-  if (!pack) return;
+  if (pack) moneyPack(m);
+};
+/* mochila cheia de dinheiro */
+const moneyPack = (m) => {
+  for (const s of [-1, 1]) cord(m, [[-2.2, 8.2, s * 2], [-0.4, 9.45, s * 2.25], [1.6, 8.6, s * 2.2], [2.55, 6.6, s * 2.25], [1.8, 4, s * 2.85], [-0.6, 2.8, s * 2.95], [-2.4, 2.6, s * 2.2]], 0.44, '#1b1e26', SATIN, 6);
   turn(m, [[1.4, -3.5, 0.9, 1.5], [1.7, -3.6, 1.5, 2.2], [4, -3.75, 1.75, 2.45], [6.4, -3.6, 1.55, 2.3], [7.6, -3.4, 1, 1.8], [7.9, -3.3, 0.4, 1]], '#23262f', { mat: SATIN, n: 16, sq: 0.7 });
   turn(m, [[2, -5, 0.4, 1.3], [2.3, -5.15, 0.6, 1.7], [4, -5.2, 0.6, 1.7], [4.5, -5, 0.35, 1.3]], '#2f3440', { mat: SATIN, n: 14, sq: 0.7 });
   cord(m, [[-4.6, 5.4, -2], [-5.2, 5.6, 0], [-4.6, 5.4, 2]], 0.13, '#ff7a1a', SATIN, 5);
@@ -403,14 +421,6 @@ const CAST = {
     },
   }),
 };
-const pistolMesh = new Mesh((m) => {
-  m.box(0, -1.1, 0, 0.95, 1.9, 0.62, '#111419', SATIN, 0.95);
-  m.box(1.2, 0.6, 0, 3.5, 0.85, 0.66, '#2a2e38', PAINT, 0.98, 0.8);
-  m.box(1.1, 0.25, 0, 2.9, 0.4, 0.56, '#111419', SATIN);
-  m.rod([2.8, 0.98, 0], [3.2, 0.98, 0], 0.2, '#07080a', SATIN, 8);
-  m.box(2.6, 1.45, 0, 0.25, 0.2, 0.15, '#07080a');
-  cord(m, [[0.6, 0.2, 0], [1, -0.4, 0], [1.6, -0.3, 0], [1.7, 0.2, 0]], 0.1, '#111419', SATIN, 5);
-});
 const cuffMesh = new Mesh((m) => {
   for (const s of [-1, 1]) cord(m, Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * TAU) * 0.85, 0.5, s * 0.95 + Math.sin((i / 12) * TAU) * 0.8]), 0.2, '#d5dbe4', PAINT, 6);
   m.rod([0, 0.5, -0.3], [0, 0.5, 0.3], 0.16, '#d5dbe4', PAINT, 6);
@@ -421,7 +431,7 @@ const cuffMesh = new Mesh((m) => {
 const P_ = ['hip', 'lean', 'tl', 'sl', 'tr', 'sr', 'ul', 'fl', 'ur', 'fr', 'tip', 'nod', 'ou', 'of', 'lo', 'tw'];
 const pose = (...v) => Object.fromEntries(P_.map((k, i) => [k, v[i] || 0]));
 const POSES = {
-  idle: pose(12.75, 0.03, 0.08, 0, -0.06, -0.14, 0.02, 0.32, -0.04, 0.26, 0, 0, 0.16, 0.02, 0.07),
+  idle: pose(12.75, 0.02, 0.15, 0.02, -0.1, -0.2, -0.04, 0.42, -0.1, 0.36, 0, 0, 0.2, -0.04, 0.09, 0.05),
   handsUp: pose(12.75, -0.05, 0.12, 0.05, -0.1, -0.2, 2.5, 3.05, 2.5, 3.05, 0, -0.05, 0.35, 0.1, 0.08),
   kneel: pose(7.7, 0.04, 0.08, -1.5, -0.04, -1.5, 2.35, 3.9, 2.35, 3.9, 0, 0.2, 0.62, -0.55, 0.12),
   kneelCuffed: pose(7.7, 0.2, 0.08, -1.5, -0.04, -1.5, -0.5, -0.75, -0.5, -0.75, 0, 0.5, 0.05, -0.6, 0.12),
@@ -477,6 +487,7 @@ function putPerson(who, x, y, z, yaw, q, o = {}) {
   chain(who.thigh, who.shin, 0, q.hip, 1.45, q.tr, q.sr, BONE.thigh, 1, q.lo, q.lo * 0.5);
   const twist = -q.tw;
   seg(who.torso, 0, q.hip, 0, -q.lean, { twist });
+  if (o.back) seg(o.back, 0, q.hip, 0, -q.lean, { twist });
   if (o.vest) seg(o.vest, 0, q.hip, 0, -q.lean, { twist });
   const up = (d) => [Math.sin(q.lean) * d, q.hip + Math.cos(q.lean) * d],
     [sf, su] = up(7.9),
@@ -488,6 +499,6 @@ function putPerson(who, x, y, z, yaw, q, o = {}) {
   const [ef, eu, ew] = chain(who.upper, who.fore, sf - sw, su, cw, q.ur, q.fr, BONE.upper, 1, q.ou, q.of);
   if (o.held) {
     const l = (BONE.fore + 1.2) * Math.cos(q.of);
-    seg(o.held, ef + Math.sin(q.fr) * l, eu - Math.cos(q.fr) * l, o.heldAt ?? ew + Math.sin(q.of) * l, o.heldAngle ?? 0, o.heldScale && { s: o.heldScale * s });
+    seg(o.held, ef + Math.sin(q.fr) * l - (o.heldBack || 0), eu - Math.cos(q.fr) * l, o.heldAt ?? ew + Math.sin(q.of) * l, o.heldAngle ?? 0, { twist: o.heldTwist || 0, ...(o.heldScale && { s: o.heldScale * s }) });
   }
 }

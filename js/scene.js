@@ -32,7 +32,8 @@ function moveCamera(px, py, now, s) {
     : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (P.air ? 0.68 : 1), up: 0 };
   if (reveal) revealCamera(goal);
   if (P.air && !menu) goal.pitch = 0.7;
-  if (foot && !menu) {
+  if (foot && foot.cop && suspect && suspect.held) Object.assign(goal, { dist: camDist * 0.24, pitch: 0.6, up: 6 });
+  else if (foot && !menu) {
     /* a pé a câmera desce; na prisão chega bem perto e gira devagar */
     goal.dist = camDist * 0.4;
     goal.pitch = 0.86;

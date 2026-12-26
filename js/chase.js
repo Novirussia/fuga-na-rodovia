@@ -16,6 +16,7 @@ const patrolCar = () => {
 };
 function resetChase() {
   runners = [];
+  suspect = null;
   clock_ = 60;
   nextRunner = 0.8;
 }
@@ -53,7 +54,7 @@ function spawnRunner() {
 function updateChase(dt, alive) {
   if (alive) {
     clock_ -= dt;
-    if (!runners.some((c) => !c.caught)) {
+    if (!suspect && !runners.some((c) => !c.caught)) {
       nextRunner -= dt;
       if (nextRunner <= 0) spawnRunner();
     }
@@ -110,13 +111,14 @@ function updateChase(dt, alive) {
       if (h > 90) hurt(h * 0.012);
     }
     if (c.hp < c.max * 0.6 && Math.random() < 0.25) smoke(c.x + Math.cos(c.a) * 14, c.y + Math.sin(c.a) * 14, '#30333a', rnd(6, 11));
-    if (alive && c.hp <= 0) capture(c);
+    if (alive && c.hp <= 0) (bails() ? bailOut : capture)(c);
   }
+  updateSuspect(dt, alive);
   updateAllies(dt, alive);
   runners = runners.filter((c) => (c.caught === undefined || c.caught > 0) && Math.abs(c.y - P.y) < 3200);
   /* óleo do fugitivo: a viatura desliza */
   P.slip = Math.max(0, (P.slip || 0) - dt);
-  if (!P.air) for (const o of oils) if (Math.hypot(o.x - P.x, o.y - P.y) < 30) P.slip = 0.9;
+  if (!P.air && !foot) for (const o of oils) if (Math.hypot(o.x - P.x, o.y - P.y) < 30) P.slip = 0.9;
 }
 function capture(c) {
   c.caught = 3.2;

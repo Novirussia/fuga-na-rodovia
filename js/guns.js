@@ -72,11 +72,7 @@ function updateGuns(dt, alive) {
     s.y += s.vy * dt;
     s.life -= dt;
     if (s.man) {
-      const o = officers.find((q) => !q.down && Math.hypot(q.x - s.x, q.y - s.y) < 15);
-      if (o) {
-        s.life = 0;
-        hitOfficer(o, s.damage);
-      }
+      manRound(s, ox, oy);
       continue;
     }
     for (const c of [...cops, ...units]) {

@@ -50,7 +50,7 @@ const TYPES = [
     w: 40,
     mass: 3.6,
     hp: 190,
-    dmg: 2.1,
+    dmg: 1,
     model: POLICE.tank,
   },
   {

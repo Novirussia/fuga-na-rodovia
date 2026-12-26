@@ -67,7 +67,7 @@ function walkPlayer(dt, alive) {
   foot.tired = !wind;
   foot.breath = clamp(foot.breath + dt * (sprint ? -0.3 / (1 + 0.35 * bodyLevel('folego')) : (want ? 0.13 : 0.3) * (1 + 0.2 * bodyLevel('folego'))), 0, 1);
   const a = Math.atan2(y, x),
-    v = want * (sprint ? FOOT.sprint : FOOT.run) * (foot.can ? 0.92 : 1) * (1 + 0.065 * bodyLevel('velocidade')),
+    v = want * (sprint ? FOOT.sprint : FOOT.run) * (foot.can ? 0.92 : 1) * (P.aimAt ? 0.8 : 1) * (1 + 0.065 * bodyLevel('velocidade')),
     k = 1 - Math.exp(-(arrest ? 7 : 11) * dt);
   P.vx += (Math.cos(a) * v - P.vx) * k;
   P.vy += (Math.sin(a) * v - P.vy) * k;
@@ -79,7 +79,10 @@ function walkPlayer(dt, alive) {
   walkCycle(P, sp, dt);
   if (alive) {
     foot.t += dt;
-    updateWeapon(dt, alive);
+    if (!foot.cop) {
+      updateWeapon(dt, alive);
+      updateSword(dt, alive);
+    }
     if (P.aimAt) face(P, P.aimAt.x, P.aimAt.y, dt * 2);
     dist += sp * dt;
     solidCars(P);
@@ -101,7 +104,7 @@ function walkCycle(o, sp, dt) {
 }
 /* gente não atravessa carro */
 function solidCars(o) {
-  for (const c of [...cops, ...units, ...(foot ? [foot.car] : [])]) {
+  for (const c of [...cops, ...units, ...(foot ? [foot.car, ...runners, ...allies] : [])]) {
     const ca = Math.cos(c.a),
       sa = Math.sin(c.a),
       dx = o.x - c.x,
@@ -242,7 +245,7 @@ function updateOfficers(dt, alive) {
     if (o.burst > 0 || o.aim > 0) {
       face(o, P.x, P.y, dt);
       o.vx = o.vy = 0;
-      o.goal = POSES.aim;
+      o.goal = o.tac ? POSES.long : POSES.aim;
       if (o.aim > 0) {
         o.aim -= dt;
         if (o.aim <= 0) {
@@ -418,14 +421,22 @@ function drawPeople(k, fd, now) {
     return [x, y];
   };
   for (const o of officers) {
-    const [x, y] = show(o, o.who, o.goal === POSES.aim ? { held: pistolMesh, heldAt: 0.2 } : {});
+    const [x, y] = show(o, o.who, o.goal === POSES.aim ? { held: ARMS.pistola, heldAt: 0.2 } : o.goal === POSES.long ? { held: ARMS.sub, heldAt: 1.1 } : {});
     if (o.aim > 0) aimLine(o, x, y, groundAt(x, y) + 20, now);
     if (o.stun > 0) for (let i = 0; i < 3; i++) billboard(CELL.star, x + Math.cos(now / 260 + i * 2.1) * 9, groundAt(x, y) + 13, y + Math.sin(now / 260 + i * 2.1) * 9, 4, '#ffe66d', 1, true, i);
   }
-  if (!foot) return;
-  P.goal = arrest ? P.goal : P.aimAt ? { ...runPose(P.step || 0, Math.hypot(P.vx, P.vy)), ul: 1.45, fl: 1.55, ur: 1.4, fr: 1.55 } : null;
+  drawSuspect(show, now);
+  if (!foot || foot.cop) return;
+  const gun = HOLD[bodyLevel('arma')],
+    busy = !arrest && gun && (P.aimAt || P.reloadT > 0),
+    walk = arrest ? null : runPose(P.step || 0, Math.hypot(P.vx, P.vy)),
+    /* na recarga a mão esquerda desce até o pente e volta */
+    dip = P.reloadT > 0 ? Math.sin(clamp(P.reloadT / WEAPONS[bodyLevel('arma')].reload, 0, 1) * Math.PI) : 0;
+  if (!arrest) P.goal = P.swingT > 0 ? { ...walk, ur: 1.5, fr: 1.65, ul: -0.5, fl: 0.4, tw: P.swingDir * 0.5 * (P.swingT / SWORD.rate - 0.5) } : busy ? { ...walk, ...gun.arms, ul: gun.arms.ul - dip * 0.9, fl: gun.arms.fl - dip * 0.35, lean: walk.lean - (P.kick || 0) * 0.08 } : bodyLevel('arma') > 1 && !foot.can ? { ...walk, ...CARRY } : null;
   const cuffed = arrest && arrest.cuff > 0.8,
-    [x, y] = show(P, null, foot.can ? { held: itemMesh('G'), heldScale: 0.36 } : cuffed ? { held: cuffMesh, heldAt: 0 } : {});
+    [x, y] = show(P, null, swordPose(foot.can ? { held: itemMesh('G'), heldScale: 0.36, ...(hasSword() && { back: swordOnBack }) } : cuffed ? { held: cuffMesh, heldAt: 0 } : arrest ? {} : heroGear(Boolean(busy), P.kick)));
+  if (P.muzzle > 0) addLight(x + Math.cos(P.a) * 18, groundAt(x, y) + 20, y + Math.sin(P.a) * 18, 130, '#ffcf70', 2.2);
+  drawSwing(x, y);
   if (!arrest) {
     decal(CELL.ring, x, y, 15 + Math.sin(now / 200), '#ffb224', 0.75, true);
     if (P.shield > 0) billboard(CELL.ring, x, groundAt(x, y) + 13, y, 22, '#b07cff', 0.9, true);
