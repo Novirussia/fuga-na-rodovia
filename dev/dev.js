@@ -372,7 +372,7 @@ function devControls(root, data) {
   box = group('Clima e hora');
   for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => (startWeather(kind, 60), (sky.hurry = T + 6))), sky.kind === kind);
   add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60), (sky.hurry = T + 6))), !sky.kind);
-  for (const [label, temp] of [['Calor de 38°', 38], ['Frio', 15]]) add(box, label, live(() => ((outside = { sky: 'limpo', temp, city: 'teste', at: performance.now() }), (sky.warm = false), (sky.melt = heat() * 0.5))));
+  for (const [label, temp] of [['Calor de 38°', 38], ['Frio', 15]]) add(box, label, live(() => ((outside = { sky: 'limpo', temp, at: performance.now() }), (sky.warm = false), (sky.melt = heat() * 0.5))));
   add(box, 'Noite', live(() => ((sky.sunset = T), (sky.sunrise = T + 110), (sky.hurry = T + 6))), sky.dark > 0.5);
   add(box, 'Dia', live(() => ((sky.sunset = T + 90), (sky.sunrise = T + 190), (sky.hurry = T + 6))), sky.dark <= 0.5);
   box = group('Chamar polícia');

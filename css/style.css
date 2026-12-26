@@ -1449,29 +1449,12 @@ body.cop #tools {
   }
 }
 
-/* ---------- clima da região ---------- */
-#regionBox select {
-  display: block;
-  width: 100%;
-  margin: 8px 0;
-  padding: 10px;
-  border: 1px solid #fff5;
-  border-radius: 6px;
-  background: #0b0e15;
-  color: var(--paper);
-  font: 16px system-ui, sans-serif;
-}
-#regionBox span {
-  display: block;
-  margin-top: 4px;
-}
-#regionBox .credit {
+.credit {
+  margin: 18px 0 0;
+  color: #8f97a8;
   font-size: 11px;
+  text-align: center;
 }
-#regionBox a {
-  color: #7fd6ff;
-}
-#regionBox {
-  box-sizing: border-box;
-  width: 100%;
+.credit a {
+  color: inherit;
 }
