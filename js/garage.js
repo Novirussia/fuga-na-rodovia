@@ -275,8 +275,14 @@ const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look), 288,
 let shopTab = 'carros';
 function renderShop() {
   $('wallet').textContent = cashFmt(save.money);
-  const list = $('list');
+  const list = $('list'),
+    at = $('shop').scrollTop; // a página não sai do lugar ao comprar
+  list.style.minHeight = list.offsetHeight + 'px';
   list.textContent = '';
+  queueMicrotask(() => {
+    list.style.minHeight = '';
+    $('shop').scrollTop = at;
+  });
   const el = (tag, cls, text, parent) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -288,6 +294,15 @@ function renderShop() {
     const n = el('div', 'notice', null, list);
     el('b', '', notice.title, n);
     for (const t of notice.lines) el('div', '', t, n);
+    n.setAttribute('role', 'status');
+    /* some sozinho, ou ao tocar */
+    const mine = notice,
+      close = () => {
+        if (notice === mine) notice = null;
+        for (const e of document.querySelectorAll('#list .notice')) if (notice === null) e.remove();
+      };
+    n.onclick = close;
+    mine.timer ||= setTimeout(close, 4500);
   }
   for (const b of document.querySelectorAll('#shopTabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === shopTab));
   if (shopTab === 'visual') return renderLooks(list, el);
@@ -354,7 +369,6 @@ function renderShop() {
 function changed() {
   persist();
   renderShop();
-  $('shop').scrollTop = notice ? 0 : $('shop').scrollTop;
   if (state === 'menu') reset();
   beep(880, 0.1);
 }

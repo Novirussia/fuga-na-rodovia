@@ -1501,3 +1501,24 @@ body.cop #tools {
 #game.patrol.alert #bBackup {
   visibility: visible;
 }
+/* aviso de compra: flutua embaixo, sem mexer na página */
+#list .notice {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  width: min(380px, calc(100% - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  transform: translateX(-50%);
+  background: #163a24;
+  box-shadow: 0 8px 24px #000a;
+}
+/* o dinheiro continua à vista enquanto a loja rola */
+#shopTop {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  padding: 10px 0;
+  background: #10141d;
+}

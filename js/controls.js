@@ -194,6 +194,7 @@ for (const b of document.querySelectorAll('#shopTabs button'))
   b.onclick = () => {
     shopTab = b.dataset.tab;
     notice = trial = null;
+    $('shop').scrollTop = 0;
     renderShop();
   };
 $('closeShop').onclick = () => {
