@@ -30,7 +30,7 @@ function bailOut(c) {
   const id = (kills + ((Math.random() * 3) | 0)) % SUSPECTS.length;
   suspect = car(c.x - Math.sin(c.a) * 26 * s, c.y + Math.cos(c.a) * 26 * s, s > 0 ? 0 : Math.PI, {
     ...{ ride: c, look: SUSPECTS[id], l: 11, w: 11, side: s, t: 0, wind: 1, weave: rnd(0, 6), step: 0 },
-    ...{ gun: kills >= 2 && Math.random() < 0.55, life: SERVICE.life, cool: rnd(1.5, 3), aim: 0, burst: 0, stun: 0, cuff: 0 },
+    ...{ gun: c.fired || (kills >= 2 && Math.random() < 0.55), life: SERVICE.life, cool: rnd(1.5, 3), aim: 0, burst: 0, stun: 0, cuff: 0 },
   });
   /* o galão cai longe do carro, para o lado que ele corre */
   c.vx *= 0.2; // para logo, senão o carro rola até o galão
@@ -227,6 +227,7 @@ function updateSuspect(dt, alive) {
       shots.push({ x, y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, life: 0.7 });
       part(3, x, y, 0, 0, 0.06, 6);
       gunshot(s);
+      openedFire(s);
     }
   } else {
     runAway(s, dt);

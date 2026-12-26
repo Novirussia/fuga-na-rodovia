@@ -35,10 +35,10 @@ const deny = (text) => {
 };
 function callBackup() {
   if (state !== 'play' || !policeMode()) return;
-  if (foot) return deny('Volte para a viatura');
+  if (foot && !underFire()) return deny('Volte para a viatura');
   if (tools.backup > 0) return deny('Reforço em ' + Math.ceil(tools.backup) + 's');
-  if (allies.length >= TOOL.maxAllies) return deny('Todas as viaturas já estão na rua');
-  tools.backup = TOOL.backupEvery;
+  if (allies.length >= (underFire() ? FIRE.maxAllies : TOOL.maxAllies)) return deny('Todas as viaturas já estão na rua');
+  tools.backup = backupEvery();
   /* metade das vezes vem a mais nova já liberada */
   const open = RESERVES.filter((r) => kills >= r.at),
     pick = Math.random() < 0.5 ? open[open.length - 1] : open[(Math.random() * open.length) | 0],
@@ -125,7 +125,8 @@ function updateAllies(dt, alive) {
     if (a.stun > 0) {
       a.a += 7 * dt * Math.min(a.stun, 1);
       drive(a, dt, 0, 0, 0, 0, 1);
-    } else drive(a, dt, clamp(diff * 3, -1, 1), a.t.acc * 1.7, top * (Math.abs(diff) > 1.6 ? 0.5 : 1), a.t.turn * 1.15, 6);
+    } else if (foot && far < 230) drive(a, dt, 0, 0, 0, 0, 7); // você está a pé: param em volta
+    else drive(a, dt, clamp(diff * 3, -1, 1), a.t.acc * 1.7, top * (Math.abs(diff) > 1.6 ? 0.5 : 1), a.t.turn * 1.15, 6);
     if (a.t.spiker && c && a.y < c.y - 60) {
       a.dropT -= dt;
       if (a.dropT <= 0) {
@@ -205,5 +206,5 @@ function drawTools() {
   label('bBackup', wait ? wait + 's' : 'PRONTO');
   label('bSpikes', 'x' + tools.spikes);
   label('bBlock', 'x' + tools.blocks);
-  $('bBackup').style.setProperty('--fill', 100 - (100 * tools.backup) / TOOL.backupEvery + '%');
+  $('bBackup').style.setProperty('--fill', 100 - (100 * tools.backup) / backupEvery() + '%');
 }

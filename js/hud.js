@@ -9,13 +9,13 @@ function set(id, v, fn) {
 const txt = (e, v) => (e.textContent = v);
 /* com o galão na mão: seta preta grande até o carro. Fora da tela ela aponta a direção;
    com o carro à vista, fica pulando em cima dele */
-function carArrow(c, me, px, py, rx, ry, now) {
+function carArrow(c, me, px, py, rx, ry, now, { col = '#000', label = 'SEU CARRO', size = 1 } = {}) {
   const seen = onScreen(c.x, c.y, -30),
     a = seen ? Math.PI / 2 : Math.atan2((c.y - py) * 0.85, c.x - px),
     top = seen && project(c.x, 40, c.y),
     x = seen ? top.x : clamp(me.x + Math.cos(a) * rx * 0.8, 40, W - 40),
     y = seen ? Math.max(130, top.y - 30 - Math.abs(Math.sin(now / 170)) * 12) : clamp(me.y + Math.sin(a) * ry * 0.8, 150, H - 40),
-    k = seen ? 1 : 1 + Math.sin(now / 160) * 0.08;
+    k = size * (seen ? 1 : 1 + Math.sin(now / 160) * 0.08);
   g.save();
   g.translate(x, y);
   g.save();
@@ -28,7 +28,7 @@ function carArrow(c, me, px, py, rx, ry, now) {
   g.strokeStyle = '#fff';
   g.lineWidth = 6;
   g.stroke();
-  g.fillStyle = '#000';
+  g.fillStyle = col;
   g.fill();
   g.restore();
   g.font = '700 13px system-ui,sans-serif';
@@ -37,9 +37,9 @@ function carArrow(c, me, px, py, rx, ry, now) {
   g.lineWidth = 4;
   g.strokeStyle = '#fff';
   g.fillStyle = '#000';
-  const ly = seen || Math.sin(a) < 0 ? (seen ? -36 : 40) : -40;
-  g.strokeText('SEU CARRO', 0, ly);
-  g.fillText('SEU CARRO', 0, ly);
+  const ly = seen || Math.sin(a) < 0 ? (seen ? -36 * size : 40 * size) : -40 * size;
+  g.strokeText(label, 0, ly);
+  g.fillText(label, 0, ly);
   g.restore();
 }
 /* setas, avisos de velocidade e painel, por cima da cena */
@@ -150,7 +150,7 @@ function drawHud(px, py, now) {
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   if (policeMode()) {
     if (suspect && !suspect.held) {
-      arrow(suspect.x, suspect.y, '#ff4438', '!');
+      carArrow(suspect, me, px, py, rx, ry, now, { col: '#e8281c', label: 'SUSPEITO', size: 0.72 });
       if (suspect.gas && !suspect.gas.held) arrow(suspect.gas.x, suspect.gas.y, itemColor('G'), 'G');
     }
   } else if (foot && !arrest) {
@@ -166,6 +166,7 @@ function drawHud(px, py, now) {
     e.textContent = v;
   });
   set('msg', onFootCop(), () => $('game').classList.toggle('patrol', onFootCop()));
+  set('tools', onFootCop() && underFire(), (e, v) => $('game').classList.toggle('alert', v));
   set('game', Boolean(arrest), (e, v) => e.classList.toggle('arrest', v));
   updateRadio();
   drawTools();

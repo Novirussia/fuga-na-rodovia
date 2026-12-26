@@ -102,6 +102,7 @@ function updateChase(dt, alive) {
         c.spikeT = rnd(6, 10);
       }
       if (level >= 4 && !c.model.armed) aimAt(c, dt, 480);
+      if (c.burst > 0) openedFire(c);
     }
     hitProps(c);
     trapRunner(c);

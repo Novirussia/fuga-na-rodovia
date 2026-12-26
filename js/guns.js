@@ -57,7 +57,7 @@ function updateGun(c, list, dt, fire) {
     y = c.y + Math.sin(c.a) * GUN.x + Math.sin(a) * 24,
     shot = { x, y, vx: Math.cos(a) * GUN.speed, vy: Math.sin(a) * GUN.speed, life: 0.5 };
   if (c === P) rounds.push(shot);
-  else shots.push({ ...shot, vx: shot.vx * 0.75, vy: shot.vy * 0.75, life: 0.65 });
+  else openedFire(c), shots.push({ ...shot, vx: shot.vx * 0.75, vy: shot.vy * 0.75, life: 0.65 });
   part(3, x, y, c.vx, c.vy, 0.07, 13);
   if (AC && !muted && shotSound !== undefined) playAt(shotSound, c.x, c.y, 0.14, rnd(1.2, 1.32));
   else gunshot(c);
@@ -65,12 +65,17 @@ function updateGun(c, list, dt, fire) {
 function updateGuns(dt, alive) {
   if (P.model && P.model.armed) updateGun(P, [...cops, ...units.filter((u) => !u.ally)], dt, alive && !foot);
   for (const c of runners) if (!c.caught && c.model.armed) updateGun(c, foot ? [] : [P, ...allies], dt, alive);
+  returnFire(dt, alive);
   for (const s of rounds) {
     const ox = s.x,
       oy = s.y;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
+    if (s.law) {
+      lawRound(s, ox, oy);
+      continue;
+    }
     if (s.man) {
       manRound(s, ox, oy);
       continue;
