@@ -52,6 +52,7 @@
           <div id="stars">★</div>
         </div>
       </div>
+      <button id="bPause" aria-label="Pausar"><i></i><i></i></button>
       <button id="mute">Som: ligado</button>
       <div id="radio" hidden role="status"><b>RÁDIO</b><span id="radioText"></span></div>
       <div id="msg"></div>
@@ -77,6 +78,12 @@
             <button class="ghost openOptions">Opções</button>
           </div>
         </div>
+      </div>
+      <div id="pause" hidden role="dialog" aria-label="Jogo pausado">
+        <h2>Pausado</h2>
+        <button id="resume">Continuar</button>
+        <button class="ghost" id="quit">Sair da partida</button>
+        <p class="info" id="pauseInfo"></p>
       </div>
       <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     </div>
@@ -208,6 +215,7 @@
     <script src="js/audio.js"></script>
     <script src="js/radio.js"></script>
     <script src="js/badges.js"></script>
+    <script src="js/fair.js"></script>
     <script src="js/share.js"></script>
     <script src="natal/natal.js"></script>
     <script src="js/home.js"></script>

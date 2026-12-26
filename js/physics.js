@@ -370,6 +370,8 @@ function update(dt) {
       updateCalls(dt);
     }
     if (!policeMode()) updateVillages(dt, alive);
+    updateClown();
+    watchFair(dt);
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);
@@ -673,7 +675,7 @@ function update(dt) {
   pulse -= dt;
   flash -= dt;
   if (alive) {
-    bust = clamp(bust + dt * (sp < 120 && touching ? 0.6 : -0.5), 0, 1);
+    bust = clamp(bust + dt * (sp < 120 && touching && !(P.ghost > 0) ? 0.6 : -0.5), 0, 1);
     siren();
     if (foot) {
       if (P.hp <= 0) startArrest('ferido');

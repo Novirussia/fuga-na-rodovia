@@ -71,6 +71,8 @@ function reset() {
   resetVillages();
   resetCalls();
   makePlan();
+  resetFair();
+  resetClown();
   cells.clear();
   T = 0;
   habitTalkT = 20;

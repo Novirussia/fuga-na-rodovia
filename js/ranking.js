@@ -29,7 +29,10 @@ async function api(path, options = {}) {
     ...options,
     headers: { apikey: RANKING.key, 'Content-Type': 'application/json', ...options.headers },
   });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) {
+    const why = await res.json().catch(() => null);
+    throw new Error('HTTP ' + res.status + ' ' + ((why && why.message) || ''));
+  }
   return res;
 }
 
@@ -61,6 +64,11 @@ async function showRanking(m) {
     li.append(name, points);
     list.append(li);
   }
+  if (save.troll) {
+    const li = document.createElement('li');
+    li.textContent = '🤡 Você: último lugar. Trapaça não conta.';
+    list.append(li);
+  }
   status.textContent = rows.length ? note : 'Nenhuma pontuação ainda. ' + note;
 }
 
@@ -76,6 +84,11 @@ function savedName() {
     return '';
   }
 }
+function dropName() {
+  try {
+    localStorage.removeItem('fuga-name');
+  } catch (e) {}
+}
 /* só oferece o ranking global quando o servidor confirmou a partida */
 async function offerScore(value, done, id, record) {
   pending = null;
@@ -85,6 +98,8 @@ async function offerScore(value, done, id, record) {
   if (done !== playDone) return; // já começou outra fuga
   $('saveMsg').textContent = '';
   if (value <= 0 || !r || r.test) return;
+  if (save.troll) return ($('saveMsg').textContent = 'Trapaça não entra no ranking. Se foi engano, fale com o dono do jogo.');
+  if (r.gone) return ($('saveMsg').textContent = 'Esta partida já tinha sido entregue.');
   if (r.ok) {
     const run = { score: value, id: await id };
     if (done !== playDone) return;
@@ -118,10 +133,16 @@ async function sendScore(name) {
   if (run.offline) return tell('Partida guardada. Ela entra no ranking global, como ' + name + ', quando a internet voltar. O dinheiro não conta.');
   tell('Enviando ao ranking...');
   try {
-    await call('rank_run', { p_id: run.id, p_name: name });
-    tell('No ranking como ' + name + '. Vale o melhor resultado de cada apelido.');
+    const r = await call('rank_run', { p_id: run.id, p_name: name });
+    tell(
+      r === 'analise'
+        ? 'Que partida! Um resultado assim passa por uma conferência antes de entrar no ranking.'
+        : 'No ranking como ' + name + '. Vale o melhor resultado de cada apelido.',
+    );
   } catch (e) {
-    tell('Não consegui enviar ao ranking global. Toque em Salvar para tentar de novo.');
+    const taken = /apelido/.test(e.message);
+    if (taken) dropName();
+    tell(taken ? 'Esse apelido já é de outro jogador ou não é válido. Escolha outro.' : 'Não consegui enviar ao ranking global. Toque em Salvar para tentar de novo.');
     if (done !== playDone) return; // já começou outra fuga
     pending = run;
     $('saveScore').hidden = false;

@@ -33,6 +33,7 @@ function useWallet(w) {
   save.badges = w.badges || save.badges;
   save.stats = w.stats || save.stats;
   save.body = w.body || save.body;
+  if ('troll' in w) save.troll = Boolean(w.troll);
   if (!save.owned[save.car] || !CARS.some((c) => c.id === save.car)) save.car = 'classico';
   persist();
   announce(w.news);
@@ -63,11 +64,14 @@ function keepRun({ result: r, mode: m, car }) {
 let sentOffline = 0;
 async function sendWaiting(starting = false) {
   const list = waiting();
-  if (!list.length || (state === 'play' && !starting)) return;
+  if (!list.length || !savedName() || (state === 'play' && !starting)) return;
   try {
-    const r = await call('offline_sync', { p_device: deviceId(), p_runs: list, p_name: savedName() || null });
-    sentOffline = savedName() ? r.good : 0;
+    const r = await call('offline_sync', { p_device: deviceId(), p_runs: list, p_name: savedName() });
+    sentOffline = r.troll ? 0 : r.good;
+    save.troll = Boolean(r.troll);
   } catch (e) {
+    /* apelido de outra pessoa: guarda as partidas até ele escolher um que seja dele */
+    if (/apelido/.test(e.message)) return dropName();
     if (!/^HTTP 4/.test(e.message)) throw e;
   }
   const done = new Set(list.map((q) => q.id));
@@ -107,8 +111,9 @@ async function spend(name, what) {
 
 function startPlay() {
   playDone = NONE;
-  const car = save.car;
-  play = walletReady.then(() => sendWaiting(true)).then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode })).then(
+  const car = save.car,
+    began = performance.now();
+  play = walletReady.then(() => sendWaiting(true)).then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode, p_late: Math.round((performance.now() - began) / 1000) })).then(
     (id) => {
       setConnected(true);
       return id;
@@ -125,7 +130,7 @@ const runResult = (why) => ({
   p_kills: kills,
   p_boxes: got,
   p_money: earned,
-  p_reason: why,
+  p_reason: fair && fair.broken ? 'trapaça' : why,
   p_jumps: jumps,
   p_flights: flights,
 });
@@ -143,6 +148,10 @@ function endPlay(why) {
       return kept;
     });
   playDone.then((r) => {
+    if (r && 'troll' in r) {
+      save.troll = Boolean(r.troll);
+      persist();
+    }
     if (r && r.ok) useWallet(r);
     if (r && r.offline) keepRun(r);
   });
@@ -151,9 +160,12 @@ function endPlay(why) {
 /* fechou o jogo no meio da fuga: entrega o que já ganhou */
 let playId = null;
 addEventListener('pagehide', () => {
-  if (state === 'play' && playId)
-    call('finish_run', { p_id: playId, ...runResult('Fechou o jogo') }, { keepalive: true }).catch(() => {});
+  if (state !== 'play' || !playId) return;
+  forfeit();
+  call('finish_run', { p_id: playId, ...runResult('Fechou o jogo') }, { keepalive: true }).catch(() => {});
 });
+/* o navegador trouxe de volta uma página que já entregou a partida: começa do zero */
+addEventListener('pageshow', (e) => e.persisted && location.reload());
 addEventListener('online', syncWallet);
 addEventListener('offline', () => setConnected(false));
 

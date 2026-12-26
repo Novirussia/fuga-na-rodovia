@@ -101,14 +101,14 @@ function over(why) {
   input.fire = false;
   $('msg').textContent = '';
   const s = Math.floor(score),
-    rec = s > best;
+    rec = s > best && !(fair && fair.broken);
   if (rec) {
     best = s;
     try {
       localStorage.setItem(bestKey(), s);
     } catch (e) {}
   }
-  $('why').textContent = why;
+  $('why').textContent = save.troll ? 'Nem trapaceando!' : why;
   $('final').textContent = s.toLocaleString('pt-BR');
   $('record').textContent = rec ? 'Novo recorde!' : '';
   $('sCash').textContent = cashFmt(earned);
@@ -156,6 +156,7 @@ function start() {
   state = 'play';
   radioState.until = 0;
   radio(policeMode() ? 'patrulha' : 'inicio');
+  setPause(false);
   startPlay();
   playId = null;
   play.then((id) => (playId = id));
@@ -175,7 +176,8 @@ $('toHome').onclick = () => {
   $('screen').style.display = '';
   $('game').classList.add('menu');
   reset();
-  renderHome();  useNewVersion();
+  renderHome();
+  useNewVersion();
 };
 for (const b of document.querySelectorAll('.openShop'))
   b.onclick = () => {
@@ -207,10 +209,10 @@ const covered = () => ['options', 'shop', 'rank', 'badges', 'share', 'end'].some
 /* bateria: 60 quadros por segundo no máximo (mesmo em tela de 90 ou 120 Hz), 30 na tela inicial,
    e nada é desenhado quando outra tela cobre a cena ou o jogo está escondido */
 function loop(now) {
-  if (state !== 'play' && covered()) {
+  if (paused || (state !== 'play' && covered())) {
     last = now;
     acc = 0;
-    if (now - restAt > 2500) quiet();
+    if (!paused && now - restAt > 2500) quiet();
     setTimeout(() => requestAnimationFrame(loop), 120);
     return;
   }

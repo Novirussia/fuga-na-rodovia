@@ -266,7 +266,7 @@ function sirenOff() {
   if (sirens) sirens.out.gain.setTargetAtTime(0, AC.currentTime, 0.1);
 }
 document.addEventListener('visibilitychange', () => {
-  if (AC) AC[document.hidden || state !== 'play' ? 'suspend' : 'resume']();
+  if (AC) AC[document.hidden || paused || state !== 'play' ? 'suspend' : 'resume']();
 });
 $('mute').onclick = (e) => {
   muted = !muted;

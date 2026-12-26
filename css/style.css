@@ -1122,3 +1122,66 @@ body.cop #tools {
     top: 200px;
   }
 }
+
+/* ---------- pausa ---------- */
+#bPause {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 128px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #fff5;
+  border-radius: 6px;
+  background: #0008;
+}
+#bPause i {
+  width: 5px;
+  height: 17px;
+  border-radius: 1px;
+  background: var(--paper);
+}
+#game:is(.menu, .arrest) > #bPause {
+  visibility: hidden;
+}
+#pause {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: #10141dd9;
+  color: var(--paper);
+  text-align: center;
+}
+#pause h2 {
+  margin: 0 0 6px;
+  font: 34px var(--display);
+  color: #ffb224;
+}
+#pause button {
+  width: 230px;
+}
+#pause p {
+  max-width: 290px;
+  min-height: 3em;
+  margin: 0;
+}
+#pause #resume {
+  padding: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mode);
+  box-shadow: 0 5px 0 var(--mode-dark);
+  color: #fff;
+  font: 20px var(--display);
+}

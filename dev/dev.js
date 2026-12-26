@@ -66,6 +66,7 @@ async function devOpen() {
     data.blocked = await devCall('dev_blocked');
     data.police = await devCall('dev_police');
     data.purchases = await devCall('dev_purchases');
+    data.fair = await devCall('dev_fair');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
@@ -75,6 +76,38 @@ async function devOpen() {
   if (!devBox.hidden) devPanel(data);
 }
 
+/* suspeitos de trapaça, partidas em análise e apelidos */
+function devFair(root, fair_) {
+  root.textContent = '';
+  const row = (text, ...buttons) => {
+    const line = make('div', 'dev-row', null, root);
+    make('span', '', text, line);
+    for (const [label, action, target] of buttons) {
+      const b = make('button', '', label, line);
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          devFair(root, await devCall('dev_fair', { p_action: action, p_target: target }));
+        } catch (e) {
+          b.disabled = false;
+          b.textContent = 'Falhou';
+        }
+      };
+    }
+  };
+  const title = (text, list) => {
+    make('h3', '', text, root);
+    if (!list.length) make('p', 'info', 'Nada por aqui.', root);
+  };
+  title('Trapaceiros', fair_.players);
+  for (const q of fair_.players)
+    row((q.troll ? '🤡 ' : '') + q.name + ' (' + q.device.slice(0, 6) + ') · ' + q.strikes + ' tentativas' + (q.why ? ' · ' + q.why : ''), q.troll ? ['Perdoar', 'perdoar', q.device] : ['Zombar', 'zombar', q.device], ...(q.troll ? [] : [['Perdoar', 'perdoar', q.device]]));
+  title('Recordes em análise', fair_.review);
+  for (const q of fair_.review)
+    row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + ' · ' + q.kills + ' viaturas' + (q.mode === 'policia' ? ' (polícia)' : '') + (q.offline ? ' (offline)' : ''), ['Aprovar', 'aprovar', q.id], ['Recusar', 'recusar', q.id]);
+  title('Donos de apelido', fair_.nicks);
+  for (const q of fair_.nicks) row(q.name + ' (' + q.code + ')', ['Liberar', 'soltar', q.name]);
+}
 /* 'melhoria:hatch:motor:2' vira 'Hatch turbo, Motor nível 2' */
 function itemName(item) {
   const [kind, a, b, c] = item.split(':'),
@@ -129,6 +162,7 @@ function devPanel(data) {
   bars('Como as partidas terminam', data.reasons);
   bars('Trapaças barradas', data.blocked);
 
+  devFair(make('div', '', null, root), data.fair);
   make('h3', '', 'Últimas compras', root);
   if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);
   for (const q of data.purchases) {

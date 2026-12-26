@@ -141,6 +141,7 @@ function drawHud(px, py, now) {
     g.fillRect(0, 0, W, H);
   }
 
+  drawClown(px, py, now);
   set('score', Math.floor(score), txt);
   set('money', cashFmt(save.money + earned), txt);
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);

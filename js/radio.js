@@ -45,6 +45,20 @@ const LINES = {
   corredor: ['Esse aí só corre. Quero as viaturas mais rápidas!'],
   tatica: ['A gente já conhece esse motorista. Usem a mesma tática da última vez!'],
   vigia: ['Ele sempre vai atrás de {name}. Fiquem de olho!'],
+  trapaca: [
+    'Atenção, unidades: o trapaceiro voltou. Podem rir à vontade.',
+    'Central, é ele mesmo. O campeão de mentirinha.',
+    'Olha lá, precisou de trapaça e ainda dirige assim.',
+    'Reduzam a velocidade, pessoal. Ele se perde sozinho.',
+    'Alguém avisa que o recorde dele não vale nada?',
+    'Preparem a pipoca. O espertinho está na pista de novo.',
+    'Suspeito em um carro rosa, muito fácil de achar.',
+    'Ele hackeou o jogo, mas esqueceu de hackear a habilidade.',
+    'Unidades, não riam no rádio. Eu disse, não riam!',
+    'Minha avó dirige melhor. E ela não trapaceia.',
+    'Troféu de participação a caminho, sentido {dir}.',
+    'Senhor, o circo ligou. Querem o palhaço de volta.',
+  ],
   esquerda: ['Ele sempre foge pela esquerda. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a esquerda.'],
   direita: ['Ele sempre foge pela direita. Fechem ali!', 'Conheço esse motorista: ele vai desviar para a direita.'],
   meio: ['Ele não sai do meio da pista. Spikes no centro!'],
@@ -53,7 +67,7 @@ const LINES = {
   escapou: ['Perdemos o fugitivo. Volte para a base.'],
 };
 /* o que é mais urgente passa na frente do intervalo entre as falas */
-const URGENT = new Set(['saiu', 'passou', 'desviou', 'vila', 'fantasma', 'furia', 'apagao', 'achado', 'ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
+const URGENT = new Set(['trapaca', 'saiu', 'passou', 'desviou', 'vila', 'fantasma', 'furia', 'apagao', 'achado', 'ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
 const radioState = { until: 0, hideAt: 0, last: '', turn: 0, talkUntil: 0 };
 let voiceOn = true;
 try {
