@@ -1,0 +1,56 @@
+96225 110639 br=499932 cru=1255606
+45.233.198.0|Valparaíso de Goiás|Brasília
+152.254.66.0|São Paulo|São Paulo
+177.23.58.0|Porecatu|Londrina
+177.93.188.0|Mamborê|Maringá
+177.182.0.0|Itapetininga (Jardim Vieira de Moraes)|Sorocaba
+179.115.247.0|São José do Rio Preto|Araçatuba
+179.240.24.0|Canto do Buriti|Picos
+186.239.127.0|Campina Grande|Campina Grande
+187.69.66.15|Pirapora|Montes Claros
+189.20.80.8|São José do Rio Preto|Araçatuba
+189.108.10.0|Indaiatuba|Campinas
+191.179.183.0|Londrina|Londrina
+200.142.5.0|Brasília|Brasília
+200.211.242.0|São Paulo|São Paulo
+201.34.205.0|Porto Velho|Porto Velho
+2001:1284:278::|Curitiba|Curitiba
+2804:5c:5982::|Santa Maria de Itabira|Belo Horizonte
+2804:19c:246f::|Pirajuí|Bauru
+2804:2b0:b4::|Jacobina|Juazeiro
+2804:388:8097::|Serra|Vitória
+2804:4f8:a2ed::|São Paulo|São Paulo
+2804:6fc:919e::|Fazenda Rio Grande|Curitiba
+2804:7f4:4197::|Maringá|Maringá
+2804:920:8213::|Saltinho|Campinas
+2804:aec:84eb::|Porteirinha|Montes Claros
+2804:d41:c5b4::|Vila Olímpia|São Paulo
+2804:d51:4c3e::|Porto Alegre|Porto Alegre
+2804:d74:c01f::|Balneário Piçarras|Blumenau
+2804:f18:85f8::|Ariquemes|Porto Velho
+2804:10dc:d317::|Mantena|Governador Valadares
+2804:1384:3f:1800::|São José do Rio Preto|São José do Rio Preto
+2804:1564:305c::|Guaraciaba|Belo Horizonte
+2804:17cc:8a26::|Posto da Mata|Linhares
+2804:1b28:824c::|Luminárias|Varginha
+2804:2084:b7:1800::|Marabá|Marabá
+2804:2380:e00c::|Monte Negro|Ji-Paraná
+2804:26f4:245::|Porteiras|Juazeiro do Norte
+2804:29e4:309::|Acará|Belém
+2804:2d94:bb::|João Pessoa|João Pessoa
+2804:31d4:211:f400::|Rio Pomba|Juiz de Fora
+2804:3698:a19d::|São Bento do Una|Garanhuns
+2804:3abc::|Buíque|Garanhuns
+2804:4048:4089:3000::|Guapirama|Londrina
+2804:45c8:82d1::|Igarapé|Belo Horizonte
+2804:4c24:274::|Barreiros|Recife
+2804:50b0:8821::|Barra dos Coqueiros|Aracaju
+2804:57f0::|Votuporanga|São José do Rio Preto
+2804:5eb8:8a1::|Céu Azul|Cascavel
+2804:6564:808d::|Barreiras|Barreiras
+2804:6b08:30a::|Guaraciaba do Norte|Sobral
+2804:72c8:8001::|Piraquara|Curitiba
+2804:7a98:634::|São Vicente|Santos
+2804:8170:646::|Contagem|Belo Horizonte
+2804:8aac:111::|Mogi das Cruzes|São Paulo
+2804:9528:8116::|Horizonte|Fortaleza
