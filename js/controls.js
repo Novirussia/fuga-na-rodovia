@@ -250,8 +250,13 @@ function loop(now) {
     }
   }
   while (acc >= STEP) {
-    if (state !== 'menu') update(STEP);
     acc -= STEP;
+    if (state === 'menu') continue;
+    try {
+      update(STEP);
+    } catch (e) {
+      gameSlip(e);
+    }
   }
   if (reveal) stepReveal(fd);
   draw(state === 'menu' ? 1 : acc / STEP, fd, now);

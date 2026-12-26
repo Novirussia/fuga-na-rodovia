@@ -1,26 +1,44 @@
 /* ---------- jogo limpo ----------
    Percebe quando alguém mexe nos números da partida pelo lado de fora. Quem decide o que fazer é o servidor */
 let fair = null;
-const FIXED = ['max', 'vmax', 'acc', 'turn', 'mass', 'flatT'];
+const FIXED = { max: 'lataria máxima', vmax: 'velocidade', acc: 'aceleração', turn: 'direção', mass: 'peso', flatT: 'pneu' };
 function resetFair() {
-  fair = { car: P, was: FIXED.map((k) => P[k]), score: 0, earned: 0, time: 0, broken: false };
+  fair = { car: P, was: Object.keys(FIXED).map((k) => P[k]), score: 0, earned: 0, time: 0, broken: false, why: '', slip: '' };
+}
+/* um erro solto do próprio jogo pula um passo da conta. Isso não é culpa de quem joga */
+function gameSlip(e) {
+  console.error(e);
+  if (!fair) return;
+  fair.time = T;
+  fair.slip = String((e && e.message) || e).slice(0, 50);
+}
+/* devolve o que mudou e de quanto para quanto, ou nada */
+function foulPlay(dt) {
+  const n = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : String(v)).slice(0, 12),
+    over_ = (name, v, most) => (v > most ? name + ' ' + n(v) + ' (máximo ' + n(most) + ')' : ''),
+    leap = (name, was, now, most) => (now - was > most ? name + ' ' + n(was) + ' → ' + n(now) : '');
+  let why =
+    leap('pontos', fair.score, score, 12000 + 300 * kills) ||
+    leap('dinheiro', fair.earned, earned, 15 * 450 * (1 + T / 90) + 60 * kills + 5000) ||
+    leap('tempo', fair.time, T, dt + 0.25) ||
+    over_('vida', P.hp, P.max + 0.5) ||
+    over_('gasolina', P.fuel, 100.5) ||
+    over_('nitro', P.nitro, 10.5) ||
+    over_('escudo', P.shield, 11.5) ||
+    over_('fantasma', P.ghost, 14.5);
+  if (!why && !policeMode() && P === fair.car)
+    Object.keys(FIXED).forEach((k, i) => {
+      if (!why && P[k] !== fair.was[i]) why = FIXED[k] + ' ' + n(fair.was[i]) + ' → ' + n(P[k]);
+    });
+  return why;
 }
 function watchFair(dt) {
   if (!fair || fair.broken || (typeof dev !== 'undefined' && dev.cheated)) return;
-  const jump = 12000 + 300 * kills,
-    cash = 15 * 450 * (1 + T / 90) + 60 * kills + 5000;
-  if (
-    score - fair.score > jump ||
-    earned - fair.earned > cash ||
-    T - fair.time > dt + 0.01 ||
-    P.hp > P.max + 0.5 ||
-    P.fuel > 100.5 ||
-    P.nitro > 10.5 ||
-    P.shield > 11.5 ||
-    P.ghost > 14.5 ||
-    (!policeMode() && P === fair.car && FIXED.some((k, i) => P[k] !== fair.was[i]))
-  )
+  const why = foulPlay(dt);
+  if (why) {
     fair.broken = true;
+    fair.why = why + ' aos ' + Math.floor(T) + ' s' + (fair.slip ? ', após erro: ' + fair.slip : '');
+  }
   fair.score = score;
   fair.earned = earned;
   fair.time = T;

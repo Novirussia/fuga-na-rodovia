@@ -130,7 +130,7 @@ const runResult = (why) => ({
   p_kills: kills,
   p_boxes: got,
   p_money: earned,
-  p_reason: fair && fair.broken ? 'trapaça' : why,
+  p_reason: fair && fair.broken ? 'trapaça: ' + fair.why : why,
   p_jumps: jumps,
   p_flights: flights,
 });
