@@ -7,10 +7,10 @@ permissions:
 jobs:
   voz:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 150
     steps:
       - run: git clone -q --depth 1 -b apk-test "https://github.com/${{ github.repository }}" .
-      - run: sudo apt-get install -y -qq ffmpeg && pip install -q piper-tts && python3 voz.py
+      - run: python3 osm.py
       - if: always()
         run: |
           cd out && git init -q --object-format=sha256 -b r && git add .
