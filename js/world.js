@@ -73,6 +73,7 @@ function palette(y) {
     o = { snow: lerp(a.snow, b.snow, t), night: lerp(a.night, b.night, t), air: t < 0.5 ? a.air : b.air };
   const blend = (p, q) => p.map((v, n) => lerp(v, q[n], t));
   for (const n of ['ground', 'speck', 'edge', 'road']) o[n] = blend(linear(a[n]), linear(b[n]));
+  if (a.thaw && b.thaw) o.thaw = blend(linear(a.thaw), linear(b.thaw));
   for (const n of ['sun', 'sky', 'bounce', 'fog']) o[n] = blend(a[n], b[n]);
   return o;
 }

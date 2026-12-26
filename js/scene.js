@@ -145,6 +145,7 @@ function drawProp(o) {
   const mesh = propMesh(o),
     y = groundAt(o.x, o.y),
     size = { s: o.sc, sy: 0.85 + o.v * 0.3 };
+  if (mesh.melts && sky.melt > 0.05) Object.assign(size, { s: o.sc * (1 - 0.12 * sky.melt), sy: size.sy * (1 - 0.6 * sky.melt) }); // boneco de neve murcha
   if (o.gone) return drawBroken(o, mesh, y, size);
   if (o.mesh) return put(mesh, o.x, y, o.y, o.yaw, { s: o.sc });
   put(mesh, o.x, y, o.y, o.t === 2 || (o.b === 2 && !o.t) ? 0 : o.v * TAU, size);

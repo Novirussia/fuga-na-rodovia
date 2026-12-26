@@ -5,6 +5,7 @@
 const winter = { edge: '#dfe9f2', road: '#565f6c', snow: 0.75, night: 0, air: 'snow' };
 Object.assign(BIOMES[0], winter, {
   name: 'Polo Norte',
+  thaw: '#8a7a52',
   ground: '#e9f1f8',
   speck: '#c6d7e6',
   sun: [1.9, 1.55, 1.25],
@@ -14,6 +15,7 @@ Object.assign(BIOMES[0], winter, {
 });
 Object.assign(BIOMES[1], winter, {
   name: 'Bosque de Natal',
+  thaw: '#4f7a3c',
   ground: '#dfe9f3',
   speck: '#b9cde0',
   sun: [1.7, 1.15, 0.8],
@@ -24,6 +26,7 @@ Object.assign(BIOMES[1], winter, {
 });
 Object.assign(BIOMES[2], winter, {
   name: 'Vila do Papai Noel',
+  thaw: '#56684a',
   ground: '#a9b8d6',
   speck: '#8698bd',
   edge: '#b9c6df',
@@ -36,6 +39,7 @@ Object.assign(BIOMES[2], winter, {
 });
 Object.assign(BIOMES[3], winter, {
   name: 'Geleiras',
+  thaw: '#7d8a80',
   ground: '#d5ebf6',
   speck: '#a3cbe2',
   edge: '#d9edf8',
@@ -170,6 +174,7 @@ const iceberg = (seed) =>
     }
     m.ball(0, 0, 0, 22, SNOW, SATIN, 10, 0.24);
   });
+snowman.melts = true;
 const lamp = PROPS[2][1];
 PROPS[0] = [
   { mesh: [giftPile(RED, '#1f8a4c', '#2f74ff'), giftPile('#1f8a4c', '#7a3cff', GOLD), giftPile('#2f74ff', RED, SNOW)] },

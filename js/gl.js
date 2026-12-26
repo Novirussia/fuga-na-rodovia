@@ -409,7 +409,7 @@ void main(){
 }`,
   RELIEF +
     LIGHTING +
-    `uniform vec2 uTile;uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet;uniform sampler2D uNoise;
+    `uniform vec2 uTile;uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt;uniform vec3 uThaw;uniform sampler2D uNoise;
 in vec3 vW;in vec2 vP;out vec4 o;
 float band(float d,float half_,float aa){return 1.-smoothstep(half_-aa,half_+aa,abs(d));}
 void main(){
@@ -423,6 +423,12 @@ void main(){
   vec3 land=mix(uSpeck,uGround,smoothstep(.25,.7,a.r*.65+b.r*.35));
   land=mix(uEdge,land,smoothstep(HALF+9.,HALF+60.,e+(a.r-.5)*50.));
   float gloss=uSnow*.12*off;
+  /* neve derretendo: o chão aparece em manchas, com a beirada encharcada */
+  if(uMelt>0.){
+    float hole=mix(.92,.2,uMelt),grain=a.r*.62+b.r*.38,bare=smoothstep(hole,hole+.07,grain),rim=smoothstep(hole-.09,hole,grain)*(1.-bare);
+    land=mix(land*(1.-.35*rim),uThaw*(.62+.75*b.g),bare);
+    gloss+=rim*.5*off;
+  }
   vec3 road=uRoad*(.82+.36*b.r)*(1.-.16*band(abs(mod(e,HALF/3.)-HALF/6.)-20.,6.,8.)*(.5+a.r));
   float worn=.55+.45*smoothstep(.28,.5,b.r);
   vec3 white=vec3(.88,.86,.78),yellow=vec3(1.,.5,.03);
@@ -872,6 +878,8 @@ function renderScene(cam, pal, env, beam, now) {
   gl.uniform3fv(G.uRoad, pal.road);
   gl.uniform1f(G.uSnow, pal.snow);
   gl.uniform1f(G.uWet, pal.wet || 0);
+  gl.uniform1f(G.uMelt, pal.melt || 0);
+  gl.uniform3fv(G.uThaw, pal.thaw || pal.ground);
   gl.uniform1i(G.uNoise, 1);
   gl.bindVertexArray(groundVao);
   gl.drawElements(gl.TRIANGLES, groundCount, gl.UNSIGNED_SHORT, 0);

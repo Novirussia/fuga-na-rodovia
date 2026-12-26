@@ -1,17 +1,27 @@
 /* ---------- clima e hora do dia ----------
-   A noite cai e passa com o tempo da partida. Chuva, neblina e nevasca vêm sorteadas, uma de cada vez.
+   A partida segue o tempo que faz na região do jogador, e ele só muda numa fuga longa. Sem essa resposta, um
+   clima pode ser sorteado. Tudo entra e sai devagar; a noite cai uma vez e demora a passar.
    Chuva deixa a pista lisa para todo mundo; na neblina você vê menos, mas a polícia também */
-const SKY = { night: [28, 52, 46, 78], first: [14, 26], lasts: [22, 34], rest: [16, 28] };
+const SKY = { dusk: [55, 100], night: [85, 120], day: [130, 170], turn: [110, 160], real: [95, 140], drawn: [60, 90] };
 const NIGHT = { sun: [0.3, 0.38, 0.68], sky: [0.19, 0.24, 0.44], bounce: [0.11, 0.12, 0.2], fog: [0.03, 0.045, 0.1] };
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let sky = null;
 function resetSky() {
-  const at = rnd(SKY.night[0], SKY.night[1]);
-  sky = { dark: 0, rain: 0, fog: 0, storm: 0, kind: '', next: rnd(...SKY.first), last: '', sunset: at, sunrise: at + rnd(SKY.night[2], SKY.night[3]), told: false, bolt: 0, boltAt: 5, thunderAt: 0 };
+  const at = rnd(...SKY.dusk),
+    real = outside ? (outside.sky === 'limpo' ? '' : outside.sky) : null,
+    first = real ?? (Math.random() < 0.45 ? (Math.random() < 0.6 ? 'chuva' : 'neblina') : '');
+  sky = {
+    ...{ dark: 0, rain: 0, fog: 0, storm: 0, bolt: 0, boltAt: 9, thunderAt: 0, melt: heat() * (state === 'menu' ? 0.6 : 0.3) },
+    ...{ kind: '', first, next: real ? 1.5 : first ? rnd(22, 45) : rnd(...SKY.turn), last: '', phase: rnd(0, TAU), hurry: 0 },
+    ...{ sunset: at, sunrise: at + rnd(...SKY.night), told: false, warm: false },
+  };
+  /* já estava chovendo ou com neblina quando a fuga começou */
+  if (real === 'chuva') sky.rain = 0.45;
+  if (real === 'neblina') sky.fog = 0.45;
 }
 /* na região gelada a chuva vira nevasca */
-function startWeather(kind, time = rnd(...SKY.lasts)) {
-  if (kind === 'chuva' && biome === 3) kind = 'nevasca';
+function startWeather(kind, time = rnd(...SKY.drawn)) {
+  if (kind === 'chuva' && biome === 3 && sky.melt < 0.5) kind = 'nevasca';
   sky.kind = sky.last = kind;
   sky.next = T + time;
   say({ chuva: 'CHUVA! Pista lisa', neblina: 'NEBLINA!', nevasca: 'NEVASCA!' }[kind]);
@@ -21,28 +31,42 @@ function updateSky(dt) {
   if (T > sky.next)
     if (sky.kind) {
       sky.kind = '';
-      sky.next = T + rnd(...SKY.rest);
-    } else startWeather(sky.last === 'chuva' || (sky.last !== 'neblina' && Math.random() < 0.35) ? 'neblina' : 'chuva');
+      sky.next = T + rnd(...SKY.turn);
+    } else if (sky.first) {
+      startWeather(sky.first, rnd(...(outside ? SKY.real : SKY.drawn)));
+      sky.first = '';
+    } else startWeather(sky.last === 'chuva' ? 'neblina' : 'chuva');
   if (T > sky.sunrise) {
-    sky.sunset = T + rnd(48, 70);
-    sky.sunrise = sky.sunset + rnd(SKY.night[2], SKY.night[3]);
+    sky.sunset = T + rnd(...SKY.day);
+    sky.sunrise = sky.sunset + rnd(...SKY.night);
     sky.told = false;
   }
-  const ease = (k, goal, speed) => (sky[k] += (goal - sky[k]) * (1 - Math.exp(-dt * speed)));
-  ease('dark', T > sky.sunset && T < sky.sunrise - 7 ? 1 : 0, 0.42);
-  ease('rain', sky.kind === 'chuva' ? 1 : 0, 0.7);
-  ease('fog', sky.kind === 'neblina' ? 1 : sky.kind === 'nevasca' ? 0.8 : 0, 0.6);
-  ease('storm', sky.kind === 'nevasca' ? 1 : 0, 0.7);
+  const hurry = T < sky.hurry ? 6 : 1, // só o painel de testes apressa
+    ease = (k, goal, speed) => (sky[k] += (goal - sky[k]) * (1 - Math.exp(-dt * speed * hurry))),
+    wave = 0.8 + 0.2 * Math.sin(T / 15 + sky.phase); // aperta e afrouxa ao longo da fuga
+  ease('dark', T > sky.sunset && T < sky.sunrise - 20 ? 1 : 0, 0.11);
+  ease('rain', sky.kind === 'chuva' ? wave : 0, 0.15);
+  ease('fog', (sky.kind === 'neblina' ? 1 : sky.kind === 'nevasca' ? 0.8 : 0) * wave, 0.13);
+  ease('storm', sky.kind === 'nevasca' ? wave : 0, 0.15);
   if (sky.dark > 0.55 && !sky.told && BIOMES[biome].night < 0.6) {
     sky.told = true;
     say('ANOITECEU');
     if (!policeMode()) radio('noite');
   }
+  /* calor derrete o especial de inverno aos poucos */
+  if (BIOMES[biome].thaw) {
+    ease('melt', heat(), 0.022);
+    if (heat() > 0.2 && !sky.warm && T > 7) {
+      sky.warm = true;
+      say(outside.temp + '° AÍ FORA: a neve está derretendo!');
+      if (!policeMode()) radio('calor');
+    }
+  }
   /* relâmpago: um clarão curto e o trovão chega depois */
   sky.bolt = Math.max(0, sky.bolt - dt * 2.6);
-  if (sky.rain > 0.7 && T > sky.boltAt) {
+  if (sky.rain > 0.6 && T > sky.boltAt) {
     sky.bolt = calmMotion.matches ? 0 : 1;
-    sky.boltAt = T + rnd(7, 15);
+    sky.boltAt = T + rnd(12, 26);
     sky.thunderAt = T + rnd(0.5, 1.6);
   }
   if (sky.thunderAt && T > sky.thunderAt) {
@@ -56,6 +80,12 @@ const wetGrip = () => 1 - 0.34 * sky.rain - 0.22 * sky.storm;
 const sight = () => 1 - 0.38 * sky.fog;
 /* escurece, molha ou embaça as cores da região */
 function tintSky(pal) {
+  if (pal.thaw && sky.melt > 0.01) {
+    pal.melt = sky.melt;
+    pal.snow *= 1 - 0.9 * sky.melt;
+    pal.wet = 0.6 * sky.melt;
+    if (sky.melt > 0.4 && pal.air === 'snow') pal.air = '';
+  }
   if (state === 'menu') return pal;
   const mix = (k, to, t) => (pal[k] = pal[k].map((v, i) => lerp(v, to[i], t))),
     scale = (k, m) => (pal[k] = pal[k].map((v) => v * m)),
@@ -84,7 +114,7 @@ function tintSky(pal) {
     const b = sky.bolt * sky.bolt * 1.5;
     for (const k of ['sun', 'sky']) pal[k] = pal[k].map((v, i) => v + [0.8, 0.9, 1.1][i] * b * (k === 'sun' ? 1 : 0.5));
   }
-  pal.wet = r;
+  pal.wet = Math.max(r, pal.wet || 0);
   if (sky.storm > 0.4) pal.air = 'snow';
   else if (r > 0.3) pal.air = '';
   return pal;

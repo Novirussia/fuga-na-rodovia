@@ -144,6 +144,7 @@ function over(why) {
   }, 900);
 }
 function start() {
+  lookOutside(); // renova se já faz tempo
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     AC.resume();
@@ -202,6 +203,7 @@ renderHome();
 
 reset();
 walletReady = syncWallet();
+lookOutside();
 const STEP = 1 / 60;
 let last = performance.now(),
   acc = 0,

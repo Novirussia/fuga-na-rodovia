@@ -41,6 +41,7 @@ const LINES = {
   chuva: ['Chuva forte na rodovia. Atenção, unidades, a pista está lisa.', 'Está chovendo muito. Segurem a distância na curva.'],
   neblina: ['Neblina fechada na rodovia. Aproximem as viaturas, não estamos vendo nada.', 'Visibilidade quase zero. Procurem pelo farol dele.'],
   nevasca: ['Nevasca na região! Reduzam e não percam o suspeito de vista.'],
+  calor: ['Que calor é esse? A neve está derretendo na pista!', 'Com esse sol não vai sobrar um boneco de neve. Cuidado com as poças.'],
   noite: ['Anoiteceu. Liguem os faróis e mantenham contato visual.', 'Ele vai tentar sumir no escuro. Luz alta, todas as unidades.'],
   galao: ['Ele pegou um galão! Não deixem ele voltar para o carro!'],
   vila: ['Suspeito entrando em um vilarejo. Cuidado com os moradores!', 'Ele se escondeu em um vilarejo. Cerquem as saídas.'],
