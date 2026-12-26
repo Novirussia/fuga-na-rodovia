@@ -337,6 +337,21 @@ for (const k in ITEMS)
         m.rod([a * 12.5, 24, -12.5], [a * 12.5, 24, 12.5], 1.5, DARK, SATIN, 4);
       }
   });
+/* energia do carro elétrico: um raio em pé, no lugar do galão */
+const BOLT = '#c8ff3d';
+const boltMesh = new Mesh((m) => {
+  const shape = [[5, 36], [-9, 16], [-1.5, 16], [-6, 0], [10, 21], [2, 21]],
+    face = (z, grow) => shape.map(([x, y]) => [x * grow, 18 + (y - 18) * grow, z]);
+  /* dois pedaços convexos formam o raio */
+  for (const part_ of [[0, 1, 2, 5], [2, 3, 4, 5]]) {
+    const cut = (z, g) => part_.map((i) => face(z, g)[i]);
+    m.loft([cut(-4, 0.94), cut(-2.6, 1.06), cut(2.6, 1.06), cut(4, 0.94)], BOLT, LIT);
+  }
+  m.rod([0, -1, 0], [0, 1.4, 0], 9, '#0b0d12', SATIN, 16);
+  m.rod([0, 1.4, 0], [0, 2.2, 0], 7.4, '#38d9ff', LIT, 16);
+});
+const itemMesh = (k) => (k === 'G' && electric() ? boltMesh : boxMesh[k]);
+const itemColor = (k) => (k === 'G' && electric() ? BOLT : ITEMS[k]);
 function jerrycan(m) {
   m.loft([slab(-12, 12, 8, 0, 3), slab(-12, 12, 8, 24, 3), slab(-9, 9, 6, 27, 3)], '#e8362b', PAINT);
   m.rod([8, 26, 0], [12, 33, 0], 2.6, '#ffd23f', PAINT, 8);

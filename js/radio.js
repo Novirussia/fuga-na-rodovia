@@ -36,6 +36,8 @@ const LINES = {
   dez: ['Já perdemos dez viaturas! Quem é esse motorista?'],
   minutos: ['Já faz {name} que ele está fugindo. Isso tem que acabar.'],
   armado: ['Cuidado! Tem um atirador no veículo!', 'Estamos sendo alvejados! Mantenham distância!'],
+  bateria: ['O suspeito está ficando sem bateria. Mantenham a pressão.'],
+  raio: ['Ele pegou uma bateria! Não deixem ele voltar para o carro!'],
   galao: ['Ele pegou um galão! Não deixem ele voltar para o carro!'],
   vila: ['Suspeito entrando em um vilarejo. Cuidado com os moradores!', 'Ele se escondeu em um vilarejo. Cerquem as saídas.'],
   fantasma: ['Cadê ele? Ele sumiu na nossa frente!', 'Perdemos o suspeito! Procurem por toda a área.'],

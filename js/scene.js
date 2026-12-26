@@ -226,10 +226,10 @@ function drawEffects(px, py, ph, now) {
   for (const o of boxes) {
     const y = groundAt(o.x, o.y),
       up = 9 + Math.sin(now / 260 + o.x) * 4;
-    put(boxMesh[o.k], o.x, y + up, o.y, now / 900 + o.x, { s: 1.15 });
-    decal(CELL.soft, o.x, o.y, 62, ITEMS[o.k], 0.55, true);
-    decal(CELL.ring, o.x, o.y, 34 + Math.sin(now / 220) * 3, ITEMS[o.k], 0.9, false);
-    billboard(CELL[o.k], o.x, y + up + 50, o.y, 13, '#ffffff', 1, false);
+    put(itemMesh(o.k), o.x, y + up, o.y, now / 900 + o.x, { s: o.k === 'G' && electric() ? 1.6 : 1.15 });
+    decal(CELL.soft, o.x, o.y, 62, itemColor(o.k), 0.55, true);
+    decal(CELL.ring, o.x, o.y, 34 + Math.sin(now / 220) * 3, itemColor(o.k), 0.9, false);
+    billboard(CELL[o.k === 'G' && electric() ? 'raio' : o.k], o.x, y + up + 50, o.y, 13, '#ffffff', 1, false);
   }
   for (const w of wrecks) {
     /* capota no ar antes de parar em chamas */

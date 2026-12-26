@@ -546,6 +546,17 @@ const atlasTex = (() => {
       x.fill();
     }
   });
+  /* etiqueta do raio, usada no lugar do G pelo carro elétrico */
+  CELL.raio = 15;
+  draw(CELL.raio, () => {
+    for (const [r, c] of [[54, '#10141d'], [47, '#c8ff3d'], [0, '#10141d']]) {
+      x.fillStyle = c;
+      x.beginPath();
+      if (r) x.arc(0, 0, r, 0, TAU);
+      else [[9, -36], [-19, 5], [-3, 5], [-10, 36], [20, -7], [3, -7]].forEach(([a, b]) => x.lineTo(a, b));
+      x.fill();
+    }
+  });
   Object.keys(ITEMS).forEach((k, i) => {
     CELL[k] = 5 + i;
     draw(CELL[k], () => {

@@ -16,6 +16,7 @@ function applyMode() {
   const console_ = mode === 'console' && padName;
   $('zone').hidden = mode === 'setas' || Boolean(console_);
   $('pad').hidden = mode !== 'setas';
+  $('game').classList.toggle('arrows', mode === 'setas');
   $('bDrift').hidden = Boolean(console_);
   $('padStatus').textContent = padName
     ? 'Controle conectado: ' + padName
@@ -74,12 +75,17 @@ $('closeOptions').onclick = () => ($('options').hidden = true);
 /* setas na tela: vale o dedo que tocou por último, e dá para deslizar de uma para a outra */
 const fingers = new Map();
 function arrows() {
-  input.side = [...fingers.values()].pop() || 0;
-  for (const i of $('pad').children) i.classList.toggle('on', Number(i.dataset.side) === input.side);
+  const now = [...fingers.values()];
+  input.side = (now.filter((q) => q.side).pop() || { side: 0 }).side;
+  input.up = now.some((q) => q.up);
+  for (const i of $('pad').children) i.classList.toggle('on', i.id ? input.up : Number(i.dataset.side) === input.side);
 }
 function pointArrow(e) {
   const r = $('pad').getBoundingClientRect();
-  fingers.set(e.pointerId, e.clientX < r.left + r.width / 2 ? -1 : 1);
+  const x = (e.clientX - r.left) / r.width,
+    up = !$('padUp').hidden && e.clientY < $('padUp').getBoundingClientRect().bottom + 5;
+  /* nos cantos de cima o mesmo dedo acelera e vira */
+  fingers.set(e.pointerId, { up, side: up && x > 0.3 && x < 0.7 ? 0 : x < 0.5 ? -1 : 1 });
   arrows();
 }
 $('pad').addEventListener('pointerdown', (e) => {

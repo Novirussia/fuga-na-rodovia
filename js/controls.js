@@ -37,6 +37,7 @@ zone.addEventListener('pointermove', (e) => {
 function release() {
   pid = null;
   input.x = input.y = input.side = 0;
+  input.up = false;
   knob.style.transform = '';
   stick.style.left = '';
   stick.style.top = '';

@@ -35,7 +35,7 @@ const CARS = [
   {
     id: 'dragao',
     name: 'Dragão E9',
-    info: 'Elétrico, quatro motores e lataria forte. Salta sem rampa e tem piloto automático',
+    info: 'Elétrico e forte. Acelera a mais, salta sem rampa e dirige sozinho por 20 segundos',
     real: true,
     price: 0,
     lim: 5,

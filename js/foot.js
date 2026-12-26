@@ -33,7 +33,8 @@ function leaveCar(hunt = true) {
   const s = Math.random() < 0.5 ? -1 : 1,
     y = P.y - rnd(480, 640);
   boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: 'G' });
-  say('SEM GASOLINA! Corra e ache um galão');
+  dragon.pilot = 0;
+  say(electric() ? 'SEM BATERIA! Corra e ache o raio' : 'SEM GASOLINA! Corra e ache um galão');
   radio('ape');
 }
 function backToCar() {
@@ -424,7 +425,7 @@ function drawPeople(k, fd, now) {
   if (!foot) return;
   P.goal = arrest ? P.goal : P.aimAt ? { ...runPose(P.step || 0, Math.hypot(P.vx, P.vy)), ul: 1.45, fl: 1.55, ur: 1.4, fr: 1.55 } : null;
   const cuffed = arrest && arrest.cuff > 0.8,
-    [x, y] = show(P, null, foot.can ? { held: boxMesh.G, heldScale: 0.36 } : cuffed ? { held: cuffMesh, heldAt: 0 } : {});
+    [x, y] = show(P, null, foot.can ? { held: itemMesh('G'), heldScale: 0.36 } : cuffed ? { held: cuffMesh, heldAt: 0 } : {});
   if (!arrest) {
     decal(CELL.ring, x, y, 15 + Math.sin(now / 200), '#ffb224', 0.75, true);
     if (P.shield > 0) billboard(CELL.ring, x, groundAt(x, y) + 13, y, 22, '#b07cff', 0.9, true);

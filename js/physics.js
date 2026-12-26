@@ -266,14 +266,15 @@ function drivePlayer(dt, alive) {
   const drift = alive && (input.drift || keys.d),
     off = Math.abs(P.x - roadX(P.y)) > ROAD / 2;
   if (alive && !policeMode()) {
-    if (P.fuel < 25 && !P.warned) radio('gasolina');
+    if (P.fuel < 25 && !P.warned) radio(electric() ? 'bateria' : 'gasolina');
     P.warned = P.fuel < 25;
-    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4) * (P.kind === 'dragao' ? 0.75 : 1));
+    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4) * (P.kind === 'dragao' ? 0.75 + 0.45 * P.push : 1));
     if (P.fuel <= 0) P.nitro = 0;
   }
   const dry = P.fuel <= 0;
   P.dryT = dry ? (P.dryT || 0) + dt : 0;
-  let max = P.nitro > 0 ? P.vmax * 1.42 : P.vmax;
+  const push = P.push || 0; // só o carro elétrico acelera a mais
+  let max = P.nitro > 0 ? P.vmax * (1.42 + 0.08 * push) : P.vmax * (1 + (DRAGON.boost - 1) * push);
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
   const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b)));
@@ -284,7 +285,7 @@ function drivePlayer(dt, alive) {
     P,
     dt,
     alive ? (dragon.pilot > 0 && hasDragon() && !P.giveUp ? pilotSteer(dt) : control(dt)) * (P.air ? 0.3 : 1) : 0,
-    alive && !dry && !P.air && !braking ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) : 0,
+    alive && !dry && !P.air && !braking ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) * (1 + 0.35 * push) : 0,
     max,
     drift ? P.turn * 1.2 : P.turn,
     grip,
@@ -599,9 +600,9 @@ function update(dt) {
       } else if (o.k === 'G') {
         if (foot) {
           foot.can = true;
-          radio('galao');
+          radio(electric() ? 'raio' : 'galao');
         } else P.fuel = Math.min(100, P.fuel + 45);
-        say(foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
+        say(electric() ? (foot ? 'ENERGIA NA MÃO! Volte para o carro' : 'ENERGIA!') : foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
       } else if (o.k === '$') {
         cash += pay(450);
         say('MALOTE! + ' + cashFmt(cash));
@@ -633,8 +634,8 @@ function update(dt) {
       earn(cash);
       score += 25;
       got++;
-      for (let i = 0; i < 14; i++) part(1, o.x, o.y, rnd(-220, 220), rnd(-220, 220), 0.45, 3, ITEMS[o.k]);
-      part(4, o.x, o.y, 0, 0, 0.35, 60, ITEMS[o.k]);
+      for (let i = 0; i < 14; i++) part(1, o.x, o.y, rnd(-220, 220), rnd(-220, 220), 0.45, 3, itemColor(o.k));
+      part(4, o.x, o.y, 0, 0, 0.35, 60, itemColor(o.k));
       beep(660, 0.08);
       beep(990, 0.12, 0.08);
       return false;

@@ -135,7 +135,7 @@ function drawHud(px, py, now) {
     }
   }
   if (nb) arrow(nb.x, nb.y, ITEMS[nb.k], nb.k);
-  if (ng && P.fuel < 50) arrow(ng.x, ng.y, ITEMS.G, '⛽');
+  if (ng && P.fuel < 50) arrow(ng.x, ng.y, itemColor('G'), electric() ? '⚡' : '⛽');
   if (flash > 0) {
     g.fillStyle = `rgba(255,220,150,${flash * 2})`;
     g.fillRect(0, 0, W, H);
@@ -147,7 +147,7 @@ function drawHud(px, py, now) {
   set('time', Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'), txt);
   if (foot && !arrest) {
     if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
-    else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, ITEMS.G, 'G');
+    else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, itemColor('G'), electric() ? '⚡' : 'G');
   }
   const armedNow = Boolean(foot && !arrest && bodyLevel('arma'));
   set('hpLabel', foot ? 'VIDA' : 'LATARIA', txt);
@@ -178,7 +178,7 @@ function drawHud(px, py, now) {
     P.fuel <= 0 && !foot
       ? (P.kind === 'dragao' ? 'Acabou a bateria!' : 'Acabou a gasolina!')
       : P.fuel < 28 && !foot && bust <= 0.2
-        ? 'Gasolina acabando!'
+        ? (electric() ? 'Bateria acabando!' : 'Gasolina acabando!')
         : bust > 0.2
           ? 'ACELERA! Estão te prendendo'
           : P.flat > 0

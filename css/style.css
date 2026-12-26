@@ -428,6 +428,8 @@ h1 {
   left: max(16px, env(safe-area-inset-left, 0px));
   bottom: 34px;
   display: flex;
+  flex-wrap: wrap;
+  width: calc(2 * clamp(70px, 22vw, 88px) + 10px);
   gap: 10px;
   touch-action: none;
 }
@@ -447,7 +449,17 @@ h1 {
   font: 30px var(--body);
   pointer-events: none;
 }
-#pad i.on {
+#pad #padUp {
+  flex: 1 0 100%;
+  height: 70px;
+  border-color: #7ff0ff;
+  color: #7ff0ff;
+}
+#pad #padUp[hidden] {
+  display: none;
+}
+#pad i.on,
+#pad #padUp.on {
   background: var(--amber);
   color: var(--ink);
 }
@@ -1424,4 +1436,15 @@ body.cop #tools {
 
 #game.menu #radio {
   display: none;
+}
+
+#bPilot.on {
+  font-size: 12px;
+}
+/* com as setas na tela, o SALTO sobe para não encostar nelas */
+@media (min-height: 561px) {
+  #game.arrows #bHop {
+    right: max(34px, env(safe-area-inset-right, 0px));
+    bottom: 236px;
+  }
 }
