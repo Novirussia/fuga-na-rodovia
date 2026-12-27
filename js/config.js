@@ -37,6 +37,18 @@ let W,
   camDist,
   maxD = 1.5,
   slow = 0;
+/* gráficos: "auto" começa completo e alivia sozinho se o aparelho não acompanhar */
+const gfx = { pick: 'auto', fx: true };
+function setGfx(pick) {
+  gfx.pick = pick;
+  gfx.fx = pick !== 'leve';
+  maxD = { auto: 1.5, alto: 2, leve: 1 }[pick];
+  slow = 0;
+}
+try {
+  const v = localStorage.getItem('fuga-graficos');
+  if (['alto', 'leve'].includes(v)) setGfx(v);
+} catch (e) {}
 function resize() {
   D = Math.min(devicePixelRatio || 1, maxD);
   W = cv.clientWidth;

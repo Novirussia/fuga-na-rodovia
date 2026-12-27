@@ -1,7 +1,7 @@
 /* ---------- motor 3D (WebGL 2) ----------
    Eixos: x para a direita, y para cima, z para baixo na tela (é o "y" do jogo). */
 const view3d = $('c3d'),
-  gl = view3d.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'default' });
+  gl = view3d.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'default' });
 if (!gl) {
   $('screen').textContent = 'Seu navegador não tem suporte a 3D (WebGL 2). Atualize o navegador para jogar.';
   throw new Error('WebGL 2 indisponível');
@@ -294,6 +294,7 @@ uniform int uLightN;
 uniform vec4 uLightPos[${MAX_LIGHTS}];
 uniform vec3 uLightCol[${MAX_LIGHTS}];
 uniform vec4 uBeam;uniform vec3 uBeamPos;
+uniform float uFx;uniform vec2 uTile;uniform sampler2D uNoise;
 float shadowAt(vec3 w,vec3 n){
   if(uShade<.5)return 1.;
   vec3 s=(uShadowMat*vec4(w+n*2.2,1.)).xyz*.5+.5;
@@ -307,12 +308,15 @@ float shadowAt(vec3 w,vec3 n){
 }
 vec3 light(vec3 base,vec3 n,float gloss,vec3 w){
   vec3 v=normalize(uEye-w);
-  float sh=shadowAt(w,n);
+  float sh=shadowAt(w,n),nv=max(dot(n,v),0.);
   vec3 c=base*(mix(uBounce,uSky,n.y*.5+.5)+uSunCol*max(dot(n,uSun),0.)*sh);
   for(int i=0;i<uLightN;i++){
     vec3 d=uLightPos[i].xyz-w;
     float a=clamp(1.-dot(d,d)/(uLightPos[i].w*uLightPos[i].w),0.,1.);
-    c+=(base*(.3+.7*max(dot(n,normalize(d)),0.))+gloss*.06)*uLightCol[i]*a*a;
+    vec3 e=normalize(d);
+    c+=(base*(.3+.7*max(dot(n,e),0.))+gloss*.06)*uLightCol[i]*a*a;
+    /* farol, sirene e fogo espelhados na lataria e no asfalto molhado */
+    if(uFx>.5&&gloss>.2)c+=uLightCol[i]*pow(max(dot(n,normalize(e+v)),0.),mix(14.,60.,gloss))*gloss*.5*a;
   }
   if(uBeam.w>0.){
     vec3 d=w-uBeamPos;float l=length(d);
@@ -322,10 +326,19 @@ vec3 light(vec3 base,vec3 n,float gloss,vec3 w){
   if(gloss>0.){
     vec3 h=normalize(uSun+v);
     c+=uSunCol*pow(max(dot(n,h),0.),mix(18.,90.,gloss))*gloss*sh*.8;
-    float f=pow(1.-max(dot(n,v),0.),4.);
-    vec3 r=reflect(-v,n);
-    c+=mix(uBounce,uSky*1.3,smoothstep(-.2,.6,r.y))*gloss*(.035+.6*f);
+    float f=pow(1.-nv,4.);
+    vec3 r=reflect(-v,n),env=mix(uBounce,uSky*1.3,smoothstep(-.2,.6,r.y));
+    float k=.035+.6*f;
+    if(uFx>.5&&gloss>.5){
+      /* céu com nuvens correndo no verniz, e a linha escura do horizonte */
+      float cloud=texture(uNoise,(w.xz+uTile)/900.+r.xz*.34/(abs(r.y)+.45)).r;
+      env=mix(uBounce*.35,uSky*(.45+1.7*smoothstep(.36,.68,cloud)),smoothstep(-.05,.22,r.y));
+      env+=uSunCol*.5*pow(max(dot(r,uSun),0.),24.)*sh;
+      k=.075+.7*f;
+    }
+    c+=env*gloss*k;
   }
+  if(uFx>.5)c+=uSky*pow(1.-nv,3.)*.05; // contorno claro, separa do fundo escuro
   return c;
 }
 vec3 finish(vec3 c,vec3 w){
@@ -378,8 +391,8 @@ function uniforms(p) {
 }
 const solidProg = program(
   INSTANCE +
-    `uniform mat4 uView;uniform float uTime;
-out vec3 vW,vN;out vec4 vC;out vec2 vSkin;flat out float vFlash,vHas;
+    RELIEF + `uniform mat4 uView;uniform float uTime;
+out vec3 vW,vN;out vec4 vC;out vec2 vSkin;out float vLow;flat out float vFlash,vHas;
 void main(){
   vW=place();
   vN=vec3(dot(i0.xyz,aNor),dot(i1.xyz,aNor),dot(i2.xyz,aNor));
@@ -389,10 +402,11 @@ void main(){
   vHas=step(1.5,aCol.a);vSkin=aCol.rg;
   if(vHas>.5)vC=vec4(iTint.rgb,aCol.a-2.);
   vFlash=iTint.a;
+  vLow=(vW.y-relief(vW.xz+uOrigin))/11.;
   gl_Position=uView*vec4(vW,1.);
 }`,
   LIGHTING +
-    `uniform sampler2D uSkin;in vec3 vW,vN;in vec4 vC;in vec2 vSkin;flat in float vFlash,vHas;out vec4 o;
+    `uniform sampler2D uSkin;uniform float uMask;in vec3 vW,vN;in vec4 vC;in vec2 vSkin;in float vLow;flat in float vFlash,vHas;out vec4 o;
 void main(){
   vec3 skin=pow(texture(uSkin,vSkin).rgb,vec3(2.2)),paint=mix(vC.rgb,vC.rgb*skin,vHas);
   /* carro fantasma: um ponto em cada quatro some e o resto fica azul elétrico */
@@ -401,8 +415,13 @@ void main(){
     float rim=1.-abs(dot(normalize(vN),normalize(uEye-vW)));
     o=vec4(finish(mix(vec3(.01,.1,.5),vec3(.1,.95,1.5),smoothstep(.15,.75,rim)+.35*step(.95,vC.a))*(.75+.5*normalize(vN).y),vW),1.);return;
   }
-  vec3 c=vC.a>.95?vC.rgb*1.9:light(paint,normalize(vN),vC.a,vW);
-  o=vec4(finish(c+vFlash,vW),1.);
+  vec3 n=normalize(vN);
+  /* perto do chão chega menos luz: as coisas assentam no lugar */
+  if(uFx>.5)paint*=mix(.5,1.,clamp(vLow+.35*n.y,0.,1.));
+  bool own=vC.a>.95;
+  vec3 c=own?vC.rgb*1.9:light(paint,n,vC.a,vW);
+  float shine=own?clamp(max(c.r,max(c.g,c.b))*.62,0.,1.):clamp((dot(c,vec3(.33))-1.15)*.5,0.,.7)*step(.5,vC.a);
+  o=vec4(finish(c*(1.+vFlash*1.6)+vFlash*.12,vW),mix(1.,shine*smoothstep(uFogRange.y,uFogRange.x,length(vW.xz)),uMask));
 }`,
 );
 const shadowProg = program(
@@ -419,8 +438,10 @@ void main(){
 }`,
   RELIEF +
     LIGHTING +
-    `uniform vec2 uTile;uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt;uniform vec3 uThaw;uniform sampler2D uNoise;
+    `uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt;uniform vec3 uThaw;
 in vec3 vW;in vec2 vP;out vec4 o;
+float pool0(vec2 t){return uWet*smoothstep(.5,.6,texture(uNoise,t/512.+vec2(.37,.61)).r+texture(uNoise,t/128.).r*.1-.03);}
+float onRoad0(float e){return 1.-smoothstep(HALF-2.,HALF+2.,e);}
 float band(float d,float half_,float aa){return 1.-smoothstep(half_-aa,half_+aa,abs(d));}
 void main(){
   vec2 t=vW.xz+uTile;
@@ -429,7 +450,7 @@ void main(){
   float h0=relief(vP),hx=relief(vP+vec2(6.,0.)),hy=relief(vP+vec2(0.,6.));
   vec3 n=normalize(vec3(h0-hx,6.,h0-hy));
   float off=smoothstep(HALF,HALF+15.,e);
-  n=normalize(n+vec3(a.g-.5,0.,a.b-.5)*(.25+.55*off)*mix(.6,1.,uSnow)+vec3(b.g-.5,0.,b.b-.5)*.35);
+  n=normalize(n+vec3(a.g-.5,0.,a.b-.5)*(.06+.74*off)*mix(.6,1.,uSnow)+vec3(b.g-.5,0.,b.b-.5)*(.12+.23*off));
   vec3 land=mix(uSpeck,uGround,smoothstep(.25,.7,a.r*.65+b.r*.35));
   land=mix(uEdge,land,smoothstep(HALF+9.,HALF+60.,e+(a.r-.5)*50.));
   float gloss=uSnow*.12*off;
@@ -441,6 +462,14 @@ void main(){
   }
   vec3 road=uRoad*(.82+.36*b.r)*(1.-.16*band(abs(mod(e,HALF/3.)-HALF/6.)-20.,6.,8.)*(.5+a.r));
   float worn=.55+.45*smoothstep(.28,.5,b.r);
+  /* grão do asfalto e remendos de piche, só de perto */
+  if(uFx>.5){
+    vec4 g=texture(uNoise,t/40.);
+    road*=.8+.4*g.r;
+    road*=1.-.17*smoothstep(.62,.66,texture(uNoise,t/vec2(300.,768.)+.37).r);
+    n=normalize(n+vec3(g.g-.5,0.,g.b-.5)*.16*onRoad0(e)*(1.-.8*pool0(t)));
+    land*=.86+.28*g.r;
+  }
   vec3 white=vec3(.88,.86,.78),yellow=vec3(1.,.5,.03);
   road=mix(road,yellow,band(e-5.,2.,aa)*worn);
   road=mix(road,white,band(e-HALF+12.,2.5,aa)*worn);
@@ -453,18 +482,21 @@ void main(){
   float onRoad=1.-smoothstep(HALF-aa,HALF+aa,e),onKerb=1.-smoothstep(HALF+10.-aa,HALF+10.+aa,e);
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
   /* molhado: poças lisas entre o asfalto áspero */
-  float pool=uWet*smoothstep(.46,.62,a.b*.6+b.g*.4);
+  float pool=pool0(t);
   gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
   n=normalize(mix(n,vec3(0.,1.,0.),pool*onRoad*.85));
-  o=vec4(finish(light(c,n,gloss,vW),vW),1.);
+  vec3 lit=light(c,n,gloss,vW);
+  o=vec4(finish(lit,vW),clamp((dot(lit,vec3(.33))-1.9)*.2,0.,.3)*step(.25,gloss));
 }`,
 );
 const quadProg = program(
   `layout(location=0)in vec3 aPos;layout(location=1)in vec2 aUv;layout(location=2)in vec4 aCol;
 uniform mat4 uView;out vec2 vUv;out vec4 vC;
 void main(){vUv=aUv;vC=aCol;gl_Position=uView*vec4(aPos,1.);}`,
-  `uniform sampler2D uAtlas;in vec2 vUv;in vec4 vC;out vec4 o;
-void main(){vec4 t=texture(uAtlas,vUv);o=vec4(vC.rgb*t.rgb*t.a,vC.a*t.a);}`,
+  `uniform sampler2D uAtlas;uniform float uGlowOnly;in vec2 vUv;in vec4 vC;out vec4 o;
+void main(){vec4 t=texture(uAtlas,vUv);
+  if(uGlowOnly>.5){o=vec4(0.,0.,0.,vC.a>.001?0.:max(vC.r,max(vC.g,vC.b))*t.a*.11);return;}
+  o=vec4(vC.rgb*t.rgb*t.a,vC.a*t.a);}`,
 );
 
 /* ---------- texturas ---------- */
@@ -665,7 +697,7 @@ function shadowSize(size) {
   gl.drawBuffers([gl.NONE]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
-shadowSize(1536);
+shadowSize(gfx.pick === 'alto' ? 2048 : gfx.pick === 'leve' ? 1024 : 1536);
 
 /* ---------- instâncias: cada peça repetida é desenhada de uma vez ---------- */
 const origin = { x: 0, z: 0 }; // tudo é medido a partir da câmera, para não perder precisão longe do início
@@ -801,6 +833,14 @@ function billboard(cell, x, y, z, r, col, a, glow, rot = 0) {
     U = cameraAxes.u,
     c = Math.cos(rot) * r,
     s = Math.sin(rot) * r;
+  /* clarão vem um pouco para a frente: o chão não corta mais a metade de baixo */
+  if (glow) {
+    const F = cross(R, U),
+      k = Math.min(r * 0.66, 60);
+    x += F[0] * k;
+    y += F[1] * k;
+    z += F[2] * k;
+  }
   quad(
     cell,
     ...[x, y, z],
@@ -829,6 +869,7 @@ function ribbon(x1, z1, x2, z2, w, col, a, glow, y1 = groundAt(x1, z1) + 1, y2 =
 /* ---------- quadro ---------- */
 const lights = [];
 const addLight = (x, y, z, r, col, power) => lights.push({ x, y, z, r, c: rgb(col), power });
+const tileOf = (v) => v - Math.floor(v / 460800) * 460800; // múltiplo de todas as medidas de ruído
 function setLighting({ u }, env, eye, shadowMat, beam) {
   gl.uniform3fv(u.uSun, env.dir);
   gl.uniform3fv(u.uSunCol, env.sun);
@@ -840,6 +881,9 @@ function setLighting({ u }, env, eye, shadowMat, beam) {
   gl.uniform1f(u.uShade, shadowMat ? 1 : 0);
   if (shadowMat) gl.uniformMatrix4fv(u.uShadowMat, false, shadowMat);
   gl.uniform1i(u.uShadow, 0);
+  gl.uniform1i(u.uNoise, 1);
+  gl.uniform1f(u.uFx, gfx.fx ? 1 : 0);
+  gl.uniform2f(u.uTile, tileOf(origin.x), tileOf(origin.z));
   const near = lights
     .sort((a, b) => Math.hypot(a.x - origin.x, a.z - origin.z) - Math.hypot(b.x - origin.x, b.z - origin.z))
     .slice(0, MAX_LIGHTS);
@@ -880,9 +924,9 @@ function renderScene(cam, pal, env, beam, now) {
   gl.disable(gl.POLYGON_OFFSET_FILL);
 
   /* 2: chão e objetos */
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  postBegin();
   gl.viewport(0, 0, view3d.width, view3d.height);
-  gl.clearColor(...finishColor(env.fog), 1);
+  gl.clearColor(...finishColor(env.fog), 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, noiseTex);
@@ -892,6 +936,8 @@ function renderScene(cam, pal, env, beam, now) {
   setLighting(solidProg, env, cam.eye, shadowMat, beam);
   gl.uniformMatrix4fv(solidProg.u.uView, false, cam.mat);
   gl.uniform1f(solidProg.u.uTime, (now / 1000) % 1000);
+  gl.uniform1f(solidProg.u.uMask, 1);
+  gl.uniform2f(solidProg.u.uOrigin, origin.x, origin.z);
   useSkins();
   drawInstances();
 
@@ -902,7 +948,6 @@ function renderScene(cam, pal, env, beam, now) {
   gl.uniformMatrix4fv(G.uView, false, cam.mat);
   gl.uniform2f(G.uOrigin, origin.x, origin.z);
   gl.uniform2f(G.uSnap, -fit(origin.x, GRID), -fit(origin.z, GRID));
-  gl.uniform2f(G.uTile, fit(origin.x, 512), fit(origin.z, 512));
   gl.uniform3fv(G.uGround, pal.ground);
   gl.uniform3fv(G.uSpeck, pal.speck);
   gl.uniform3fv(G.uEdge, pal.edge);
@@ -911,7 +956,6 @@ function renderScene(cam, pal, env, beam, now) {
   gl.uniform1f(G.uWet, pal.wet || 0);
   gl.uniform1f(G.uMelt, pal.melt || 0);
   gl.uniform3fv(G.uThaw, pal.thaw || pal.ground);
-  gl.uniform1i(G.uNoise, 1);
   gl.bindVertexArray(groundVao);
   gl.drawElements(gl.TRIANGLES, groundCount, gl.UNSIGNED_SHORT, 0);
 
@@ -921,15 +965,24 @@ function renderScene(cam, pal, env, beam, now) {
     gl.uniformMatrix4fv(quadProg.u.uView, false, cam.mat);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); // fumaça na frente tampa o brilho
+    gl.uniform1f(quadProg.u.uGlowOnly, 0);
     gl.depthMask(false);
     gl.bindVertexArray(quadVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, quadData, 0, quadN * 36);
     gl.drawElements(gl.TRIANGLES, quadN * 6, gl.UNSIGNED_SHORT, 0);
+    if (gfx.fx) {
+      gl.uniform1f(quadProg.u.uGlowOnly, 1);
+      gl.colorMask(false, false, false, true);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawElements(gl.TRIANGLES, quadN * 6, gl.UNSIGNED_SHORT, 0);
+      gl.colorMask(true, true, true, true);
+    }
     gl.depthMask(true);
   }
   gl.bindVertexArray(null);
+  postEnd();
   clearInstances();
   quadN = 0;
   lights.length = 0;
@@ -983,6 +1036,10 @@ function portrait(addModel, w, h, far = 1) {
   gl.bindTexture(gl.TEXTURE_2D, shadow.tex);
   gl.uniformMatrix4fv(solidProg.u.uView, false, mat);
   gl.uniform1f(solidProg.u.uTime, 0);
+  gl.uniform1f(solidProg.u.uMask, 0);
+  gl.uniform2f(solidProg.u.uOrigin, 0, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, noiseTex);
   useSkins();
   drawInstances();
   const px = new Uint8ClampedArray(w * h * S * S * 4);

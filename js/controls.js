@@ -239,14 +239,17 @@ function loop(now) {
   last = now;
   timeScale += ((state === 'play' && P.air ? P.slow : 1) - timeScale) * Math.min(1, fd * 9);
   acc += fd * timeScale; // câmera lenta durante o salto
-  if (state === 'play' && maxD > 0.7) {
+  if (state === 'play' && gfx.pick !== 'alto' && (gfx.fx || maxD > 0.7)) {
     slow = fd > 0.026 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 40) {
-      // aparelho mais fraco: menos pontos na tela e sombra mais leve
-      maxD = maxD > 1 ? 1 : 0.7;
+      // aparelho mais fraco: primeiro saem os efeitos, depois menos pontos na tela e sombra mais leve
       slow = 0;
-      shadowSize(1024);
-      resize();
+      if (gfx.fx) gfx.fx = false;
+      else {
+        maxD = maxD > 1 ? 1 : 0.7;
+        shadowSize(1024);
+        resize();
+      }
     }
   }
   while (acc >= STEP) {

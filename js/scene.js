@@ -100,6 +100,8 @@ function drawCar(c, model, k, now, fd) {
       plate: (mine && !policeMode()) || (foot && c === foot.car) ? plateMesh(savedName()) : null,
       now,
     };
+  /* sombra de contato, comprida como o carro; some quando ele sai do chão */
+  if (gfx.fx && lift < 40) quad(CELL.soft, x, (front + back) / 2 + 0.8, y, ...[ca * c.l * 0.78, 0, sa * c.l * 0.78], ...[-sa * c.w * 0.92, 0, ca * c.w * 0.92], '#000000', 0.62 * (1 - lift / 40), false);
   (model.draw || putVehicle)(model, x, h, y, a, pose);
   if (scene.night > 0.05) {
     for (const s of [-1, 1])
@@ -138,7 +140,7 @@ function drawHeli(h, now) {
   put(rotorMesh, h.x - Math.cos(h.a) * 63, y + 12, h.y - Math.sin(h.a) * 63, h.a, { s: 0.2, pitch: now / 30, roll: Math.PI / 2 });
   billboard(CELL.soft, h.x, y - 18, h.y, 26, ((now / 300) | 0) % 2 ? '#ff2a1a' : '#ffffff', 0.7, true);
   decal(CELL.soft, h.x + Math.cos(h.a) * 60, h.y + Math.sin(h.a) * 60, 120, '#fff2c8', 0.3 + 0.25 * scene.night, true);
-  addLight(h.x + Math.cos(h.a) * 60, 60, h.y + Math.sin(h.a) * 60, 230, '#fff2c8', 0.8 + scene.night);
+  addLight(h.x + Math.cos(h.a) * 60, 60, h.y + Math.sin(h.a) * 60, 230, '#fff2c8', 0.55 + 0.6 * scene.night);
   if (h.aim > 0) aimLine(h, h.x, h.y, y, now);
 }
 
@@ -280,7 +282,7 @@ function drawEffects(px, py, ph, now) {
     else {
       decal(CELL.ring, p.x, p.y, p.r * (1.6 - q * 1.4) + 10, p.col, q, true);
       billboard(CELL.soft, p.x, y + 24, p.y, p.r * 1.3, '#ffc56a', q * q, true);
-      addLight(p.x, y + 46, p.y, 460, '#ffa040', q * 6);
+      addLight(p.x, y + 46, p.y, 460, '#ffa040', q * 3);
     }
   }
   if (P.nitro > 0) addLight(px, ph + 14, py, 150, '#4ab8ff', 2);
