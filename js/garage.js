@@ -158,7 +158,7 @@ const CARS = [
     speed: 740,
     acc: 1650,
     turn: 7.6,
-    hp: 150,
+    hp: 140,
     mass: 2.2,
   },
   {

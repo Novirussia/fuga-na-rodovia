@@ -1,6 +1,6 @@
 /* ---------- copiloto da Banana Fórmula ----------
    Só existe neste carro: vai sentada na lateral e joga cascas na frente das viaturas */
-const PEEL = { reach: 560, every: 1.9, fly: 0.5, life: 9, max: 9, damage: 14, slide: 1.8 };
+const PEEL = { reach: 560, every: 1.9, fly: 0.5, life: 9, max: 9, damage: 14, slide: 1.8, miss: 0.35 };
 let peels = [];
 const COPILOT = (() => {
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
@@ -69,8 +69,11 @@ function throwPeel(c) {
     x = c.x + c.vx * t,
     y = c.y + c.vy * t,
     d = Math.hypot(x - P.x, y - P.y),
-    k = Math.min(1, 480 / (d || 1));
-  peels.push({ fx: P.x + Math.sin(P.a) * 14, fy: P.y - Math.cos(P.a) * 14, x: P.x + (x - P.x) * k + rnd(-10, 10), y: P.y + (y - P.y) * k + rnd(-10, 10), t: 0, life: PEEL.life, a: rnd(0, TAU) });
+    k = Math.min(1, 480 / (d || 1)),
+    /* a mão nem sempre está boa: algumas saem para o lado */
+    off = Math.random() < PEEL.miss ? rnd(55, 95) * (Math.random() < 0.5 ? -1 : 1) : 0,
+    va = Math.atan2(c.vy, c.vx);
+  peels.push({ fx: P.x + Math.sin(P.a) * 14, fy: P.y - Math.cos(P.a) * 14, x: P.x + (x - P.x) * k + rnd(-10, 10) - Math.sin(va) * off, y: P.y + (y - P.y) * k + rnd(-10, 10) + Math.cos(va) * off, t: 0, life: PEEL.life, a: rnd(0, TAU) });
   if (peels.length > PEEL.max) peels.shift();
   beep(520, 0.1, 0, 0.03, 'sine');
   beep(780, 0.08, 0.05, 0.025, 'sine');
