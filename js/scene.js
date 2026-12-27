@@ -95,6 +95,7 @@ function drawCar(c, model, k, now, fd) {
       lift: true,
       siren: cop,
       empty: c.plain,
+      rest: mine && state === 'menu' && !reveal, // na tela inicial o piloto espera fora da moto
       turret: c.turret,
       recoil: c.recoil,
       plate: (mine && !policeMode()) || (foot && c === foot.car) ? plateMesh(savedName()) : null,

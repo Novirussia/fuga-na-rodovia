@@ -526,12 +526,17 @@ const ridePose = (now, hit = 0, side = 1) => {
     r = arm(1);
   return { ...pose(12.8, 0.3 + k, 1.02, -0.42, 1.02, -0.42, l.u, l.f, r.u, r.f, 0, -0.18, 0.3, 0.12, 0.3, out * side * 0.45), oul: l.o, our: r.o, ofl: l.e, ofr: r.e };
 };
+/* braços cruzados, um pé cruzado na frente do outro; respira e olha em volta */
+const waitPose = (now) => {
+  const b = Math.sin(now / 900) * 0.015;
+  return { ...pose(12.2, -0.13 + b, 0.3, 0.2, 0.42, 0.12, 0.42, 1.42, 0.52, 1.62, 0, 0.1 + Math.sin(now / 2300) * 0.05, 0.1, 0, 0.03), oul: 0.12, our: 0.12, ofl: -1.12, ofr: -1.12 };
+};
 function putMoto(model, x, y, z, a, s = {}) {
   dressSheet(model.look || {});
   const ca = Math.cos(a),
     sa = Math.sin(a),
     burnt = s.tint === CHAR,
-    lean = s.empty ? 0.13 : burnt ? s.roll || 0 : clamp(-(s.roll || 0) * 2.7, -0.3, 0.3),
+    lean = s.empty || s.rest ? -0.13 : burnt ? s.roll || 0 : clamp(-(s.roll || 0) * 2.7, -0.3, 0.3),
     sl = Math.sin(lean),
     cl = Math.cos(lean),
     pitch = s.pitch || 0,
@@ -553,6 +558,12 @@ function putMoto(model, x, y, z, a, s = {}) {
   }
   if (s.plate) putPlates(model, s.plate, x, y, z, a, pitch, lean, s.flash);
   if (s.empty || burnt) return;
+  if (s.rest) {
+    /* encostado no banco, de costas para a moto */
+    const px = -2.6,
+      pz = -6.7;
+    return putZe(x + ca * px - sa * pz, y, z + sa * px + ca * pz, a - Math.PI / 2, waitPose(s.now || 0), {});
+  }
   const [rx, ry, rz] = at(ZE.seat[0], ZE.seat[1] + 1.2);
   putZe(rx, ry - 12.8 * 1.05, rz, a, ridePose(s.now || 0, s.recoil || 0, s.turret > 0 ? 1 : -1), { flash: s.flash });
 }
