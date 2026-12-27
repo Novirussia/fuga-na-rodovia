@@ -3,62 +3,49 @@
 const PEEL = { reach: 560, every: 1.9, fly: 0.5, life: 9, max: 9, damage: 14, slide: 1.8 };
 let peels = [];
 const COPILOT = (() => {
-  const blond = '#e9bb4d',
-    glow = '#f7d87c',
-    white = '#f4f3ea',
-    green = '#2f7a1c',
-    lime = '#b9e01f',
-    yellow = '#ffd23f',
-    skin = '#f0c29c';
-  /* cabelo comprido: solto nas costas, com mechas que o vento leva para trás do carro */
-  const mane = (m) => {
-    hair(blond, 0.44)(m);
-    turn(m, [[5.7, -1.5, 0.9, 1.95], [3.6, -2, 1.2, 2.55], [1, -2.2, 1.25, 2.85], [-1.8, -2.45, 1.15, 2.9], [-4.6, -2.8, 0.95, 2.6], [-6.8, -3.1, 0.6, 1.9], [-7.9, -3.2, 0.15, 0.9]], blond, { n: 18, fold: 0.08, k: 3 });
-    /* repartido no meio: cada lado desce da risca, contorna o rosto e cai no ombro */
-    for (const s of [-1, 1]) {
-      cord(m, [faceAt(s * 0.1, 0.93, 0.2), faceAt(s * 0.55, 0.72, 0.5), faceAt(s * 1.05, 0.4, 0.5), [0.55, 1.9, s * 2.55], [0.5, -0.8, s * 2.95], [0.7, -3.4, s * 2.8], [0.5, -5.4, s * 2.5]], 0.95, blond, MATTE, 9, 0.3);
-      cord(m, [faceAt(s * 0.4, 0.96, 0.24), faceAt(s * 1.1, 0.66, 0.55), [-0.5, 2.6, s * 2.6], [-0.7, -0.8, s * 3.05], [-0.8, -4.6, s * 2.9], [-1, -6.6, s * 2.5]], 1.05, glow, MATTE, 9, 0.3);
-    }
-    /* o vento abre o cabelo para trás do carro */
-    for (let i = 0; i < 6; i++) cord(m, [[-1.9, 4.4 - i * 0.7, -0.9 - i * 0.1], [-2.5, 1.6 - i * 0.9, -1.9], [-2.9, -1.6 - i * 0.7, i * 0.12 - 3.1], [-2.9, -4.4 - i * 0.5, i * 0.35 - 4.8], [-2.6, -6 - i * 0.35, i * 0.7 - 6.6]], 1.15, i % 2 ? glow : blond, MATTE, 9, 0.25);
-    /* óculos de corrida erguidos na cabeça */
-    const rise = (w) => 0.8 - 0.42 * ramp(0.6, 2, w),
-      band = Array.from({ length: 21 }, (_, i) => faceAt((i / 20) * TAU, rise(Math.abs(wrap((i / 20) * TAU))), 0.85));
-    cord(m, band, 0.36, green, SATIN, 6);
-    for (const s of [-1, 1]) {
-      const [x, y, z] = faceAt(s * 0.42, 0.79, 0.95);
-      m.ball(x, y, z, 1.02, white, SATIN, 14, 0.72, 0.8);
-      m.ball(x + 0.42, y + 0.3, z, 0.82, '#e08a12', GLASS, 14, 0.7, 0.7);
-    }
-  };
-  /* macacão de piloto: faixa verde nos lados, zíper, gola e uma bananinha no peito */
-  const suit = (m) => {
-    neckRing(m, green, 0.5, 9.45);
-    cord(m, [[1.35, 9, 0], [2.1, 7.4, 0], [2.45, 5.8, 0], [2.02, 3.4, 0], [1.95, 1.5, 0]], 0.12, '#c9ced8', PAINT, 5);
-    for (const s of [-1, 1]) {
-      cord(m, [[0.1, 8.2, s * 3], [0.2, 6.4, s * 3.02], [0.1, 4.2, s * 2.42], [0.1, 1.6, s * 2.3]], 0.6, green, SATIN, 7);
-      cord(m, [[1.1, 8.8, s * 1.75], [1.95, 7.2, s * 1.85], [2.08, 5.8, s * 1.85]], 0.2, lime, SATIN, 5);
-    }
-    cord(m, [[2.42, 7.1, 0.75], [2.62, 6.55, 1.1], [2.42, 6.4, 1.75]], 0.24, yellow, PAINT, 6, 0.12);
-  };
-  const stripe = (m) => cord(m, [[0.1, 0.6, 1.5], [0, -2, 1.68], [0.05, -4.4, 1.38], [0.1, -6.4, 1.28]], 0.34, lime, SATIN, 6);
+  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
+    unpack = ({ r, c, p, k }) => {
+      const at = new Int16Array(bytes(p).buffer),
+        tint = bytes(k),
+        three = (list, i, j, by) => [0, 1, 2].map((e) => list[(i * c + j) * 3 + e] / by);
+      return [Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => three(at, i, j, 1000))), (i, j) => three(tint, i, j, 255)];
+    },
+    skin = (m, name) => {
+      const q = COPILOT_PARTS[name],
+        [rings, paint] = unpack(q);
+      m.skin(rings, paint, q.mat === 's' ? SATIN : MATTE, true);
+    },
+    piece = (name, extra) =>
+      new Mesh((m) => {
+        skin(m, name);
+        if (extra) extra(m);
+      });
   return {
-    torso: torsoMesh(white, white, green, suit, NARROW),
-    head: headMesh(skin, mane, { eyes: '#2f6fae', brow: '#a87a2c', lips: 0.8, lashes: true }),
-    upper: upperArm(green),
-    fore: foreArm(green, yellow, {}),
-    thigh: thighMesh(white, stripe),
-    shin: shinMesh(white, { shoes: green, sole: '#12141a', boot: true }),
+    head: piece('head', (m) => {
+      skin(m, 'tail');
+      m.rod([-2.05, 6.15, 0], [-2.55, 6.45, 0], 0.92, '#23702a', SATIN, 16);
+      turn(m, [[-0.9, -0.05, 0.98, 1.02], [0.1, 0, 0.9, 0.95], [1.4, 0.15, 0.95, 1]], '#e3a27a', { n: 16 });
+    }),
+    torso: piece('torso'),
+    thigh: piece('thigh'),
+    shin: piece('shin'),
+    upper: piece('upper'),
+    fore: piece('fore', (m) => hand(m, -3, '#23682a')),
   };
 })();
-const SEAT = { x: -1.2, y: 11.1, z: -8.4, s: 0.8 };
+/* ela tem as próprias medidas: cabeça grande, braços e tronco curtos */
+const COPILOT_BONE = { thigh: 4.485, shin: 7.5, torso: 8.62, upper: 4.306, fore: 3, hip: 12, shoulder: 2.2 };
+const SEAT = { x: -2, y: 11.1, z: -8.3, s: 0.76 };
 /* sentada na lateral, pernas para fora. "swing" vai de 1 (braço armado) a 0 (já soltou) */
 const sitPose = (now, swing, tw, armed) => {
   const k = Math.sin(now / 230) * 0.07;
   return pose(12.8, 0.02 + (armed ? -0.08 : 0.14) * (swing > 0 ? 1 : 0), 1.32 + k, 0.3 - k, 1.14 - k, 0.02 + k * 2, -0.42, -0.2, swing > 0 ? lerp(0.9, 2.65, swing) : 0.55, swing > 0 ? lerp(1, 3.5, swing) : 1.75, 0, -0.05, 0.3, 0.05, 0.1, tw);
 };
 function putCopilot(x, y, z, yaw, now, swing = 0, tw = 0, full = true, flash = 0) {
-  putPerson(COPILOT, x, y - 11 * SEAT.s, z, yaw, sitPose(now, swing, tw, full), { s: SEAT.s, flash, held: full ? BANANA.peel : null, heldScale: 0.42 });
+const keep = { ...BONE };
+  Object.assign(BONE, COPILOT_BONE);
+  putPerson(COPILOT, x, y - 11.7 * SEAT.s, z, yaw, sitPose(now, swing, tw, full), { s: SEAT.s, flash, held: full ? BANANA.peel : null, heldScale: 0.4 });
+  Object.assign(BONE, keep);
 }
 BANANA.model.draw = (model, x, y, z, a, s = {}) => {
   putVehicle(model, x, y, z, a, s);
@@ -69,11 +56,11 @@ BANANA.model.draw = (model, x, y, z, a, s = {}) => {
     up = SEAT.x * Math.sin(s.pitch || 0) - SEAT.z * Math.sin(s.roll || 0),
     at = (px, pz) => [x + ca * px - sa * pz, z + sa * px + ca * pz],
     [cx, cz] = at(SEAT.x, SEAT.z),
-    [bx, bz] = at(4.4, -8.2),
+    [bx, bz] = at(3.1, -9.6),
     yaw = a - Math.PI / 2 - 0.3,
     swing = s.recoil || 0,
     tw = s.turret === undefined ? 0 : -clamp(wrap(s.turret - yaw), -0.75, 0.75);
-  put(BANANA.bunch, bx, y + 10.4 + up, bz, a - 0.5, { flash: s.flash });
+  put(BANANA.bunch, bx, y + 9.7 + up, bz, a - 0.5, { flash: s.flash });
   putCopilot(cx, y + SEAT.y + up, cz, yaw, s.now || 0, swing, tw, swing <= 0 || swing > 0.35, s.flash);
 };
 function throwPeel(c) {
