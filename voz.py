@@ -10,7 +10,7 @@ for v in ['faber','cadu','jeff']:
         except Exception as e: open(f'out/card-{v}.txt','w').write('sem cartao '+str(e))
     except Exception as e: open(f'out/card-{v}.txt','w').write('falhou '+str(e))
 UNITS={'stalkers','neutralizado','tucano','abatido','neblina','raio','trapaca','saiu','naPista','passou','desviou','cercado','escapuliu','sumiu','achado','avariado','armado','fantasma','furia','apagao','vila','galao','esquerda','direita','heli','baixa','voo','furou','ape','preso'}
-SAY={'Interceptador':'Interceptador','SUV':'esse u vê','UFO':'UFO'}
+SAY={'Night Stalkers':'Náit Istôlquers','Gripen':'Grípen','Interceptador':'Interceptador','SUV':'esse u vê','UFO':'UFO'}
 def clip(v,text,dst):
     for a,b in SAY.items(): text=text.replace(a,b)
     subprocess.run(['python3','-m','piper','-m',f'{v}.onnx','-f','/tmp/a.wav','--length-scale','0.93'],input=text.encode(),check=True)
