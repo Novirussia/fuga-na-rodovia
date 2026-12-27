@@ -167,6 +167,9 @@ function devFair(root, fair_) {
   title('Recordes em análise', fair_.review);
   for (const q of fair_.review)
     row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + ' · ' + q.kills + ' viaturas' + (q.mode === 'policia' ? ' (polícia)' : '') + (q.offline ? ' (offline)' : '') + ' · ' + (q.hint ? '⚠ ' + q.hint : '✓ parece pessoa, ' + q.touches + ' toques'), ['Aprovar', 'aprovar', q.id], ['Recusar', 'recusar', q.id]);
+  title('Dinheiro retido', fair_.held);
+  for (const q of fair_.held)
+    row(q.name + ' (' + q.code + ') · ' + cashFmt(q.held) + ' de ' + cashFmt(q.money) + ' em ' + clock(q.duration) + ' · ' + q.kills + (q.mode === 'policia' ? ' capturas' : ' viaturas') + ' · ' + q.why, ['Liberar', 'pagar', q.id], ['Recusar', 'negar', q.id]);
   title('Possíveis robôs no ranking', fair_.robots);
   for (const q of fair_.robots) row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + (q.mode === 'policia' ? ' (polícia)' : '') + ' · ' + q.hint, ['Tirar', 'tirar', q.id]);
   title('Donos de apelido', fair_.nicks);

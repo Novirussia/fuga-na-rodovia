@@ -101,6 +101,7 @@ async function offerScore(value, done, id, record) {
   if (save.troll) return ($('saveMsg').textContent = 'Trapaça não entra no ranking. Se foi engano, fale com o dono do jogo.');
   if (r.gone) return ($('saveMsg').textContent = 'Esta partida já tinha sido entregue.');
   if (r.ok) {
+    if (r.held > 0) $('sCash').textContent = (earned > r.held ? cashFmt(earned - r.held) + ' + ' : '') + cashFmt(r.held) + ' em conferência';
     const run = { score: value, id: await id };
     if (done !== playDone) return;
     pending = run;

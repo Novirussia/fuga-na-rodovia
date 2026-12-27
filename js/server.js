@@ -111,6 +111,7 @@ async function spend(name, what) {
 
 function startPlay() {
   playDone = NONE;
+  nextBeat = 10;
   const car = save.car,
     began = performance.now();
   play = walletReady.then(() => sendWaiting(true)).then(() => call('log_play', { p_device: deviceId(), p_car: car, p_mode: gameMode, p_late: Math.round((performance.now() - began) / 1000) })).then(
@@ -123,6 +124,13 @@ function startPlay() {
       return null;
     },
   );
+}
+/* conta ao servidor como a partida está indo; sem isso o dinheiro grande espera conferência */
+let nextBeat = 10;
+function sendBeat() {
+  if (T < nextBeat) return;
+  nextBeat = T + 20;
+  if (playId) call('play_beat', { p_id: playId, p_t: Math.floor(T), p_score: Math.floor(score), p_kills: kills, p_boxes: got, p_money: earned }).catch(() => {});
 }
 const runResult = (why) => ({
   p_score: Math.floor(score),
