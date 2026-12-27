@@ -2,7 +2,7 @@
    Cena de poucos segundos depois da compra: o carro cai do céu, a câmera dá a volta, ele salta girando e fica pronto para dirigir */
 const REVEAL = { drop: 0.9, land: 1.5, hop: 3.7, down: 4.75, end: 5.4 };
 let reveal = null;
-function showReveal(code) {
+function showReveal() {
   if (state !== 'menu') $('toHome').onclick();
   if (gameMode !== 'fuga') gameMode = 'fuga';
   try {
@@ -13,9 +13,6 @@ function showReveal(code) {
   renderHome();
   $('shop').hidden = true;
   $('revealName').textContent = CARS.find((c) => c.id === save.car).name;
-  $('revealCode').textContent = code || '';
-  $('revealKeep').hidden = !code;
-  $('revealCopy').textContent = 'Copiar código';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   reveal = { t: still ? REVEAL.end : 0, a: P.a, done: {} };
   $('game').classList.add('reveal');
@@ -119,14 +116,4 @@ $('revealShop').onclick = () => {
   shopTab = 'carros';
   renderShop();
   $('shop').hidden = false;
-};
-$('revealCopy').onclick = async () => {
-  const b = $('revealCopy');
-  try {
-    await navigator.clipboard.writeText($('revealCode').textContent);
-    b.textContent = 'Copiado!';
-  } catch (e) {
-    getSelection().selectAllChildren($('revealCode'));
-    b.textContent = document.execCommand('copy') ? 'Copiado!' : 'Selecione e copie';
-  }
 };

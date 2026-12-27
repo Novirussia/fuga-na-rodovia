@@ -140,6 +140,14 @@
         <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. Com o Dragão E9: seta para cima acelera, E salta e Q liga ou desliga o piloto. A pé: espaço corre, X atira, golpeia ou usa o taser e R se rende.</p>
         <button class="mode" id="voice" role="switch"><b>Voz do rádio da polícia</b><span></span></button>
         <button class="mode" id="ghostOn" role="switch"><b>Carro fantasma</b><span></span></button>
+        <form id="codeForm">
+          <label for="codeInput">Resgatar código</label>
+          <div class="row">
+            <input id="codeInput" maxlength="24" placeholder="Digite o código" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button class="shop-btn" id="codeGo">Resgatar</button>
+          </div>
+          <p class="info" id="codeMsg" role="status"></p>
+        </form>
         <p class="credit">Weather data provided by <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">OpenWeather</a>. <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a>.</p>
       </div>
     </div>
@@ -160,11 +168,6 @@
         <h2 id="revealName"></h2>
       </div>
       <div id="revealBottom">
-        <div id="revealKeep">
-          <span>Guarde o código: ele leva o carro para outro celular</span>
-          <b id="revealCode"></b>
-          <button class="ghost" id="revealCopy">Copiar código</button>
-        </div>
         <button class="shop-btn" id="revealGo">Dirigir agora</button>
         <button class="ghost" id="revealShop">Ir para a garagem</button>
       </div>
@@ -242,8 +245,7 @@
     <script src="js/ranking.js"></script>
     <script src="js/hands.js"></script>
     <script src="js/server.js"></script>
-    <script src="js/qr.js"></script>
-    <script src="js/cashier.js"></script>
+    <script src="js/codes.js"></script>
     <script src="js/reveal.js"></script>
     <script src="js/ghost.js"></script>
     <script src="js/audio.js"></script>

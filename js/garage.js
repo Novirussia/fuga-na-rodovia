@@ -36,8 +36,7 @@ const CARS = [
     id: 'dragao',
     name: 'Dragão E9',
     info: 'Elétrico e forte. Acelera a mais, salta sem rampa e dirige sozinho por 20 segundos',
-    real: true,
-    price: 0,
+    price: 6000000,
     lim: 5,
     base: 120000,
     model: PLAYER.dragao,
@@ -313,9 +312,6 @@ function renderShop() {
     b.onclick = fn;
   };
   for (const c of CARS) {
-    /* carro de dinheiro real só aparece para quem tem ou quando a loja está aberta */
-    if (c.real && !save.owned[c.id] && !cashier.mode) continue;
-    if (c.real && !save.owned[c.id] && cashier.mode !== 'aberta' && !owner()) continue;
     const u = save.owned[c.id],
       sel = save.car === c.id,
       box = el('div', 'item' + (sel ? ' sel' : ''), null, list),
@@ -329,8 +325,7 @@ function renderShop() {
     el('div', 'info', c.info, t);
     const now = stats(c, u || {});
     el('div', 'info', num(now.vmax * 0.4) + ' km/h · Lataria ' + now.hp, t);
-    if (!u && c.real) el('div', 'price-real', cashier.sats ? satsFmt(cashier.sats) : '', head);
-    else if (!u)
+    if (!u)
       btn(head, cashFmt(c.price), save.money < c.price, () => buyCar(c));
     else
       btn(head, sel ? 'Em uso' : 'Usar', sel, () => {
@@ -339,11 +334,10 @@ function renderShop() {
         changed();
       });
     if (!u) {
-      if (c.real) renderCashier(box, el, false);
-      else el('div', 'info', 'Aceita melhorias até o nível ' + c.lim, box);
+      el('div', 'info', 'Aceita melhorias até o nível ' + c.lim, box);
       continue;
     }
-    if (c.real) renderCashier(box, el, true);
+    if (c.id === 'dragao') renderCarCode(box, el);
     const grid = el('div', 'up', null, box);
     for (const [key, label, desc] of UPS) {
       const n = Math.min(u[key] || 0, c.lim),

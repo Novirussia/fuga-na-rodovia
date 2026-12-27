@@ -67,8 +67,7 @@ async function devOpen() {
     data.police = await devCall('dev_police');
     data.purchases = await devCall('dev_purchases');
     data.fair = await devCall('dev_fair');
-    data.orders = await devCall('dev_orders');
-    data.shop = await devCall('dev_shop');
+    data.codes = await devCall('dev_codes');
   } catch (e) {
     const offline = !/^HTTP 4/.test(e.message);
     if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
@@ -78,60 +77,45 @@ async function devOpen() {
   if (!devBox.hidden) devPanel(data);
 }
 
-/* loja em satoshis: carteira que recebe, preço e quem pode comprar */
-const SHOP_MODES = { fechada: 'Fechada', teste: 'Teste: só eu', aberta: 'Aberta a todos' };
-function devShop(root, shop) {
+/* códigos que o jogador resgata nas opções: dinheiro, carro ou os dois */
+function devCodes(root, list) {
   root.textContent = '';
-  make('h3', '', 'Venda do Dragão E9', root);
-  make('p', 'info', shop.address ? 'Recebe em: ' + shop.address : 'Escreva o endereço Lightning da carteira que vai receber.', root);
-  const form = make('form', '', null, root),
-    to = make('input', '', null, form),
-    save_ = make('button', 'shop-btn', 'Salvar carteira', form),
-    price = make('form', '', null, root),
-    sats = make('input', '', null, price),
-    note = make('p', 'info', '', root),
-    opts = make('div', 'dev-btns', null, root);
-  Object.assign(to, { placeholder: 'nome@coinos.io', autocapitalize: 'none', autocomplete: 'off', spellcheck: false, value: shop.address || '', ariaLabel: 'Endereço Lightning' });
-  Object.assign(sats, { type: 'number', min: 1, max: 1000000, value: shop.sats, ariaLabel: 'Preço em satoshis' });
-  make('button', 'shop-btn', 'Salvar preço em sats', price);
-  const run = async (fn) => {
-    note.textContent = 'Salvando…';
+  make('h3', '', 'Códigos de resgate', root);
+  const form = make('form', 'dev-code', null, root),
+    field = (label, attrs, tag = 'input') => {
+      const l = make('label', '', label, form);
+      return Object.assign(make(tag, '', null, l), attrs);
+    },
+    code = field('Código (vazio: eu sorteio um)', { maxLength: 24, autocomplete: 'off', spellcheck: false, placeholder: 'NATAL2026' }),
+    money = field('Dinheiro', { type: 'number', min: 0, max: 50000000, value: 50000 }),
+    car = field('Carro', {}, 'select'),
+    uses = field('Quantas pessoas podem usar', { type: 'number', min: 1, max: 100000, value: 10 }),
+    days = field('Vale por quantos dias', { type: 'number', min: 1, max: 3650, value: 30 });
+  make('option', '', 'Nenhum', car).value = '';
+  for (const c of CARS) if (c.price) make('option', '', c.name, car).value = c.id;
+  make('button', 'shop-btn', 'Criar código', form);
+  const note = make('p', 'info', '', root);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const text = code.value.replace(/\s/g, '').toUpperCase();
+    if (text && !/^[A-Z0-9-]{4,24}$/.test(text)) return (note.textContent = 'Use de 4 a 24 letras sem acento, números ou hífen.');
+    if (!(+money.value > 0) && !car.value) return (note.textContent = 'Escolha dinheiro, um carro ou os dois.');
+    note.textContent = 'Criando...';
     try {
-      await fn();
-      devShop(root, await devCall('dev_shop'));
-    } catch (e) {
-      note.textContent = /^HTTP/.test(e.message) ? 'Salve a carteira primeiro.' : e.message;
+      devCodes(root, await devCall('dev_codes', { p_code: text, p_money: Math.round(+money.value), p_car: car.value || null, p_uses: Math.round(+uses.value), p_days: Math.round(+days.value) }));
+    } catch (err) {
+      note.textContent = /^HTTP/.test(err.message) ? 'Não deu. Talvez esse código já exista.' : 'Sem conexão.';
     }
   };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    save_.blur();
-    run(() => shopCall('carteira', { address: to.value, dev: dev.key }));
-  };
-  price.onsubmit = (e) => {
-    e.preventDefault();
-    run(() => devCall('dev_shop', { p_sats: Math.round(+sats.value) }));
-  };
-  for (const [mode, label] of Object.entries(SHOP_MODES)) {
-    const b = make('button', 'shop-btn ' + (mode === shop.mode ? 'on' : ''), label, opts);
-    b.setAttribute('aria-pressed', String(mode === shop.mode));
-    b.onclick = () => run(() => devCall('dev_shop', { p_mode: mode }));
-  }
-}
-/* vendas em dinheiro real. Devolver o dinheiro é feito no provedor; aqui só sai o carro */
-function devOrders(root, list) {
-  root.textContent = '';
-  make('h3', '', 'Vendas em dinheiro real', root);
-  if (!list.length) make('p', 'info', 'Nenhuma ainda.', root);
   for (const q of list) {
-    const line = make('div', 'dev-row', null, root);
-    make('span', '', q.at + ' · ' + q.player + ' (' + q.code + ') · ' + (q.sats ? satsFmt(q.sats) : '—') + ' · ' + q.status + (q.live ? '' : ' · teste'), line);
-    if (q.status !== 'pago') continue;
-    const b = make('button', '', 'Retirar carro', line);
+    const line = make('div', 'dev-row', null, root),
+      name = (CARS.find((c) => c.id === q.car) || { name: q.car }).name;
+    make('span', '', q.code + ' · ' + [q.money ? cashFmt(q.money) : '', q.car ? name : ''].filter(Boolean).join(' e ') + ' · ' + q.used + ' de ' + q.uses + ' usos · até ' + q.until + (q.over ? ' · encerrado' : ''), line);
+    const b = make('button', '', 'Apagar', line);
     b.onclick = async () => {
       if (b.textContent !== 'Confirmar?') return (b.textContent = 'Confirmar?');
       try {
-        devOrders(root, await devCall('dev_orders', { p_revoke: q.id }));
+        devCodes(root, await devCall('dev_codes', { p_delete: q.code }));
       } catch (e) {
         b.textContent = 'Falhou';
       }
@@ -180,6 +164,7 @@ function itemName(item) {
   const [kind, a, b, c] = item.split(':'),
     car = (id) => (CARS.find((q) => q.id === id) || { name: id }).name;
   if (kind === 'carro') return car(a);
+  if (kind === 'codigo') return 'Código ' + a;
   if (kind === 'dinheiro real') return car(a) + ' (dinheiro real)';
   if (kind === 'melhoria') return car(a) + ', ' + (UPS.find(([k]) => k === b) || [0, b])[1] + ' nível ' + c;
   if (kind === 'personagem') return (BODY[a] || { title: a }).title + ' nível ' + b;
@@ -231,8 +216,7 @@ function devPanel(data) {
   bars('Trapaças barradas', data.blocked);
 
   devFair(make('div', '', null, root), data.fair);
-  devShop(make('div', '', null, root), data.shop);
-  devOrders(make('div', '', null, root), data.orders);
+  devCodes(make('div', '', null, root), data.codes);
   make('h3', '', 'Últimas compras', root);
   if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);
   for (const q of data.purchases) {
@@ -298,7 +282,7 @@ function devControls(root, data) {
     box,
     'Liberar todos os carros',
     garage(() => {
-      for (const c of CARS) if (!c.real) save.owned[c.id] = save.owned[c.id] || {};
+      for (const c of CARS) save.owned[c.id] = save.owned[c.id] || {};
     }),
   );
   if (state === 'menu') {
@@ -306,7 +290,7 @@ function devControls(root, data) {
       root.closest('#dev').hidden = true;
       save.owned.dragao = save.owned.dragao || {};
       save.car = 'dragao';
-      showReveal('TESTE-SEM-VALOR');
+      showReveal();
     });
     if (save.owned.dragao)
       add(

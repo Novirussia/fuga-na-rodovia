@@ -98,6 +98,27 @@
   padding: 10px;
   font: 16px var(--body);
 }
+#dev .dev-code {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#dev .dev-code label {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  font: 13px var(--body);
+}
+#dev .dev-code input,
+#dev .dev-code select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  font: 16px var(--body);
+}
+#dev .dev-code label:first-child,
+#dev .dev-code button {
+  grid-column: 1 / -1;
+}
 #devOpen {
   position: fixed;
   z-index: 4;

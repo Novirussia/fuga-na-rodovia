@@ -188,7 +188,7 @@ for (const b of document.querySelectorAll('.openShop'))
     notice = trial = null;
     renderShop();
     $('shop').hidden = false;
-    openCashier();
+    findCarCode();
   };
 for (const b of document.querySelectorAll('#shopTabs button'))
   b.onclick = () => {

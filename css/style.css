@@ -1245,42 +1245,40 @@ body.cop #tools {
     bottom: 26px;
   }
 }
-.price-real {
-  align-self: center;
-  color: #43d17a;
-  font: 18px var(--display);
-  white-space: nowrap;
-}
-.cashier {
-  display: grid;
-  gap: 8px;
+.car-code {
   margin-top: 10px;
 }
-.cashier input:not([type='checkbox']) {
-  width: 100%;
-  box-sizing: border-box;
+.car-code b {
+  display: block;
+  margin-top: 4px;
+  font: 16px ui-monospace, monospace;
+  user-select: all;
+  -webkit-user-select: all;
+}
+#codeForm {
+  margin-top: 18px;
+}
+#codeForm label {
+  font: 18px var(--display);
+}
+#codeForm .row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#codeInput {
+  flex: 1;
+  min-width: 0;
   padding: 11px;
   border: 1px solid #fff5;
   border-radius: 6px;
   background: #0b0e15;
   color: var(--paper);
-  font: 16px system-ui, sans-serif;
+  font: 16px var(--body);
+  text-transform: uppercase;
 }
-.cashier .real {
-  background: #43d17a;
-  color: #06250f;
-}
-.cashier .plain {
-  border: 1px solid #fff5;
-  background: none;
-  color: var(--paper);
-}
-.cashier a {
-  color: #7fd6ff;
-}
-.cashier .warn,
-.cashier .note {
-  color: #ffb224;
+#codeInput::placeholder {
+  text-transform: none;
 }
 
 /* ---------- entrega do carro ---------- */
@@ -1362,24 +1360,6 @@ body.cop #tools {
 #revealBottom .ghost {
   margin: 0;
 }
-#revealKeep {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 8px;
-  background: #0b0e15e0;
-  color: var(--paper);
-  font-size: 13px;
-}
-#revealKeep[hidden] {
-  display: none;
-}
-#revealCode {
-  font: 700 18px ui-monospace, monospace;
-  letter-spacing: 0.04em;
-  user-select: text;
-  -webkit-user-select: text;
-}
 #revealGo {
   min-height: 52px;
   background: #ff4b3a;
@@ -1420,18 +1400,6 @@ body.cop #tools {
   #reveal.landed #revealTop {
     animation: none;
   }
-}
-
-.cashier .qr {
-  width: min(260px, 100%);
-  margin: 0 auto;
-  border-radius: 6px;
-  image-rendering: pixelated;
-}
-.cashier a.shop-btn {
-  text-align: center;
-  text-decoration: none;
-  color: var(--paper);
 }
 
 #game.menu #radio {
