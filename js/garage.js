@@ -149,6 +149,7 @@ const CARS = [
     name: 'Banana Fórmula',
     info: 'Voa baixo e gruda na curva, mas quebra fácil. A copiloto joga cascas nas viaturas',
     price: 3500000,
+    hidden: true, // fora da loja por enquanto: só para quem já tem ou ganhou por código
     lim: 5,
     base: 130000,
     model: PLAYER.banana,
@@ -328,6 +329,7 @@ function renderShop() {
     b.onclick = fn;
   };
   for (const c of CARS) {
+    if (c.hidden && !save.owned[c.id]) continue;
     const u = save.owned[c.id],
       sel = save.car === c.id,
       box = el('div', 'item' + (sel ? ' sel' : ''), null, list),
