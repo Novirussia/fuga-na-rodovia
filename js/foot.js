@@ -10,6 +10,7 @@ function resetFoot() {
   foot = arrest = null;
   officers = [];
   rounds = [];
+  peels = [];
   lostCash = 0;
 }
 /* P passa a ser a pessoa; o carro fica guardado e parado na pista */

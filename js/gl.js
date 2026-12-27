@@ -914,7 +914,7 @@ const finishColor = (c) =>
   c.map((v) => v * 0.82).map((v) => clamp((v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14), 0, 1) ** 0.4545);
 
 /* foto de um modelo para a loja */
-function portrait(addModel, w, h) {
+function portrait(addModel, w, h, far = 1) {
   const S = 2,
     tex = gl.createRenderbuffer(),
     depth = gl.createRenderbuffer(),
@@ -937,7 +937,7 @@ function portrait(addModel, w, h) {
   origin.x = origin.z = 0;
   addModel();
   uploadInstances();
-  const eye = [120, 88, 130],
+  const eye = [120 * far, 88 * far, 130 * far],
     mat = mul4(perspective(0.2, w / h, 10, 600), lookAt(eye, [0, 7, 0]));
   gl.useProgram(solidProg.p);
   setLighting(

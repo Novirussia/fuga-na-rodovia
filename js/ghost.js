@@ -24,7 +24,7 @@ function readGhost() {
     }
     const id = CARS.some((c) => c.id === o.car) ? o.car : 'classico',
       model = customModel(id, o.look || {});
-    return { score: +o.score || 0, pts, model: model.draw ? PLAYER.classico : model, done: false };
+    return { score: +o.score || 0, pts, model: model.body && model.wheels ? model : PLAYER.classico, done: false };
   } catch (e) {
     return null;
   }

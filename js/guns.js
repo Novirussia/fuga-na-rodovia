@@ -27,9 +27,9 @@ function putArmed(model, x, y, z, a, s = {}) {
 }
 /* vale também para as versões pintadas */
 const armed = (model) => Object.assign(model, { draw: putArmed, armed: true });
-function nearestTarget(c, list) {
+function nearestTarget(c, list, reach = GUN.range) {
   let best_ = null,
-    near = GUN.range;
+    near = reach;
   for (const q of list) {
     const d = Math.hypot(q.x - c.x, q.y - c.y);
     if (d < near) {

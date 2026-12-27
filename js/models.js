@@ -559,7 +559,7 @@ function putVehicle(o, x, y, z, a, s = {}) {
   const sp = Math.sin(pitch),
     sr = Math.sin(roll);
   for (const w of o.wheels)
-    put(wheelMesh, x + ca * w.x - sa * w.z, y + w.r + (s.lift ? w.x * sp - w.z * sr : 0), z + sa * w.x + ca * w.z, a + (w.front ? steer * 0.5 : 0), {
+    put(o.tyre || wheelMesh, x + ca * w.x - sa * w.z, y + w.r + (s.lift ? w.x * sp - w.z * sr : 0), z + sa * w.x + ca * w.z, a + (w.front ? steer * 0.5 : 0), {
       sx: w.r,
       sy: w.r,
       sz: w.w,

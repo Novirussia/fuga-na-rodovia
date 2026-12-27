@@ -219,6 +219,7 @@ function drawWeather(kind, now) {
 function drawEffects(px, py, ph, now) {
   for (const q of skids)
     ribbon(q.x, q.y, q.x + q.dx, q.y + q.dy, q.w || 2.6, '#0b0d11', Math.min(0.5, q.life * 0.3), false);
+  drawPeels();
   for (const o of oils) decal(CELL.smoke, o.x, o.y, 26, '#050608', Math.min(1, o.life), false);
   for (const q of strips) {
     const n = Math.round(q.len / 12);

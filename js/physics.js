@@ -498,6 +498,7 @@ function update(dt) {
   updateWar(dt, alive);
   if (arrest) updateArrest(dt);
   updateGuns(dt, alive);
+  updatePeels(dt, alive);
   for (const u of units) {
     if (!u.quiet && alive && !foot && !nsHere()) {
       aimAt(u, dt, 640 * sight());

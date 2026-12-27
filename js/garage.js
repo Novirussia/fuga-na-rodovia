@@ -145,6 +145,22 @@ const CARS = [
     mass: 4.4,
   },
   {
+    id: 'banana',
+    name: 'Banana Fórmula',
+    info: 'Voa baixo e gruda na curva, mas quebra fácil. A copiloto joga cascas nas viaturas',
+    price: 3500000,
+    lim: 5,
+    base: 130000,
+    model: PLAYER.banana,
+    l: 66,
+    w: 32,
+    speed: 740,
+    acc: 1650,
+    turn: 7.6,
+    hp: 150,
+    mass: 2.2,
+  },
+  {
     id: 'picape',
     name: 'Picape reforçada',
     info: 'Tanque de guerra: atropela viatura',
@@ -268,7 +284,7 @@ function photo(model, w = 288, h = 156, pose = {}) {
   const key = w + 'x' + h + (pose.plate ? plateText(savedName()) : '');
   if (!photos.has(model)) photos.set(model, {});
   const own = photos.get(model);
-  return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, 0.12, pose), w, h));
+  return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, model.side ?? 0.12, pose), w, h, model.far));
 }
 const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look), 288, 156, { plate: plateMesh(savedName()) });
 let shopTab = 'carros';
