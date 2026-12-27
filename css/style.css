@@ -1526,8 +1526,10 @@ body.cop #tools {
 /* ---------- baixar o aplicativo ---------- */
 #getApp {
   position: absolute;
-  top: -12px;
-  right: 0;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   z-index: 1;
   margin: 0;
   padding: 8px 14px;
