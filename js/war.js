@@ -36,6 +36,8 @@ function startIntel() {
 }
 
 /* ---------- Night Stalkers ---------- */
+/* enquanto eles estão no ar, a polícia comum recua e não manda ninguém */
+const nsHere = () => Boolean(war && war.ns.some((h) => h.life > 0));
 function callStalkers() {
   const a = rnd(0, TAU);
   war.ns = Array.from({ length: 5 }, (_, i) =>
@@ -51,7 +53,17 @@ function updateStalkers(dt, alive) {
       callStalkers();
       warn('NIGHT STALKERS! 5 helicópteros', 3.5);
       radio('stalkers');
+      war.orderT = 6;
     });
+  if (war.orderT > 0 && (war.orderT -= dt) <= 0) radio('retirada');
+  if (nsHere()) {
+    war.lead = true;
+    if (!arrest) for (const o of officers) if (o.who !== CAST.stalker) o.leave = true;
+  } else if (war.lead) {
+    war.lead = false;
+    spawnT = 0.5;
+    if (alive) radio('retomada');
+  }
   const busy = war.ns.filter((h) => h.aim > 0 || h.burst > 0).length;
   let slots = 2 - busy;
   for (const h of war.ns) {
@@ -92,12 +104,18 @@ function knockOut() {
   leaveCar(true, true);
   P.shield = 3;
   shots = [];
-  war.drop = 4;
+  war.drop = 5;
   war.dropT = 1.6;
 }
 function ropeTeam(dt) {
   for (const o of officers) if (o.drop > 0) o.drop -= dt;
-  if (!foot || arrest || war.drop <= 0 || (war.dropT -= dt) > 0) return;
+  if (!foot || arrest) return;
+  /* sozinhos no caso, eles mandam mais gente quando a equipe cai */
+  if (war.drop <= 0 && nsHere() && officers.filter((o) => o.who === CAST.stalker && !o.down).length < 2) {
+    war.drop = 2;
+    war.dropT = 5;
+  }
+  if (war.drop <= 0 || (war.dropT -= dt) > 0) return;
   const h = war.ns[war.drop % Math.max(1, war.ns.length)];
   if (!h) return (war.drop = 0);
   war.dropT = 0.7;

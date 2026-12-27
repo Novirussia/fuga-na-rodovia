@@ -176,7 +176,7 @@ function unload(c) {
 /* viaturas chegam, freiam a uma distância e soltam os policiais */
 function footCars(dt, alive) {
   spawnT -= dt;
-  if (alive && spawnT <= 0 && cops.length < Math.min(5, 2 + foot.t / 14)) {
+  if (alive && spawnT <= 0 && !nsHere() && cops.length < Math.min(5, 2 + foot.t / 14)) {
     spawnCop(TYPES.filter((t) => T >= t.at && t.mass < 2)[0]);
     spawnT = 3;
   }
@@ -186,6 +186,7 @@ function footCars(dt, alive) {
     c.stun -= dt;
     if (d > 780) c.halt = c.crew = false;
     if (d < 250) c.halt = true;
+    if (nsHere()) c.halt = false;
     if (c.halt) {
       const k = Math.exp(-3.4 * dt);
       c.vx *= k;
@@ -194,7 +195,7 @@ function footCars(dt, alive) {
       if (sp > 120) skids.push({ x: c.x, y: c.y, dx: -c.vx * dt, dy: -c.vy * dt, life: 2 });
       if (sp < 70 && !c.crew) unload(c);
     } else {
-      const diff = wrap(Math.atan2(P.y - c.y, P.x + c.off - c.x) - c.a);
+      const diff = wrap(Math.atan2(P.y - c.y, P.x + c.off - c.x) + (nsHere() ? Math.PI : 0) - c.a);
       drive(c, dt, clamp(diff * 3, -1, 1), c.t.acc * 1.2, Math.min(c.t.max, 150 + d * 0.7) * (Math.abs(diff) > 1.4 ? 0.5 : 1), c.t.turn, 6);
     }
     hitProps(c);
@@ -320,7 +321,7 @@ const canSurrender = () =>
   state === 'play' &&
   !policeMode() &&
   !arrest &&
-  (Boolean(foot) || P.giveUp || cops.some((c) => Math.hypot(c.x - P.x, c.y - P.y) < 620));
+  (Boolean(foot) || P.giveUp || nsHere() || cops.some((c) => Math.hypot(c.x - P.x, c.y - P.y) < 620));
 function surrender() {
   if (!canSurrender()) return;
   if (foot) return startArrest('rendido');
@@ -367,8 +368,12 @@ function updateArrest(dt) {
     if (!A.lead && A.t > 0.8) {
       const c = cops.find((q) => Math.hypot(q.x - P.x, q.y - P.y) < 320),
         a = c ? Math.atan2(c.y - P.y, c.x - P.x) : P.a + 2.6;
-      A.lead = addOfficer(P.x + Math.cos(a) * 95, P.y + Math.sin(a) * 95, a + Math.PI);
-      addOfficer(P.x + Math.cos(a + 0.7) * 110, P.y + Math.sin(a + 0.7) * 110, a + Math.PI).shooter = true;
+      const mate = (q, r) => {
+        const o = addOfficer(P.x + Math.cos(q) * r, P.y + Math.sin(q) * r, a + Math.PI);
+        return nsHere() ? Object.assign(o, { who: CAST.stalker, tac: true }) : o;
+      };
+      A.lead = mate(a, 95);
+      mate(a + 0.7, 110).shooter = true;
     }
   }
   /* sai de trás dos carros para a cena ficar à vista */

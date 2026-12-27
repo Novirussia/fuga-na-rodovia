@@ -71,6 +71,8 @@ const LINES = {
   meio: ['Ele não sai do meio da pista. Spikes no centro!'],
   acostamento: ['Bloqueio montado, e desta vez com viatura no acostamento. Ele sempre foge por ali!'],
   stalkers: ['Night Stalkers no ar. Cinco aeronaves, assumindo o alvo.', 'Os Night Stalkers chegaram. Abram espaço no céu!'],
+  retirada: ['Todas as viaturas, recuem! Os Night Stalkers assumem daqui.'],
+  retomada: ['Os Night Stalkers deixaram a área. Viaturas, retomem a perseguição!'],
   neutralizado: ['Veículo neutralizado. Equipe em solo, desçam pelas cordas!'],
   inteligencia: ['A inteligência já sabe como ele dirige. Todas as unidades, usem as posições novas.'],
   fab: ['Força Aérea acionada. Caças Gripen a caminho. Viaturas, saiam de baixo!'],
@@ -81,7 +83,7 @@ const LINES = {
   escapou: ['Perdemos o fugitivo. Volte para a base.'],
 };
 /* o que é mais urgente passa na frente do intervalo entre as falas */
-const URGENT = new Set(['stalkers', 'neutralizado', 'inteligencia', 'fab', 'tucano', 'astros', 'abatido', 'trapaca', 'saiu', 'passou', 'desviou', 'vila', 'fantasma', 'furia', 'apagao', 'achado', 'ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
+const URGENT = new Set(['stalkers', 'retirada', 'retomada', 'neutralizado', 'inteligencia', 'fab', 'tucano', 'astros', 'abatido', 'trapaca', 'saiu', 'passou', 'desviou', 'vila', 'fantasma', 'furia', 'apagao', 'achado', 'ape', 'atirar', 'voltou', 'rendeu', 'preso', 'bloqueio', 'acostamento', 'heli', 'voo', 'captura', 'fim', 'escapou', 'inicio', 'patrulha', 'tempo', 'liberado', 'chamou', 'spikes', 'cerco']);
 const radioState = { until: 0, hideAt: 0, last: '', turn: 0, talkUntil: 0 };
 let voiceOn = true;
 try {

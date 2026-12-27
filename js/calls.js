@@ -37,7 +37,7 @@ function updateCalls(dt) {
     callOnce('escapuliu', 18);
   }
   /* ninguém por perto há um tempo */
-  S.clear = T > 25 && !(P.ghost > 0) && !cops.some((c) => Math.hypot(c.x - P.x, c.y - P.y) < 820) ? S.clear + dt : 0;
+  S.clear = T > 25 && !nsHere() && !(P.ghost > 0) && !cops.some((c) => Math.hypot(c.x - P.x, c.y - P.y) < 820) ? S.clear + dt : 0;
   if (S.clear > 5) callOnce('sumiu', 45);
   if (S.ghost && !(P.ghost > 0)) callOnce('achado', 5);
   S.ghost = P.ghost > 0;

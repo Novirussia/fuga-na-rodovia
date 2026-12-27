@@ -238,7 +238,7 @@ function control(dt) {
 }
 /* a polícia aparece cada vez mais: viaturas, tocaias, spikes e bloqueios */
 function sendPolice(dt) {
-  if (P.ghost > 0) return;
+  if (P.ghost > 0 || nsHere()) return;
   spawnT -= dt;
   if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14 + clamp(Math.floor((T - 220) / 50), 0, 4))) {
     spawnCop();
@@ -407,7 +407,8 @@ function update(dt) {
   else for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
       lead = Math.min(d / 900, 0.55),
-      lost = P.ghost > 0 && (c.lost ||= [P.x + rnd(-700, 700), P.y + rnd(-500, 500)]),
+      retreat = nsHere(),
+      lost = retreat ? [c.x + (c.x - P.x) * 3, c.y + (c.y - P.y) * 3] : P.ghost > 0 && (c.lost ||= [P.x + rnd(-700, 700), P.y + rnd(-500, 500)]),
       pass = lost ? null : headOn(c),
       [gx, gy] = lost || pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
     if (!lost) c.lost = null;
@@ -432,7 +433,7 @@ function update(dt) {
     } else {
       /* quem vem atrás mantém o fôlego até encostar; antes largava a perseguição a meia tela */
       const behind = (c.x - P.x) * P.vx + (c.y - P.y) * P.vy < 0,
-        boost = pass || lost ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
+        boost = pass || (lost && !retreat) ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
       drive(
         c,
         dt,
@@ -442,7 +443,8 @@ function update(dt) {
         c.t.turn,
         (Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
-      if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
+      if (retreat) c.aim = c.burst = c.charge = 0;
+      else if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
       if (c.t.jam && alive && !lost) jamPulse(c, dt, d);
       if (alive && !lost && (c.t.ram || c.t.spiker)) {
         c.skill -= dt;
@@ -495,7 +497,7 @@ function update(dt) {
   if (arrest) updateArrest(dt);
   updateGuns(dt, alive);
   for (const u of units) {
-    if (!u.quiet && alive && !foot) {
+    if (!u.quiet && alive && !foot && !nsHere()) {
       aimAt(u, dt, 640 * sight());
       const d = Math.hypot(u.x - P.x, u.y - P.y);
       if (d < 520) u.seen = true;
@@ -599,9 +601,9 @@ function update(dt) {
     }
     return false;
   };
-  cops = cops.filter((c) => !dead(c));
+  cops = cops.filter((c) => !dead(c) && !(nsHere() && Math.hypot(c.x - P.x, c.y - P.y) > 420 && !onScreen(c.x, c.y, 60)));
   for (const c of cops)
-    if (alive && !(P.ghost > 0) && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
+    if (alive && !(P.ghost > 0) && !nsHere() && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
   units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
