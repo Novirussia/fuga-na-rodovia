@@ -20,18 +20,21 @@ function onScreen(x, y, margin = 0) {
     m = margin * zoom;
   return p.w > 0 && p.x > -m && p.x < W + m && p.y > -m && p.y < H + m;
 }
+/* a moto é pequena: a câmera chega bem perto e deita um pouco, para ainda mostrar a pista à frente */
+const RIDE = { near: 0.41, ahead: 0.125, pitch: 0.67 };
 /* no início a câmera passeia em volta do carro; na partida, sobe e acompanha de cima */
 function moveCamera(px, py, now, s) {
   const menu = state === 'menu',
     sp = Math.hypot(P.vx, P.vy),
+    riding = P.kind === 'moto' && !foot,
     ease = menu ? 1 : 1 - (1 - s) ** 0.55;
   lookX += ((menu ? 0 : P.vx * 0.15) - lookX) * s;
-  lookY += ((menu ? 0 : P.vy * 0.15 + (arrest ? 0 : foot ? 12 : 40)) - lookY) * s;
+  lookY += ((menu ? 0 : P.vy * (riding ? RIDE.ahead : 0.15) + (arrest ? 0 : foot ? 12 : 40)) - lookY) * s;
   const goal = menu
     ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
-    : { yaw: 0, pitch: PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (P.air ? 0.68 : 1), up: 0 };
+    : { yaw: 0, pitch: riding ? RIDE.pitch : PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (riding ? RIDE.near : P.air ? 0.68 : 1), up: 0 };
   if (reveal) revealCamera(goal);
-  if (P.air && !menu) goal.pitch = 0.7;
+  if (P.air && !menu && !riding) goal.pitch = 0.7;
   if (foot && foot.cop && suspect && suspect.held) Object.assign(goal, { dist: camDist * 0.24, pitch: 0.6, up: 6 });
   else if (foot && !menu) {
     /* a pé a câmera desce; na prisão chega bem perto e gira devagar */
