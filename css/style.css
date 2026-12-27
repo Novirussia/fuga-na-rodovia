@@ -1537,3 +1537,35 @@ body.cop #tools {
   font-size: 14px;
   text-decoration: none;
 }
+
+/* ---------- levar para outro aparelho ---------- */
+#linkArea {
+  margin-top: 22px;
+}
+#linkArea > b {
+  font: 18px var(--display);
+}
+#linkArea .info {
+  margin: 6px 0 10px;
+}
+#linkBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+#linkCode {
+  flex: 1;
+  padding: 11px 6px;
+  border: 1px dashed var(--amber);
+  border-radius: 6px;
+  color: var(--amber);
+  font: 18px var(--display);
+  text-align: center;
+  white-space: nowrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#linkBox .ghost {
+  margin: 0;
+}

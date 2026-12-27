@@ -26,6 +26,12 @@ async function redeemCode(event) {
   $('codeGo').disabled = true;
   say_('Conferindo o código...');
   try {
+    if (isLink(code)) {
+      say_(await useLink(code));
+      redeeming = false;
+      $('codeGo').disabled = false;
+      return;
+    }
     const r = await call('redeem', { p_device: deviceId(), p_code: code });
     if (!r.ok) {
       say_(r.why);
