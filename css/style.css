@@ -1522,3 +1522,16 @@ body.cop #tools {
     top: 176px;
   }
 }
+
+/* ---------- baixar o aplicativo ---------- */
+#getApp {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 9px 14px;
+  background: #10141dcc;
+  font-size: 14px;
+  text-decoration: none;
+}

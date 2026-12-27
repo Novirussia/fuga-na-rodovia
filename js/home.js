@@ -80,3 +80,9 @@ try {
   if (localStorage.getItem('fuga-modo') === 'policia') gameMode = 'policia';
 } catch (e) {}
 best = bestOf(gameMode);
+/* no navegador do Android, um toque já baixa o aplicativo; dentro dele o botão não aparece */
+$('getApp').hidden = !/Android/i.test(navigator.userAgent) || Boolean(window.FugaApp);
+$('getApp').addEventListener('click', () => {
+  $('getApp').textContent = 'Baixando… Abra o arquivo no final';
+  setTimeout(() => ($('getApp').textContent = 'Baixar o app'), 12000);
+});
