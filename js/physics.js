@@ -334,7 +334,7 @@ function drivePlayer(dt, alive) {
   return { dry, sp, drift };
 }
 function update(dt) {
-  for (const c of [P, ...cops, ...units, ...runners, ...allies, ...officers]) {
+  for (const c of [P, ...cops, ...units, ...runners, ...allies, ...officers, ...guards, ...guardMen]) {
     c.px = c.x;
     c.py = c.y;
     c.pa = c.a;
@@ -499,6 +499,7 @@ function update(dt) {
   if (arrest) updateArrest(dt);
   updateGuns(dt, alive);
   updatePeels(dt, alive);
+  updateGuards(dt, alive);
   for (const u of units) {
     if (!u.quiet && alive && !foot && !nsHere()) {
       aimAt(u, dt, 640 * sight());
@@ -695,7 +696,10 @@ function update(dt) {
         if (P.hp <= 0) over('Policial ferido');
         else if (clock_ <= 0) over('O fugitivo escapou');
       } else if (P.hp <= 0) startArrest(T >= WAR.stalkers ? 'morto' : 'ferido');
-    } else if (P.hp <= 0 && !policeMode() && neutralized()) knockOut();
+    } else if (P.hp <= 0 && !policeMode() && (neutralized() || guarded())) {
+      knockOut();
+      if (guarded()) guardsDown();
+    }
     else if (P.hp <= 0) {
       flash = 0.25;
       explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { model: P.model } });

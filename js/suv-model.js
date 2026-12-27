@@ -2,8 +2,8 @@
    A forma sai da silhueta do desenho (tabelas em pontos da imagem) e a lataria usa a própria imagem como adesivo.
    side: perfil com a frente para a esquerda; half: meia largura em cada altura; nose/tail: arredondado visto de cima */
 const GUARD_CARS = (() => {
-  const W = 920,
-    H = 1064,
+  const W = 2360,
+    H = 1100,
     at = (list, v) => {
       if (v <= list[0][0]) return list[0][1];
       for (let i = 1; i < list.length; i++) if (v <= list[i][0]) return lerp(list[i - 1][1], list[i][1], (v - list[i - 1][0]) / (list[i][0] - list[i - 1][0]));
@@ -28,7 +28,7 @@ const GUARD_CARS = (() => {
       uv = ([x, y, u, v], px, py) => [(px - x + u) / W, (py - y + v) / H, 0],
       side = (px, py) => uv(o.view.side, px, py),
       top = (px, z) => uv(o.view.top, o.view.top[0] + ((px - o.view.side[0]) * o.topLen), o.topMid - z * o.topWide),
-      sheet = (m, grid, inside) => m.skin(grid.map((r) => r.map((c) => c[0])), (i, j) => grid[i][j][1], 2 + 0.12, false, inside);
+      sheet = (m, grid, inside) => m.skin(grid.map((r) => r.map((c) => c[0])), (i, j) => grid[i][j][1], 2 + 0.04, false, inside);
     const body = new Mesh((m) => {
       const core = [0, Y(250), 0],
         cut = 0.84,

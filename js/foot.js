@@ -37,7 +37,7 @@ function leaveCar(hunt = true, broken = false) {
   dragon.pilot = 0;
   if (broken) {
     say('CARRO NEUTRALIZADO! Corra e ache um KIT DE REPARO');
-    return radio('neutralizado');
+    return radio(nsHere() ? 'neutralizado' : 'ape');
   }
   say(electric() ? 'SEM BATERIA! Corra e ache o raio' : 'SEM GASOLINA! Corra e ache um galão');
   radio('ape');
@@ -111,7 +111,7 @@ function walkCycle(o, sp, dt) {
 }
 /* gente não atravessa carro */
 function solidCars(o) {
-  for (const c of [...cops, ...units, ...(foot ? [foot.car, ...runners, ...allies] : [])]) {
+  for (const c of [...cops, ...units, ...(foot ? [foot.car, ...runners, ...allies] : []), ...guards]) {
     const ca = Math.cos(c.a),
       sa = Math.sin(c.a),
       dx = o.x - c.x,
@@ -443,6 +443,7 @@ function drawPeople(k, fd, now) {
     if (o.aim > 0) aimLine(o, x, y, groundAt(x, y) + 20, now);
     if (o.stun > 0) for (let i = 0; i < 3; i++) billboard(CELL.star, x + Math.cos(now / 260 + i * 2.1) * 9, groundAt(x, y) + 13, y + Math.sin(now / 260 + i * 2.1) * 9, 4, '#ffe66d', 1, true, i);
   }
+  drawGuardMen(show);
   drawSuspect(show, now);
   if (!foot || foot.cop) return;
   const gun = HOLD[bodyLevel('arma')],

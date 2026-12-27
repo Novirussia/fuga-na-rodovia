@@ -418,7 +418,7 @@ h1 {
 }
 
 /* o painel só aparece depois que a partida começa */
-#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp) {
+#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp, #bGuard) {
   visibility: hidden;
 }
 
@@ -1080,7 +1080,7 @@ body.cop #tools {
 }
 
 /* ---------- fuga a pé ---------- */
-#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #mute) {
+#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #bGuard, #mute) {
   visibility: hidden;
 }
 #bFire,
@@ -1489,4 +1489,36 @@ body.cop #tools {
   z-index: 2;
   padding: 10px 0;
   background: #10141d;
+}
+
+/* ---------- segurança privada ---------- */
+#bGuard {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  top: 262px;
+  z-index: 2;
+  min-width: 104px;
+  padding: 9px 10px;
+  border: 2px solid #4fb8ff;
+  border-radius: 10px;
+  background: #0b1a2ce6;
+  color: var(--paper);
+  font: 13px/1.25 var(--display);
+  white-space: pre-line;
+  touch-action: none;
+}
+#bGuard:active {
+  background: #1b4a78;
+}
+#bGuard.on {
+  border-color: var(--green);
+  background: #0d2a1ae6;
+}
+#bGuard.off {
+  opacity: 0.55;
+}
+@media (max-height: 560px) {
+  #bGuard {
+    top: 176px;
+  }
 }

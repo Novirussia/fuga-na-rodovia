@@ -307,6 +307,7 @@ function draw(k, fd, now) {
   for (const c of cops) drawCar(c, c.t.model, k, now, fd);
   for (const c of allies) drawCar(c, c.t.model, k, now, fd);
   for (const c of runners) drawCar(c, c.model, k, now, fd);
+  drawGuards(k, fd, now);
   if (foot) drawCar(foot.car, foot.car.model, k, now, fd);
   else if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
   drawPeople(k, fd, now);

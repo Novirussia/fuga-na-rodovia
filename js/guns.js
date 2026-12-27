@@ -76,6 +76,10 @@ function updateGuns(dt, alive) {
       lawRound(s, ox, oy);
       continue;
     }
+    if (s.guard) {
+      guardRound(s, ox, oy);
+      continue;
+    }
     if (s.man) {
       manRound(s, ox, oy);
       continue;

@@ -480,7 +480,8 @@ function easePose(p, goal, k) {
   for (const n of P_) p.pose[n] += (goal[n] - p.pose[n]) * k;
 }
 function putPerson(who, x, y, z, yaw, q, o = {}) {
-  const s = o.s || 1,
+  const B = who.bone || BONE, // cada elenco pode ter as próprias medidas
+    s = (o.s || 1) * (who.size || 1),
     ca = Math.cos(yaw) * s,
     sa = Math.sin(yaw) * s,
     ct = Math.cos(q.tip),
@@ -501,22 +502,22 @@ function putPerson(who, x, y, z, yaw, q, o = {}) {
       seg(b, f1, u1, w1, a2, { roll: -side * out2, sz: side });
       return [f1, u1, w1];
     };
-  chain(who.thigh, who.shin, 0, q.hip, -1.45, q.tl, q.sl, BONE.thigh, -1, q.lo, q.lo * 0.5);
-  chain(who.thigh, who.shin, 0, q.hip, 1.45, q.tr, q.sr, BONE.thigh, 1, q.lo, q.lo * 0.5);
+  chain(who.thigh, who.shin, 0, q.hip, -1.45, q.tl, q.sl, B.thigh, -1, q.lo, q.lo * 0.5);
+  chain(who.thigh, who.shin, 0, q.hip, 1.45, q.tr, q.sr, B.thigh, 1, q.lo, q.lo * 0.5);
   const twist = -q.tw;
   seg(who.torso, 0, q.hip, 0, -q.lean, { twist });
   if (o.back) seg(o.back, 0, q.hip, 0, -q.lean, { twist });
   if (o.vest) seg(o.vest, 0, q.hip, 0, -q.lean, { twist });
   const up = (d) => [Math.sin(q.lean) * d, q.hip + Math.cos(q.lean) * d],
-    [sf, su] = up(7.9),
-    [hf, hu] = up(BONE.torso + 0.35),
-    sw = Math.sin(twist) * BONE.shoulder,
-    cw = Math.cos(twist) * BONE.shoulder;
+    [sf, su] = up(B.arm || 7.9),
+    [hf, hu] = up(B.torso + 0.35),
+    sw = Math.sin(twist) * B.shoulder,
+    cw = Math.cos(twist) * B.shoulder;
   seg(who.head, hf, hu, 0, -q.lean * 0.5 - q.nod);
-  chain(who.upper, who.fore, sf + sw, su, -cw, q.ul, q.fl, BONE.upper, -1, q.ou, q.of);
-  const [ef, eu, ew] = chain(who.upper, who.fore, sf - sw, su, cw, q.ur, q.fr, BONE.upper, 1, q.ou, q.of);
+  chain(who.upper, who.fore, sf + sw, su, -cw, q.ul, q.fl, B.upper, -1, q.ou, q.of);
+  const [ef, eu, ew] = chain(who.upper, who.fore, sf - sw, su, cw, q.ur, q.fr, B.upper, 1, q.ou, q.of);
   if (o.held) {
-    const l = (BONE.fore + 1.2) * Math.cos(q.of);
+    const l = (B.fore + 1.2) * Math.cos(q.of);
     seg(o.held, ef + Math.sin(q.fr) * l - (o.heldBack || 0), eu - Math.cos(q.fr) * l, o.heldAt ?? ew + Math.sin(q.of) * l, o.heldAngle ?? 0, { twist: o.heldTwist || 0, ...(o.heldScale && { s: o.heldScale * s }) });
   }
 }

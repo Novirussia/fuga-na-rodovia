@@ -147,6 +147,7 @@ function drawHud(px, py, now) {
   }
 
   drawAim();
+  drawGuardHud();
   drawWarNote(now);
   drawGhostNote(px, py);
   drawClown(px, py, now);

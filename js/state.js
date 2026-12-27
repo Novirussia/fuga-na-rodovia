@@ -68,6 +68,7 @@ function reset() {
   resetChase();
   resetTools();
   resetFoot();
+  resetGuards();
   resetWar();
   resetVillages();
   resetCalls();
@@ -179,6 +180,7 @@ function explode(c) {
 }
 function hurt(d, by = 'batida') {
   if (P.shield > 0 || P.air || state !== 'play') return;
+  if (guarded()) d *= GUARD.cover; // a escolta segura parte do impacto
   damage[by] += d;
   P.hp -= d;
   P.flash = 0.12;

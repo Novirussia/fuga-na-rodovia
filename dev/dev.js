@@ -165,6 +165,7 @@ function itemName(item) {
     car = (id) => (CARS.find((q) => q.id === id) || { name: id }).name;
   if (kind === 'carro') return car(a);
   if (kind === 'codigo') return 'Código ' + a;
+  if (kind === 'seguranca') return 'Segurança privada, chamada ' + a;
   if (kind === 'dinheiro real') return car(a) + ' (dinheiro real)';
   if (kind === 'melhoria') return car(a) + ', ' + (UPS.find(([k]) => k === b) || [0, b])[1] + ' nível ' + c;
   if (kind === 'personagem') return (BODY[a] || { title: a }).title + ' nível ' + b;
