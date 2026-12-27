@@ -54,7 +54,7 @@ function setWaiting(list) {
   } catch (e) {}
 }
 function keepRun({ result: r, mode: m, car }) {
-  const run = { id: crypto.randomUUID(), mode: m, car, score: r.p_score, duration: r.p_duration, kills: r.p_kills, boxes: r.p_boxes, jumps: r.p_jumps, flights: r.p_flights, why: r.p_reason };
+  const run = { id: crypto.randomUUID(), mode: m, car, score: r.p_score, duration: r.p_duration, kills: r.p_kills, boxes: r.p_boxes, jumps: r.p_jumps, flights: r.p_flights, why: r.p_reason, log: r.p_log };
   /* cabem 30: se encher, sai a mais fraca */
   const list = [...waiting(), run];
   if (list.length > 30) list.splice(list.indexOf(list.reduce((a, b) => (b.score < a.score ? b : a))), 1);
@@ -133,6 +133,7 @@ const runResult = (why) => ({
   p_reason: fair && fair.broken ? 'trapaça: ' + fair.why : why,
   p_jumps: jumps,
   p_flights: flights,
+  p_log: handsLog(),
 });
 /* responde {ok, money}, {ok: false, blocked} ou {offline: true} */
 function endPlay(why) {

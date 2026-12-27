@@ -166,7 +166,9 @@ function devFair(root, fair_) {
     row((q.troll ? '🤡 ' : '') + q.name + ' (' + q.device.slice(0, 6) + ') · ' + q.strikes + ' tentativas' + (q.why ? ' · ' + q.why : ''), q.troll ? ['Perdoar', 'perdoar', q.device] : ['Zombar', 'zombar', q.device], ...(q.troll ? [] : [['Perdoar', 'perdoar', q.device]]));
   title('Recordes em análise', fair_.review);
   for (const q of fair_.review)
-    row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + ' · ' + q.kills + ' viaturas' + (q.mode === 'policia' ? ' (polícia)' : '') + (q.offline ? ' (offline)' : ''), ['Aprovar', 'aprovar', q.id], ['Recusar', 'recusar', q.id]);
+    row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + ' · ' + q.kills + ' viaturas' + (q.mode === 'policia' ? ' (polícia)' : '') + (q.offline ? ' (offline)' : '') + ' · ' + (q.hint ? '⚠ ' + q.hint : '✓ parece pessoa, ' + q.touches + ' toques'), ['Aprovar', 'aprovar', q.id], ['Recusar', 'recusar', q.id]);
+  title('Possíveis robôs no ranking', fair_.robots);
+  for (const q of fair_.robots) row(q.name + ' · ' + q.score.toLocaleString('pt-BR') + ' pontos em ' + clock(q.duration) + (q.mode === 'policia' ? ' (polícia)' : '') + ' · ' + q.hint, ['Tirar', 'tirar', q.id]);
   title('Donos de apelido', fair_.nicks);
   for (const q of fair_.nicks) row(q.name + ' (' + q.code + ')', ['Liberar', 'soltar', q.name]);
 }

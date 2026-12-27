@@ -378,6 +378,7 @@ function update(dt) {
     updateGhost();
     updateClown();
     watchFair(dt);
+    watchHands();
     if (P.y < nextBox + Math.max(H / zoom, 900)) {
       if (P.y < nextBox - 600) nextBox = P.y - 900;
       addBox(nextBox);

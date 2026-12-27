@@ -136,7 +136,7 @@ async function sendScore(name) {
     const r = await call('rank_run', { p_id: run.id, p_name: name });
     tell(
       r === 'analise'
-        ? 'Que partida! Um resultado assim passa por uma conferência antes de entrar no ranking.'
+        ? 'Que partida! O top 3 passa por uma conferência rápida antes de aparecer no ranking.'
         : 'No ranking como ' + name + '. Vale o melhor resultado de cada apelido.',
     );
   } catch (e) {

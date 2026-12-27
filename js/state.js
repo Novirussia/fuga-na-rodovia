@@ -74,6 +74,7 @@ function reset() {
   makePlan();
   resetSky();
   resetFair();
+  resetHands();
   resetDragon();
   resetGhost();
   resetClown();
