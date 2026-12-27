@@ -38,7 +38,7 @@ const CARS = [
     info: 'Elétrico e forte. Acelera a mais, salta sem rampa e dirige sozinho por 20 segundos',
     price: 6000000,
     lim: 5,
-    base: 120000,
+    base: 500000,
     model: PLAYER.dragao,
     l: 60,
     w: 32,
@@ -151,7 +151,7 @@ const CARS = [
     price: 3500000,
     hidden: true, // fora da loja por enquanto: só para quem já tem ou ganhou por código
     lim: 5,
-    base: 130000,
+    base: 400000,
     model: PLAYER.banana,
     l: 66,
     w: 32,
