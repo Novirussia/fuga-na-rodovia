@@ -37,17 +37,26 @@ let W,
   camDist,
   maxD = 1.5,
   slow = 0;
-/* gráficos: "auto" começa completo e alivia sozinho se o aparelho não acompanhar */
-const gfx = { pick: 'auto', fx: true };
-function setGfx(pick) {
-  gfx.pick = pick;
-  gfx.fx = pick !== 'leve';
-  maxD = { auto: 1.5, alto: 2, leve: 1 }[pick];
+/* gráficos: começa completo e alivia sozinho se o aparelho não acompanhar.
+   O nível fica guardado por uma semana, para a próxima partida já começar lisa */
+const GFX_STEPS = [
+  { fx: true, d: 1.5, shade: 1536 },
+  { fx: false, d: 1.5, shade: 1536 },
+  { fx: false, d: 1, shade: 1024 },
+  { fx: false, d: 0.7, shade: 1024 },
+];
+const gfx = { level: 0, fx: true, shade: 1536, pace: 1 / 60 };
+function setGfx(level) {
+  gfx.level = level;
+  gfx.fx = GFX_STEPS[level].fx;
+  gfx.shade = GFX_STEPS[level].shade;
+  maxD = GFX_STEPS[level].d;
   slow = 0;
 }
 try {
-  const v = localStorage.getItem('fuga-graficos');
-  if (['alto', 'leve'].includes(v)) setGfx(v);
+  localStorage.removeItem('fuga-graficos');
+  const v = JSON.parse(localStorage.getItem('fuga-nivel'));
+  if (v && GFX_STEPS[v.level] && Date.now() - v.at < 6048e5) setGfx(v.level);
 } catch (e) {}
 function resize() {
   D = Math.min(devicePixelRatio || 1, maxD);

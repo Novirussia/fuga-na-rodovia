@@ -239,17 +239,18 @@ function loop(now) {
   last = now;
   timeScale += ((state === 'play' && P.air ? P.slow : 1) - timeScale) * Math.min(1, fd * 9);
   acc += fd * timeScale; // câmera lenta durante o salto
-  if (state === 'play' && gfx.pick !== 'alto' && (gfx.fx || maxD > 0.7)) {
-    slow = fd > 0.026 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 40) {
-      // aparelho mais fraco: primeiro saem os efeitos, depois menos pontos na tela e sombra mais leve
-      slow = 0;
-      if (gfx.fx) gfx.fx = false;
-      else {
-        maxD = maxD > 1 ? 1 : 0.7;
-        shadowSize(1024);
-        resize();
-      }
+  /* ritmo médio dos quadros: se ficar lento por um segundo, tira os efeitos; depois, pontos da tela */
+  gfx.pace += (fd - gfx.pace) * 0.05;
+  if (state === 'play' && gfx.level < GFX_STEPS.length - 1) {
+    slow = gfx.pace > 0.0195 ? slow + fd : 0;
+    if (slow > 1) {
+      setGfx(gfx.level + 1);
+      gfx.pace = STEP;
+      if (shadow.size !== gfx.shade) shadowSize(gfx.shade);
+      resize();
+      try {
+        localStorage.setItem('fuga-nivel', JSON.stringify({ level: gfx.level, at: Date.now() }));
+      } catch (e) {}
     }
   }
   while (acc >= STEP) {

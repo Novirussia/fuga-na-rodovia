@@ -71,23 +71,6 @@ $('voice').onclick = () => {
   renderVoice();
 };
 renderVoice();
-const GFX = {
-  auto: 'Automático. Usa todos os efeitos e alivia sozinho se o jogo ficar lento.',
-  alto: 'Alto. Todos os efeitos e imagem mais nítida. Gasta mais bateria.',
-  leve: 'Leve. Sem efeitos, para celular mais simples ou que esquenta.',
-};
-const renderGfx = () => ($('gfxPick').querySelector('span').textContent = GFX[gfx.pick] + ' Toque para mudar.');
-$('gfxPick').onclick = () => {
-  const list = Object.keys(GFX);
-  setGfx(list[(list.indexOf(gfx.pick) + 1) % list.length]);
-  try {
-    localStorage.setItem('fuga-graficos', gfx.pick);
-  } catch (e) {}
-  shadowSize(gfx.pick === 'alto' ? 2048 : gfx.pick === 'leve' ? 1024 : 1536);
-  resize();
-  renderGfx();
-};
-renderGfx();
 $('closeOptions').onclick = () => ($('options').hidden = true);
 
 /* setas na tela: vale o dedo que tocou por último, e dá para deslizar de uma para a outra */

@@ -8,7 +8,7 @@ const pickProg = program(
   FULL,
   `uniform sampler2D uTex;uniform vec2 uPx;in vec2 vUv;out vec4 o;
 vec3 at(vec2 d){vec4 c=texture(uTex,vUv+d*uPx);return c.rgb*c.a;}
-void main(){o=vec4((at(vec2(-.75,-.75))+at(vec2(.75,-.75))+at(vec2(-.75,.75))+at(vec2(.75,.75)))*.25,1.);}`,
+void main(){o=vec4((at(vec2(-1.))+at(vec2(1.,-1.))+at(vec2(-1.,1.))+at(vec2(1.)))*.25,1.);}`,
 );
 const blurProg = program(
   FULL,
@@ -52,7 +52,7 @@ function postResize(w, h) {
     gl.deleteFramebuffer(post.ms.fbo);
     post.ms.parts.forEach((r) => gl.deleteRenderbuffer(r));
   }
-  Object.assign(post, { w, h, scene: postTarget(w, h), steps: [2, 4, 8, 16].map((k) => postTarget(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k)))) });
+  Object.assign(post, { w, h, scene: postTarget(w, h), steps: [4, 8, 16].map((k) => postTarget(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k)))) });
   const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)),
     part_ = (format, where) => {
       const r = gl.createRenderbuffer();

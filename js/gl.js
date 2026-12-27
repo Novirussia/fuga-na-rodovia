@@ -313,6 +313,7 @@ vec3 light(vec3 base,vec3 n,float gloss,vec3 w){
   for(int i=0;i<uLightN;i++){
     vec3 d=uLightPos[i].xyz-w;
     float a=clamp(1.-dot(d,d)/(uLightPos[i].w*uLightPos[i].w),0.,1.);
+    if(a<=0.)continue;
     vec3 e=normalize(d);
     c+=(base*(.3+.7*max(dot(n,e),0.))+gloss*.06)*uLightCol[i]*a*a;
     /* farol, sirene e fogo espelhados na lataria e no asfalto molhado */
@@ -391,7 +392,7 @@ function uniforms(p) {
 }
 const solidProg = program(
   INSTANCE +
-    RELIEF + `uniform mat4 uView;uniform float uTime;
+    RELIEF + `uniform mat4 uView;uniform float uTime,uFx;
 out vec3 vW,vN;out vec4 vC;out vec2 vSkin;out float vLow;flat out float vFlash,vHas;
 void main(){
   vW=place();
@@ -402,7 +403,7 @@ void main(){
   vHas=step(1.5,aCol.a);vSkin=aCol.rg;
   if(vHas>.5)vC=vec4(iTint.rgb,aCol.a-2.);
   vFlash=iTint.a;
-  vLow=(vW.y-relief(vW.xz+uOrigin))/11.;
+  vLow=uFx>.5?(vW.y-relief(vW.xz+uOrigin))/11.:1.;
   gl_Position=uView*vec4(vW,1.);
 }`,
   LIGHTING +
@@ -440,7 +441,7 @@ void main(){
     LIGHTING +
     `uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt;uniform vec3 uThaw;
 in vec3 vW;in vec2 vP;out vec4 o;
-float pool0(vec2 t){return uWet*smoothstep(.5,.6,texture(uNoise,t/512.+vec2(.37,.61)).r+texture(uNoise,t/128.).r*.1-.03);}
+float pool0(vec2 t){return uWet<.01?0.:uWet*smoothstep(.5,.6,texture(uNoise,t/512.+vec2(.37,.61)).r+texture(uNoise,t/128.).r*.1-.03);}
 float onRoad0(float e){return 1.-smoothstep(HALF-2.,HALF+2.,e);}
 float band(float d,float half_,float aa){return 1.-smoothstep(half_-aa,half_+aa,abs(d));}
 void main(){
@@ -462,12 +463,13 @@ void main(){
   }
   vec3 road=uRoad*(.82+.36*b.r)*(1.-.16*band(abs(mod(e,HALF/3.)-HALF/6.)-20.,6.,8.)*(.5+a.r));
   float worn=.55+.45*smoothstep(.28,.5,b.r);
+  float pool=pool0(t);
   /* grão do asfalto e remendos de piche, só de perto */
   if(uFx>.5){
     vec4 g=texture(uNoise,t/40.);
     road*=.8+.4*g.r;
     road*=1.-.17*smoothstep(.62,.66,texture(uNoise,t/vec2(300.,768.)+.37).r);
-    n=normalize(n+vec3(g.g-.5,0.,g.b-.5)*.16*onRoad0(e)*(1.-.8*pool0(t)));
+    n=normalize(n+vec3(g.g-.5,0.,g.b-.5)*.16*onRoad0(e)*(1.-.8*pool));
     land*=.86+.28*g.r;
   }
   vec3 white=vec3(.88,.86,.78),yellow=vec3(1.,.5,.03);
@@ -482,7 +484,6 @@ void main(){
   float onRoad=1.-smoothstep(HALF-aa,HALF+aa,e),onKerb=1.-smoothstep(HALF+10.-aa,HALF+10.+aa,e);
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
   /* molhado: poças lisas entre o asfalto áspero */
-  float pool=pool0(t);
   gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
   n=normalize(mix(n,vec3(0.,1.,0.),pool*onRoad*.85));
   vec3 lit=light(c,n,gloss,vW);
@@ -697,7 +698,7 @@ function shadowSize(size) {
   gl.drawBuffers([gl.NONE]);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
-shadowSize(gfx.pick === 'alto' ? 2048 : gfx.pick === 'leve' ? 1024 : 1536);
+shadowSize(gfx.shade);
 
 /* ---------- instâncias: cada peça repetida é desenhada de uma vez ---------- */
 const origin = { x: 0, z: 0 }; // tudo é medido a partir da câmera, para não perder precisão longe do início
