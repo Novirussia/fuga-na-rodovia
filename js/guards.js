@@ -36,7 +36,9 @@ function resetGuards() {
   detail = { used: 0, t: 0, wait: false, at: -99, head: P.a, told: false };
 }
 const guarded = () => Boolean(detail && detail.t > 0 && guards.some((c) => !c.gone));
-const mayHire = () => state === 'play' && !policeMode() && !arrest && T >= GUARD.from && Boolean(playId) && connected && detail.used < 3 && detail.t <= 0 && T - detail.at > GUARD.again;
+/* partida de teste do painel DEV: não vale nada, então também não cobra */
+const testRun = () => typeof dev !== 'undefined' && dev.cheated;
+const mayHire = () => state === 'play' && !policeMode() && !arrest && T >= GUARD.from && (testRun() || (Boolean(playId) && connected)) && detail.used < 3 && detail.t <= 0 && T - detail.at > GUARD.again;
 const priceTag = (n) => (n < 1e6 ? '$ ' + n / 1000 + ' mil' : '$ ' + num(n / 1e6, n % 1e6 ? 1 : 0) + (n < 2e6 ? ' milhão' : ' milhões'));
 async function hireGuards() {
   if (!mayHire() || detail.wait || paused) return;
@@ -44,6 +46,7 @@ async function hireGuards() {
     cost = GUARD.cost[n - 1],
     id = playId,
     mine = detail;
+  if (testRun()) return sendGuards(n);
   if (save.money < cost) return deny('Falta saldo na carteira: custa ' + priceTag(cost));
   mine.wait = true;
   let r = null,
@@ -405,13 +408,13 @@ function drawGuardHud() {
     g.fillRect(q.x - 19, q.y - 2, 38 * clamp(c.hp / c.max, 0, 1), 4);
   }
   const cost = GUARD.cost[detail.used],
-    text = detail.t > 0 && !arrest ? 'PROTEÇÃO\n' + Math.ceil(detail.t) + 's' : detail.wait ? 'CHAMANDO…' : mayHire() ? 'SEGURANÇA\nPRIVADA\n' + priceTag(cost) : '';
+    text = detail.t > 0 && !arrest ? 'PROTEÇÃO\n' + Math.ceil(detail.t) + 's' : detail.wait ? 'CHAMANDO…' : mayHire() ? 'SEGURANÇA\nPRIVADA\n' + (testRun() ? 'TESTE GRÁTIS' : priceTag(cost)) : '';
   set('bGuard', text, (e, v) => {
     e.hidden = !v;
     e.textContent = v;
     e.classList.toggle('on', /^PROT/.test(v));
   });
-  $('bGuard').classList.toggle('off', detail.t <= 0 && save.money < cost);
+  $('bGuard').classList.toggle('off', detail.t <= 0 && save.money < cost && !testRun());
 }
 $('bGuard').addEventListener('pointerdown', (e) => {
   e.preventDefault();

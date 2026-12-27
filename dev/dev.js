@@ -359,7 +359,7 @@ function devControls(root, data) {
   add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
   if (!policeMode()) {
     box = group('Força máxima (pula para a hora)');
-    for (const [label, at] of [['3:40 Viaturas novas', 218], ['4:50 Night Stalkers', 288], ['7:00 Inteligência', 418], ['8:00 Força Aérea', 478], ['8:30 Astros 2020', 508], ['11:00 Tudo junto', 658]]) add(box, label, live(() => ((T = at), resetWar())));
+    for (const [label, at] of [['3:40 Viaturas novas', 218], ['4:50 Night Stalkers', 288], ['5:40 Segurança privada', 340], ['7:00 Inteligência', 418], ['8:00 Força Aérea', 478], ['8:30 Astros 2020', 508], ['11:00 Tudo junto', 658]]) add(box, label, live(() => ((T = at), resetWar())));
     add(box, 'Neutralizar o carro', live(() => (foot || ((T = Math.max(T, WAR.stalkers)), war.ns.length || callStalkers(), (war.downAt = T), (P.hp = 0)))));
   }
   box = group('Região');
