@@ -163,11 +163,11 @@ function drawHud(px, py, now) {
     if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
     else for (const o of boxes) if (o.k === (foot.wreck ? '+' : 'G')) arrow(o.x, o.y, itemColor(o.k), foot.wreck ? '+' : electric() ? '⚡' : 'G');
   }
-  const armedNow = Boolean(foot && !foot.cop && !arrest && (bodyLevel('arma') || hasSword()));
+  const armedNow = Boolean(foot && !foot.cop && !arrest && (bodyLevel('arma') || hasSword() || boxer()));
   set('hpLabel', foot ? 'VIDA' : 'LATARIA', txt);
   set('bDrift', foot ? 'CORRER' : 'DRIFT', txt);
   set('bGiveUp', canSurrender() ? (!foot && P.giveUp ? 'CONTINUAR' : 'SE RENDER') : '', (e, v) => ((e.hidden = !v), v && (e.textContent = v)));
-  set('bFire', mayShoot() ? (P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? SERVICE.mag)) : onFootCop() ? (foot.volt > 0 ? 'TASER\n' + Math.ceil(foot.volt) + 's' : 'TASER') : armedNow ? (swordTurn() ? 'GOLPEAR' : P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)) + '/' + (foot.ammo - (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)))) : '', (e, v) => {
+  set('bFire', mayShoot() ? (P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? SERVICE.mag)) : onFootCop() ? (foot.volt > 0 ? 'TASER\n' + Math.ceil(foot.volt) + 's' : 'TASER') : armedNow ? (boxer() ? 'SOCO' : swordTurn() ? 'GOLPEAR' : P.reloadT > 0 ? 'RECARGA' : 'ATIRAR\n' + (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)) + '/' + (foot.ammo - (foot.mag ?? Math.min(WEAPONS[bodyLevel('arma')].mag, foot.ammo)))) : '', (e, v) => {
     e.hidden = !v;
     e.textContent = v;
   });

@@ -324,7 +324,10 @@ function heroPerson(look = heroLook()) {
 /* ---------- aparência, na loja ---------- */
 let heroTab = 'Rosto',
   heroYaw = 0.62;
+/* com a moto escolhida, quem aparece para editar é o Zé Nocaute */
+const zeTime = () => save.car === 'moto';
 function drawHero(pic) {
+  if (zeTime()) return drawZe(pic);
   const close = heroTab === 'Rosto' || heroTab === 'Cabelo' || heroTab === 'Cabeça',
     h = HOLD[bodyLevel('arma')],
     q = h && !close ? { ...POSES.aim, ...h.arms } : POSES.idle,
@@ -333,14 +336,24 @@ function drawHero(pic) {
   g_.clearRect(0, 0, 576, 600);
   g_.drawImage(shot, 0, 0, 576, 600);
 }
+function drawZe(pic) {
+  const close = heroTab === 'Rosto' || heroTab === 'Cabelo',
+    shot = portrait(() => putZe(0, close ? -65 : -8.2, 0, heroYaw, close ? POSES.idle : POSES.guardUp, { s: close ? 2.5 : 1.05 }), 288, 300),
+    g_ = pic.getContext('2d');
+  g_.clearRect(0, 0, 576, 600);
+  g_.drawImage(shot, 0, 0, 576, 600);
+}
 function renderHero(list, el) {
+  const ze = zeTime(),
+    groups = ze ? ZE_LOOK : HERO;
+  if (!groups[heroTab]) heroTab = 'Rosto';
   const stage = el('div', 'stage hero', null, list),
     pic = el('canvas', 'tall', null, stage),
-    look = heroLook();
+    look = ze ? zeLook() : heroLook();
   pic.width = 576;
   pic.height = 600;
   drawHero(pic);
-  el('div', 'name', 'Arraste para girar', stage);
+  el('div', 'name', ze ? 'Zé Nocaute · arraste para girar' : 'Arraste para girar', stage);
   let from = null,
     busy = false;
   pic.addEventListener('pointerdown', (e) => {
@@ -360,7 +373,7 @@ function renderHero(list, el) {
   for (const ev of ['pointerup', 'pointercancel']) pic.addEventListener(ev, () => (from = null));
   const box = el('div', 'item look', null, list),
     tabs = el('div', 'chips', null, box);
-  for (const name in HERO) {
+  for (const name in groups) {
     const b = el('button', 'chip', name, tabs);
     b.setAttribute('aria-pressed', String(name === heroTab));
     b.onclick = () => {
@@ -368,7 +381,7 @@ function renderHero(list, el) {
       renderShop();
     };
   }
-  for (const [k, { title, list: options }] of Object.entries(HERO[heroTab])) {
+  for (const [k, { title, list: options }] of Object.entries(groups[heroTab])) {
     const now = options.find((o) => o.id === look[k]);
     el('div', 'info pick', title + ': ' + now.name, box);
     const row = el('div', options[0].col ? 'swatches' : 'chips', null, box);
@@ -378,7 +391,7 @@ function renderHero(list, el) {
       b.setAttribute('aria-label', title + ' ' + o.name);
       b.setAttribute('aria-pressed', String(o.id === look[k]));
       b.onclick = () => {
-        save.hero = { ...look, [k]: o.id };
+        save[ze ? 'ze' : 'hero'] = { ...look, [k]: o.id };
         persist();
         renderShop();
       };

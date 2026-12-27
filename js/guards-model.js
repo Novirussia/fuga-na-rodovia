@@ -20,11 +20,17 @@ const AGENTS = (() => {
     arc = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)),
     pow = (v, q) => Math.sign(v) * Math.abs(v) ** q;
   /* manga, perna: cada linha é [altura, largura e fundo em pontos, centro no desenho, lado de fora] */
-  const MAN = { K, front: 'front', back: 'back', flip };
-  const limb = (m, rows, reach = 0.46, { K, front, back, flip } = MAN) => {
+  /* linhas intermediárias em curva: o contorno sai redondo, sem degrau */
+  const smoothRows = (rows, k) => {
+    const flat = rows.map(([y, w, d, c, o = [-1, 0], off = 0]) => [y, w, d, c[0], c[1], o[0], o[1], off]);
+    return curve(flat, k).map(([y, w, d, cx, cy, ox, oy, off]) => [y, Math.max(0.5, w), Math.max(0.5, d), [cx, cy], [ox, oy], off]);
+  };
+  const MAN = { K, front: 'front', back: 'back', flip, uv };
+  const limb = (m, rows, reach = 0.46, { K, front, back, flip, uv: spot = uv, fine = 1 } = MAN) => {
+    if (fine > 1) rows = smoothRows(rows, fine);
     const sq = 0.92;
     for (const [name, a0, a1] of [[front, -Math.PI / 2, Math.PI / 2], [back, Math.PI / 2, Math.PI * 1.5]]) {
-      const cols = arc(a0, a1, 9);
+      const cols = arc(a0, a1, 9 * fine);
       m.skin(
         rows.map(([y, wide, deep, , , off = 0]) => cols.map((a) => [pow(Math.cos(a), sq) * deep * K + off * K, y, pow(Math.sin(a), sq) * wide * K])),
         (i, j) => {
@@ -32,7 +38,7 @@ const AGENTS = (() => {
             q = Math.sin(cols[j]) * wide * reach,
             x = c[0] + out[0] * q,
             y = c[1] + out[1] * q;
-          return uv(name, name === front ? x : flip(x), y);
+          return spot(name, name === front ? x : flip(x), y);
         },
         2.012,
         false,
@@ -296,5 +302,9 @@ const AGENTS = (() => {
       }
     });
   };
-  return { list: [...[0, 1].map((n) => ({ ...body, head: headOf(n) })), woman], guns: { sr16: gun('sr16'), p90: gun('p90'), glock: gun('glock'), sig: gun('sig') } };
+  return {
+    kit: { at, arc, pow, limb, leg, outOf, onto },
+    list: [...[0, 1].map((n) => ({ ...body, head: headOf(n) })), woman], 
+    guns: { sr16: gun('sr16'), p90: gun('p90'), glock: gun('glock'), sig: gun('sig') },
+  };
 })();

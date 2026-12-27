@@ -9,7 +9,7 @@ async function makeLink() {
   $('linkMsg').textContent = 'Gerando o código...';
   try {
     await walletReady;
-    const code = await call('link_start', { p_device: deviceId(), p_extra: { car: save.car, looks: save.looks, hero: save.hero, best: bestOf('fuga'), cop: bestOf('policia') } });
+    const code = await call('link_start', { p_device: deviceId(), p_extra: { car: save.car, looks: save.looks, hero: save.hero, ze: save.ze, best: bestOf('fuga'), cop: bestOf('policia') } });
     $('linkCode').textContent = code;
     $('linkBox').hidden = false;
     $('linkMsg').textContent = 'No outro aparelho, abra Opções e digite em "Resgatar código". Vale 24 horas e uma vez só. Não mostre a ninguém: quem usar entra na sua carteira.';
@@ -45,7 +45,7 @@ async function useLink(code) {
   put_('fuga-id', r.device);
   put_('fuga-name', r.name);
   put_(QUEUE, '');
-  put_('fuga-save', JSON.stringify({ money: 0, car: x.car, owned: { classico: {}, ...(x.car && { [x.car]: {} }) }, looks: x.looks || {}, hero: x.hero || {} }));
+  put_('fuga-save', JSON.stringify({ money: 0, car: x.car, owned: { classico: {}, ...(x.car && { [x.car]: {} }) }, looks: x.looks || {}, hero: x.hero || {}, ze: x.ze || {} }));
   put_(bestKey('fuga'), Number(x.best) > 0 ? String(x.best) : '');
   put_(bestKey('policia'), Number(x.cop) > 0 ? String(x.cop) : '');
   setTimeout(() => location.reload(), 1800);

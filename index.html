@@ -21,6 +21,8 @@
     <div id="game" class="menu">
       <canvas id="c3d"></canvas>
       <img id="skins" src="img/carros.webp" alt="" hidden />
+      <img id="motoSkin" src="img/moto.webp" alt="" hidden />
+      <img id="motoMap" src="img/moto-mapa.png" alt="" hidden />
       <canvas id="c"></canvas>
       <div id="zone">
         <div id="stick"><div id="knob"></div></div>
@@ -140,7 +142,7 @@
         </div>
         <div id="modes" role="radiogroup" aria-label="Tipo de controle"></div>
         <p class="info" id="padStatus" role="status"></p>
-        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. No modo fugitivo, G chama a segurança privada a partir dos 5 minutos. Com o Dragão E9: seta para cima acelera, E salta e Q liga ou desliga o piloto. A pé: espaço corre, X atira, golpeia ou usa o taser e R se rende.</p>
+        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. No modo fugitivo, G chama a segurança privada a partir dos 5 minutos. Com o Dragão E9: seta para cima acelera, E salta e Q liga ou desliga o piloto. A pé: espaço corre, X atira, golpeia, dá soco ou usa o taser e R se rende.</p>
         <button class="mode" id="voice" role="switch"><b>Voz do rádio da polícia</b><span></span></button>
         <button class="mode" id="ghostOn" role="switch"><b>Carro fantasma</b><span></span></button>
         <form id="codeForm">
@@ -249,9 +251,12 @@
     <script src="js/guns.js"></script>
     <script src="js/guard-data.js"></script>
     <script src="js/guards-model.js"></script>
+    <script src="js/ze-data.js"></script>
+    <script src="js/ze-model.js"></script>
     <script src="js/copilot-data.js"></script>
     <script src="js/banana.js"></script>
     <script src="js/sword.js"></script>
+    <script src="js/boxing.js"></script>
     <script src="js/foot.js"></script>
     <script src="js/war.js"></script>
     <script src="js/suspect.js"></script>

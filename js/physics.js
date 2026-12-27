@@ -169,7 +169,7 @@ function updateHeli(dt) {
   }
 }
 function aimAt(c, dt, dist) {
-  if (P.ghost > 0 && !policeMode()) return (c.aim = c.burst = 0);
+  if ((P.ghost > 0 && !policeMode()) || boxer()) return (c.aim = c.burst = 0); // com o Zé a pé ninguém atira
   const d = Math.hypot(P.x - c.x, P.y - c.y);
   if (c.aim > 0) {
     c.aim -= dt;
@@ -301,13 +301,13 @@ function drivePlayer(dt, alive) {
     P.vx *= k;
     P.vy *= k;
     if (sp > 160)
-      for (const q of [-10, 10]) skids.push({ x: P.x - fx * 17 - fy * q, y: P.y - fy * 17 + fx * q, dx: -P.vx * dt * 1.3, dy: -P.vy * dt * 1.3, life: 2 });
+      for (const q of P.kind === 'moto' ? [0] : [-10, 10]) skids.push({ x: P.x - fx * 17 - fy * q, y: P.y - fy * 17 + fx * q, dx: -P.vx * dt * 1.3, dy: -P.vy * dt * 1.3, life: 2 });
   }
   if (alive) updateDragon(dt);
   updateRamps(dt, alive);
   if (Math.abs(slip) > 75 && sp > 150 && !P.air) {
     if (alive && !policeMode()) score += Math.abs(slip) * dt * 0.25;
-    for (const k of [-10, 10])
+    for (const k of P.kind === 'moto' ? [0] : [-10, 10])
       skids.push({
         x: P.x - fx * 17 - fy * k,
         y: P.y - fy * 17 + fx * k,
@@ -500,6 +500,7 @@ function update(dt) {
   updateGuns(dt, alive);
   updatePeels(dt, alive);
   updateGuards(dt, alive);
+  updateBiker(dt, alive);
   for (const u of units) {
     if (!u.quiet && alive && !foot && !nsHere()) {
       aimAt(u, dt, 640 * sight());
@@ -695,7 +696,7 @@ function update(dt) {
       if (foot.cop) {
         if (P.hp <= 0) over('Policial ferido');
         else if (clock_ <= 0) over('O fugitivo escapou');
-      } else if (P.hp <= 0) startArrest(T >= WAR.stalkers ? 'morto' : 'ferido');
+      } else if (P.hp <= 0) startArrest(boxer() ? 'nocaute' : T >= WAR.stalkers ? 'morto' : 'ferido');
     } else if (P.hp <= 0 && !policeMode() && (neutralized() || guarded())) {
       knockOut();
       if (guarded()) guardsDown();

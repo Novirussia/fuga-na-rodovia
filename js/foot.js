@@ -35,11 +35,12 @@ function leaveCar(hunt = true, broken = false) {
     y = P.y - rnd(480, 640);
   boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: broken ? '+' : 'G' });
   dragon.pilot = 0;
+  if (boxer()) shots = [];
   if (broken) {
     say('CARRO NEUTRALIZADO! Corra e ache um KIT DE REPARO');
     return radio(nsHere() ? 'neutralizado' : 'ape');
   }
-  say(electric() ? 'SEM BATERIA! Corra e ache o raio' : 'SEM GASOLINA! Corra e ache um galão');
+  say(electric() ? 'SEM BATERIA! Corra e ache o raio' : boxer() ? 'SEM GASOLINA! Eles vêm na mão: resolva no soco' : 'SEM GASOLINA! Corra e ache um galão');
   radio('ape');
 }
 function backToCar() {
@@ -87,8 +88,11 @@ function walkPlayer(dt, alive) {
   if (alive) {
     foot.t += dt;
     if (!foot.cop) {
-      updateWeapon(dt, alive);
-      updateSword(dt, alive);
+      if (boxer()) updateBoxing(dt, alive);
+      else {
+        updateWeapon(dt, alive);
+        updateSword(dt, alive);
+      }
     }
     if (P.aimAt) face(P, P.aimAt.x, P.aimAt.y, dt * 2);
     dist += sp * dt;
@@ -250,6 +254,11 @@ function updateOfficers(dt, alive) {
       o.vx = o.vy = 0;
       continue;
     }
+    if (boxer()) {
+      o.aim = o.burst = 0;
+      fightOfficer(o, d, dt, alive);
+      continue;
+    }
     if (o.burst > 0 || o.aim > 0) {
       face(o, P.x, P.y, dt);
       o.vx = o.vy = 0;
@@ -342,7 +351,7 @@ function startArrest(kind, lead) {
   P.shield = 0;
   bust = 0;
   shots = [];
-  arrest = { kind, t: 0, cuff: 0, lead, floor: kind === 'capturado' || kind === 'ferido' || kind === 'morto' };
+  arrest = { kind, t: 0, cuff: 0, lead, floor: kind === 'capturado' || kind === 'nocaute' || kind === 'ferido' || kind === 'morto' };
   for (const o of officers) o.aim = o.burst = o.stun = 0;
   if (kind === 'capturado') {
     shake = 6;
@@ -350,7 +359,7 @@ function startArrest(kind, lead) {
     for (let i = 0; i < 8; i++) smoke(P.x + rnd(-10, 10), P.y + rnd(-10, 10), BIOMES[biome].snow ? '#f2f7fb' : '#c9bda8', 7);
   }
   for (const c of cops) if (Math.hypot(c.x - P.x, c.y - P.y) < 420) c.halt = true;
-  say(kind === 'rendido' ? 'VOCÊ SE RENDEU' : kind === 'morto' ? 'VOCÊ FOI ABATIDO!' : kind === 'ferido' ? 'VOCÊ FOI ATINGIDO!' : 'PEGARAM VOCÊ!');
+  say(kind === 'rendido' ? 'VOCÊ SE RENDEU' : kind === 'morto' ? 'VOCÊ FOI ABATIDO!' : kind === 'nocaute' ? 'VOCÊ FOI NOCAUTEADO!' : kind === 'ferido' ? 'VOCÊ FOI ATINGIDO!' : 'PEGARAM VOCÊ!');
   radio(kind === 'rendido' ? 'rendeu' : kind === 'morto' ? 'abatido' : 'preso');
 }
 function updateArrest(dt) {
@@ -422,7 +431,7 @@ function updateArrest(dt) {
       o.goal = i % 2 || A.kind !== 'rendido' ? POSES.aim : POSES.idle;
     }
   });
-  if (A.cuff > 2.6 && state === 'play') over(A.kind === 'rendido' ? 'Você se rendeu' : 'Você foi preso');
+  if (A.cuff > 2.6 && state === 'play') over(A.kind === 'nocaute' ? 'Você foi nocauteado' : A.kind === 'rendido' ? 'Você se rendeu' : 'Você foi preso');
 }
 
 /* ---------- desenho ---------- */
@@ -446,14 +455,15 @@ function drawPeople(k, fd, now) {
   drawGuardMen(show);
   drawSuspect(show, now);
   if (!foot || foot.cop) return;
-  const gun = HOLD[bodyLevel('arma')],
+  const box = boxer(),
+    gun = !box && HOLD[bodyLevel('arma')],
     busy = !arrest && gun && (P.aimAt || P.reloadT > 0),
     walk = arrest ? null : runPose(P.step || 0, Math.hypot(P.vx, P.vy)),
     /* na recarga a mão esquerda desce até o pente e volta */
     dip = P.reloadT > 0 ? Math.sin(clamp(P.reloadT / WEAPONS[bodyLevel('arma')].reload, 0, 1) * Math.PI) : 0;
-  if (!arrest) P.goal = P.swingT > 0 ? { ...walk, ur: 1.5, fr: 1.65, ul: -0.5, fl: 0.4, tw: P.swingDir * 0.5 * (P.swingT / SWORD.rate - 0.5) } : busy ? { ...walk, ...gun.arms, ul: gun.arms.ul - dip * 0.9, fl: gun.arms.fl - dip * 0.35, lean: walk.lean - (P.kick || 0) * 0.08 } : bodyLevel('arma') > 1 && !foot.can ? { ...walk, ...CARRY } : null;
+  if (!arrest) P.goal = box ? boxGoal(walk) : P.swingT > 0 ? { ...walk, ur: 1.5, fr: 1.65, ul: -0.5, fl: 0.4, tw: P.swingDir * 0.5 * (P.swingT / SWORD.rate - 0.5) } : busy ? { ...walk, ...gun.arms, ul: gun.arms.ul - dip * 0.9, fl: gun.arms.fl - dip * 0.35, lean: walk.lean - (P.kick || 0) * 0.08 } : bodyLevel('arma') > 1 && !foot.can ? { ...walk, ...CARRY } : null;
   const cuffed = arrest && arrest.cuff > 0.8,
-    [x, y] = show(P, null, swordPose(foot.can ? { held: itemMesh(foot.wreck ? '+' : 'G'), heldScale: 0.36, ...(hasSword() && { back: swordOnBack }) } : cuffed ? { held: cuffMesh, heldAt: 0 } : arrest ? {} : heroGear(Boolean(busy), P.kick)));
+    [x, y] = show(P, null, swordPose(foot.can ? { held: itemMesh(foot.wreck ? '+' : 'G'), heldScale: 0.36, ...(hasSword() && !box && { back: swordOnBack }) } : cuffed ? { held: cuffMesh, heldAt: 0 } : arrest || box ? {} : heroGear(Boolean(busy), P.kick)));
   if (P.muzzle > 0) addLight(x + Math.cos(P.a) * 18, groundAt(x, y) + 20, y + Math.sin(P.a) * 18, 130, '#ffcf70', 2.2);
   drawSwing(x, y);
   if (!arrest) {

@@ -514,8 +514,9 @@ function putPerson(who, x, y, z, yaw, q, o = {}) {
     sw = Math.sin(twist) * B.shoulder,
     cw = Math.cos(twist) * B.shoulder;
   seg(who.head, hf, hu, 0, -q.lean * 0.5 - q.nod);
-  chain(who.upper, who.fore, sf + sw, su, -cw, q.ul, q.fl, B.upper, -1, q.ou, q.of);
-  const [ef, eu, ew] = chain(who.upper, who.fore, sf - sw, su, cw, q.ur, q.fr, B.upper, 1, q.ou, q.of);
+  for (const m of who.top || []) seg(m, hf, hu, 0, -q.lean * 0.5 - q.nod);
+  chain(who.upper, who.fore, sf + sw, su, -cw, q.ul, q.fl, B.upper, -1, q.oul ?? q.ou, q.ofl ?? q.of);
+  const [ef, eu, ew] = chain(who.upper, who.fore, sf - sw, su, cw, q.ur, q.fr, B.upper, 1, q.our ?? q.ou, q.ofr ?? q.of);
   if (o.held) {
     const l = (B.fore + 1.2) * Math.cos(q.of);
     seg(o.held, ef + Math.sin(q.fr) * l - (o.heldBack || 0), eu - Math.cos(q.fr) * l, o.heldAt ?? ew + Math.sin(q.of) * l, o.heldAngle ?? 0, { twist: o.heldTwist || 0, ...(o.heldScale && { s: o.heldScale * s }) });

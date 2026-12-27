@@ -35,7 +35,7 @@ const nearOfficer = (reach) =>
   }, null);
 /* o botão vira golpe quando alguém chega perto ou quando não há tiro para dar */
 function swordTurn() {
-  if (!foot || arrest || !hasSword()) return false;
+  if (!foot || arrest || !hasSword() || boxer()) return false;
   return !WEAPONS[bodyLevel('arma')] || foot.ammo <= 0 || Boolean(nearOfficer(SWORD.reach + 8));
 }
 let swishSound;

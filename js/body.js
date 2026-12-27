@@ -193,7 +193,8 @@ function hitOfficer(o, damage) {
 /* ---------- aba "Personagem" da loja ---------- */
 function renderBody(list, el) {
   renderHero(list, el);
-  el('p', 'info', 'Quando a gasolina acaba, ele desce do carro e foge a pé. Estes atributos valem nessa hora.', list);
+  if (zeTime()) el('p', 'info', 'Este é o piloto da moto. A pé ele luta no soco: armas e espada não valem com ele, e a polícia também não atira. Para editar o outro personagem, use um carro.', list);
+  else el('p', 'info', 'Quando a gasolina acaba, ele desce do carro e foge a pé. Estes atributos valem nessa hora.', list);
   for (const k in BODY) {
     const { title, prices, show } = BODY[k],
       n = bodyLevel(k),
@@ -221,6 +222,7 @@ async function buyBody(k) {
 }
 /* fugitivo com a aparência escolhida e o colete, se tiver */
 function putHero(x, y, z, a, q, o = {}) {
+  if (foot && foot.car && foot.car.kind === 'moto') return putZe(x, y, z, a, q, o);
   putPerson(heroPerson(), x, y, z, a, q, { ...o, vest: bodyLevel('colete') > 0 && vestMesh });
 }
 $('bFire').addEventListener('pointerdown', (e) => {

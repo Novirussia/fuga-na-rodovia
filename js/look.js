@@ -87,9 +87,10 @@ function shade(col, now = performance.now()) {
   return '#' + f(5) + f(3) + f(1);
 }
 /* carros de evento têm modelo próprio e aceitam só neon e fumaça */
-const paintable = (id) => Boolean(FACTORY[id]);
+const paintable = (id) => id === 'moto' || Boolean(FACTORY[id]);
 const customCache = new Map();
 function customModel(id, look = {}) {
+  if (id === 'moto') return motoModel(look);
   const base = CARS.find((c) => c.id === id).model;
   if (!paintable(id) || !(look.cor || look.faixa || look.roda)) return base;
   const key = [id, look.cor, look.faixa, look.roda].join();

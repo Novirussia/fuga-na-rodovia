@@ -1,4 +1,5 @@
 /* ---------- garagem ---------- */
+PLAYER.moto = {}; // o desenho vem de ze-model.js
 const CARS = [
   {
     id: 'hatch',
@@ -177,6 +178,22 @@ const CARS = [
     mass: 4.7,
   },
   {
+    id: 'moto',
+    name: 'Moto de entrega',
+    info: 'Rápida e fina, passa em qualquer brecha. O Zé Nocaute dá soco em quem encosta e briga a pé sem arma',
+    price: 1200000,
+    lim: 5,
+    base: 90000,
+    model: PLAYER.moto,
+    l: 38,
+    w: 15,
+    speed: 665,
+    acc: 1450,
+    turn: 7.8,
+    hp: 105,
+    mass: 1.3,
+  },
+  {
     id: 'banana',
     name: 'Banana Fórmula',
     info: 'Voa baixo e gruda na curva, mas quebra fácil. A copiloto joga cascas nas viaturas',
@@ -234,6 +251,7 @@ function loadSave() {
       looks: d.looks || {},
       body: d.body || {},
       hero: d.hero || {},
+      ze: d.ze || {},
       troll: Boolean(d.troll),
     };
   } catch (e) {}
@@ -317,7 +335,7 @@ function photo(model, w = 288, h = 156, pose = {}) {
   const key = w + 'x' + h + (pose.plate ? plateText(savedName()) : '');
   if (!photos.has(model)) photos.set(model, {});
   const own = photos.get(model);
-  return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, model.side ?? 0.12, pose), w, h, model.far));
+  return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, model.lift || 0, 0, model.side ?? 0.12, pose), w, h, model.far));
 }
 /* as fotos tiradas antes de a imagem da lataria chegar são refeitas */
 skinReady.then(() => {

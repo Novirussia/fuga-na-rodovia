@@ -35,8 +35,8 @@ function moveCamera(px, py, now, s) {
   if (foot && foot.cop && suspect && suspect.held) Object.assign(goal, { dist: camDist * 0.24, pitch: 0.6, up: 6 });
   else if (foot && !menu) {
     /* a pé a câmera desce; na prisão chega bem perto e gira devagar */
-    goal.dist = camDist * 0.4;
-    goal.pitch = 0.86;
+    goal.dist = camDist * (boxer() ? 0.27 : 0.4); // na briga dá para ver os socos
+    goal.pitch = boxer() ? 0.74 : 0.86;
     if (arrest) Object.assign(goal, { dist: camDist * 0.19, pitch: 0.42, yaw: 0.55 * Math.sin(arrest.t * 0.35 + 0.4), up: 10 });
   }
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;

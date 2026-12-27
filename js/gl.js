@@ -204,10 +204,25 @@ class Mesh {
         if (!near.has(k)) near.set(k, []);
         near.get(k).push(t.n);
       }
+    /* onde duas peles se encontram, a luz passa de uma para a outra sem emenda */
+    const weld = new Map();
+    for (const t of this.tris)
+      for (const v of t.v || []) {
+        const k = key(v.p),
+          list = weld.get(k) || weld.set(k, []).get(k);
+        if (!list.some((n) => dot3(n, v.n) > 0.9995)) list.push(v.n);
+      }
+    const soft = (v) => {
+      const list = weld.get(key(v.p));
+      if (list.length < 2) return v.n;
+      let n = [0, 0, 0];
+      for (const m of list) if (dot3(m, v.n) > 0.45) n = [n[0] + m[0], n[1] + m[1], n[2] + m[2]];
+      return unit(n);
+    };
     const out = [];
     for (const t of this.tris) {
       if (t.v) {
-        for (const v of t.v) out.push(...v.p, ...v.n, ...v.c, t.mat);
+        for (const v of t.v) out.push(...v.p, ...soft(v), ...v.c, t.mat);
         continue;
       }
       for (const p of t.p) {
@@ -524,6 +539,13 @@ const skinReady = new Promise((done) => {
   if (img.complete && img.naturalWidth) load();
   else img.addEventListener('load', load);
 });
+/* folhas de imagem à parte: a malha diz qual usa em "sheet" */
+const sheets = {};
+function useSheet(name) {
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, (name && sheets[name]) || skinTex);
+  gl.activeTexture(gl.TEXTURE0);
+}
 function useSkins() {
   skinTex ||= texture(new ImageData(new Uint8ClampedArray([26, 27, 31, 255]), 1, 1), gl.CLAMP_TO_EDGE);
   gl.activeTexture(gl.TEXTURE2);
@@ -755,13 +777,16 @@ function uploadInstances() {
 }
 function drawInstances() {
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  let sheet = null;
   for (const m of meshes) {
     if (!m.n) continue;
+    if ((m.sheet || null) !== sheet) useSheet((sheet = m.sheet || null));
     gl.bindVertexArray(m.vao);
     for (let k = 0; k < 4; k++)
       gl.vertexAttribPointer(3 + k, 4, gl.FLOAT, false, 64, m.first * 64 + k * 16);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, m.count, m.n);
   }
+  if (sheet) useSheet(null);
   gl.bindVertexArray(null);
 }
 /* adianta as peças que faltam nos momentos livres, um pouco de cada vez, para nada travar na partida */
