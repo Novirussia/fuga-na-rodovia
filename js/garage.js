@@ -180,6 +180,7 @@ const CARS = [
   {
     id: 'moto',
     name: 'Moto de entrega',
+    hidden: true, // guardada: ainda não foi para a loja
     info: 'Rápida e fina, passa em qualquer brecha. O Zé Nocaute dá soco em quem encosta e briga a pé sem arma',
     price: 130000,
     lim: 5,
