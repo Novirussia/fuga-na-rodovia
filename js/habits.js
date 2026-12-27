@@ -29,6 +29,7 @@ const across = () => ((P.x - roadX(P.y)) / (ROAD / 2)) * travel();
 
 /* lado para onde ele mais desvia: 1 direita, -1 esquerda, 0 quando ainda não dá para saber */
 function favorite() {
+  if (smart() && war.side) return war.side;
   if (habits.dodges < 6 || Math.abs(habits.right - 0.5) < 0.1) return 0;
   return habits.right > 0.5 ? 1 : -1;
 }
@@ -39,11 +40,12 @@ function favoriteExit() {
 }
 /* faixa onde ele mais anda, de 1 a 3 (só dentro da pista) */
 function favoriteLane() {
+  if (smart()) return topOf(war.know.lanes.slice(1, 4)) + 1;
   const road = habits.lanes.slice(1, 4),
     top = Math.max(...road);
   return habits.time > 60 && top > 0.45 ? road.indexOf(top) + 1 : 0;
 }
-const recall = (what) => (Math.random() < HABIT_LIMIT ? what() : 0);
+const recall = (what) => (Math.random() < (smart() ? 0.9 : HABIT_LIMIT) ? what() : 0);
 function habitRadio(kind) {
   if (T < habitTalkT || performance.now() < radioState.until) return;
   habitTalkT = T + 35;
@@ -64,6 +66,7 @@ function learn(threat, side) {
   if (Math.abs(moved) < 0.12) return;
   habits.right += ((moved > 0 ? 1 : 0) - habits.right) * 0.12;
   habits.dodges = Math.min(habits.dodges + 1, 999);
+  war.know.dodge[moved > 0 ? 1 : 0]++;
 }
 function updateHabits(dt) {
   watchBoxes();
@@ -74,6 +77,7 @@ function updateHabits(dt) {
       k = dt / 45;
     habits.lanes = habits.lanes.map((v, i) => v + ((i === zone ? 1 : 0) - v) * k);
     habits.time = Math.min(habits.time + dt, 9999);
+    war.know.lanes[zone] += dt;
     for (const c of cops) if (c.lane) learn(c, side);
     for (const s of strips) {
       if (s.owner || s.ally) continue;
@@ -107,6 +111,7 @@ function learnWant(k, took) {
   const w = (habits.want[k] ||= [0.4, 0]);
   w[0] += ((took ? 1 : 0) - w[0]) * 0.18;
   w[1] = Math.min(w[1] + 1, 999);
+  if (took) war.know.want[k] = (war.know.want[k] || 0) + 1;
 }
 /* item que ficou para trás sem ele ir buscar também ensina */
 function watchBoxes() {

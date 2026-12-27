@@ -200,6 +200,8 @@ const TREASURE = [
         if (!c.goal) c.hp -= 25;
       }
       if (heli) heli.life = Math.min(heli.life, 0);
+      for (const h of war.ns) h.life = Math.min(h.life, 0);
+      war.missiles = [];
     },
   },
 ];

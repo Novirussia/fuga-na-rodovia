@@ -13,7 +13,7 @@ function resetFoot() {
   lostCash = 0;
 }
 /* P passa a ser a pessoa; o carro fica guardado e parado na pista */
-function leaveCar(hunt = true) {
+function leaveCar(hunt = true, broken = false) {
   const left = P,
     sx = Math.sin(left.a) * (hunt ? 27 : 38),
     sy = -Math.cos(left.a) * (hunt ? 27 : 38);
@@ -23,25 +23,31 @@ function leaveCar(hunt = true) {
     ...{ nitro: 0, shield: Math.max(0, left.shield), oil: 0, oilT: 0, flat: 0, fuel: 0, warned: true, step: 0, stepAt: 0 },
   });
   const w = WEAPONS[bodyLevel('arma')];
-  foot = { t: 0, can: false, breath: 1, car: left, ammo: w ? w.ammo : 0 };
+  foot = { t: 0, can: false, breath: 1, car: left, ammo: w ? w.ammo : 0, wreck: broken };
   skids.length = 0;
   if (!hunt) return;
-  ranDry = true;
+  ranDry = !broken;
   bust = 0;
   /* um galão por perto dá a chance de voltar */
   boxes = boxes.filter((o) => o.k !== 'G' || Math.hypot(o.x - P.x, o.y - P.y) > 900);
   const s = Math.random() < 0.5 ? -1 : 1,
     y = P.y - rnd(480, 640);
-  boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: 'G' });
+  boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: broken ? '+' : 'G' });
   dragon.pilot = 0;
+  if (broken) {
+    say('CARRO NEUTRALIZADO! Corra e ache um KIT DE REPARO');
+    return radio('neutralizado');
+  }
   say(electric() ? 'SEM BATERIA! Corra e ache o raio' : 'SEM GASOLINA! Corra e ache um galão');
   radio('ape');
 }
 function backToCar() {
   const me = foot.car,
+    fixed = foot.wreck,
     shield = P.shield;
   P = me;
   Object.assign(P, { fuel: 45, plain: false, warned: false, shield, px: P.x, py: P.y, pa: P.a, flat: 0, lastSp: 0 });
+  if (fixed) Object.assign(P, { hp: P.max * 0.5, shield: Math.max(shield, 3) });
   foot = null;
   for (const c of cops) c.halt = c.crew = false;
   for (const o of officers) o.leave = true;
@@ -327,14 +333,14 @@ function surrender() {
 /* preso perde tudo o que ganhou na partida; quem se rende fica com a metade */
 function startArrest(kind, lead) {
   if (P.giveUp) kind = 'rendido'; // já tinha pedido para se render: vale a rendição, mesmo que o cerquem antes de parar
-  const keep = kind === 'rendido' ? Math.floor(earned / 2) : 0;
+  const keep = Math.floor(earned * (kind === 'rendido' ? 0.5 : kind === 'morto' ? WAR.keep : 0));
   lostCash = earned - keep;
   earned = keep;
   if (!foot) leaveCar(false);
   P.shield = 0;
   bust = 0;
   shots = [];
-  arrest = { kind, t: 0, cuff: 0, lead, floor: kind === 'capturado' || kind === 'ferido' };
+  arrest = { kind, t: 0, cuff: 0, lead, floor: kind === 'capturado' || kind === 'ferido' || kind === 'morto' };
   for (const o of officers) o.aim = o.burst = o.stun = 0;
   if (kind === 'capturado') {
     shake = 6;
@@ -342,12 +348,18 @@ function startArrest(kind, lead) {
     for (let i = 0; i < 8; i++) smoke(P.x + rnd(-10, 10), P.y + rnd(-10, 10), BIOMES[biome].snow ? '#f2f7fb' : '#c9bda8', 7);
   }
   for (const c of cops) if (Math.hypot(c.x - P.x, c.y - P.y) < 420) c.halt = true;
-  say(kind === 'rendido' ? 'VOCÊ SE RENDEU' : kind === 'ferido' ? 'VOCÊ FOI ATINGIDO!' : 'PEGARAM VOCÊ!');
-  radio(kind === 'rendido' ? 'rendeu' : 'preso');
+  say(kind === 'rendido' ? 'VOCÊ SE RENDEU' : kind === 'morto' ? 'VOCÊ FOI ABATIDO!' : kind === 'ferido' ? 'VOCÊ FOI ATINGIDO!' : 'PEGARAM VOCÊ!');
+  radio(kind === 'rendido' ? 'rendeu' : kind === 'morto' ? 'abatido' : 'preso');
 }
 function updateArrest(dt) {
   const A = arrest;
   A.t += dt;
+  if (A.kind === 'morto') {
+    P.goal = POSES.prone;
+    for (const o of officers) if (!o.down) face(o, P.x, P.y, dt);
+    if (A.t > 2.8 && state === 'play') over('Você foi abatido');
+    return;
+  }
   P.goal = A.floor ? (A.cuff > 0.8 ? POSES.proneCuffed : POSES.prone) : A.cuff > 0.8 ? POSES.kneelCuffed : A.t < 0.7 ? POSES.handsUp : POSES.kneel;
   if (!A.lead || !officers.includes(A.lead)) {
     A.lead = officers.filter((o) => !o.down).reduce((m, o) => (!m || Math.hypot(o.x - P.x, o.y - P.y) < Math.hypot(m.x - P.x, m.y - P.y) ? o : m), null);
@@ -416,7 +428,7 @@ function drawPeople(k, fd, now) {
       a = o.pa + wrap(o.a - o.pa) * k;
     easePose(o, o.goal || runPose(o.step || 0, Math.hypot(o.vx, o.vy)), ease);
     const look = { flash: o.flash > 0 ? 0.35 : 0, ...extra };
-    if (who) putPerson(who, x, groundAt(x, y), y, a, o.pose, look);
+    if (who) putPerson(who, x, groundAt(x, y) + Math.max(0, o.drop || 0) * 92, y, a, o.pose, look);
     else putHero(x, groundAt(x, y), y, a, o.pose, look);
     return [x, y];
   };
@@ -434,7 +446,7 @@ function drawPeople(k, fd, now) {
     dip = P.reloadT > 0 ? Math.sin(clamp(P.reloadT / WEAPONS[bodyLevel('arma')].reload, 0, 1) * Math.PI) : 0;
   if (!arrest) P.goal = P.swingT > 0 ? { ...walk, ur: 1.5, fr: 1.65, ul: -0.5, fl: 0.4, tw: P.swingDir * 0.5 * (P.swingT / SWORD.rate - 0.5) } : busy ? { ...walk, ...gun.arms, ul: gun.arms.ul - dip * 0.9, fl: gun.arms.fl - dip * 0.35, lean: walk.lean - (P.kick || 0) * 0.08 } : bodyLevel('arma') > 1 && !foot.can ? { ...walk, ...CARRY } : null;
   const cuffed = arrest && arrest.cuff > 0.8,
-    [x, y] = show(P, null, swordPose(foot.can ? { held: itemMesh('G'), heldScale: 0.36, ...(hasSword() && { back: swordOnBack }) } : cuffed ? { held: cuffMesh, heldAt: 0 } : arrest ? {} : heroGear(Boolean(busy), P.kick)));
+    [x, y] = show(P, null, swordPose(foot.can ? { held: itemMesh(foot.wreck ? '+' : 'G'), heldScale: 0.36, ...(hasSword() && { back: swordOnBack }) } : cuffed ? { held: cuffMesh, heldAt: 0 } : arrest ? {} : heroGear(Boolean(busy), P.kick)));
   if (P.muzzle > 0) addLight(x + Math.cos(P.a) * 18, groundAt(x, y) + 20, y + Math.sin(P.a) * 18, 130, '#ffcf70', 2.2);
   drawSwing(x, y);
   if (!arrest) {

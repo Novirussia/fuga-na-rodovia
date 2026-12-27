@@ -68,6 +68,7 @@ function reset() {
   resetChase();
   resetTools();
   resetFoot();
+  resetWar();
   resetVillages();
   resetCalls();
   makePlan();
@@ -215,7 +216,7 @@ function place(c) {
   if (known) habitRadio(known > 0 ? 'direita' : 'esquerda');
 }
 function spawnCop(type) {
-  const avail = TYPES.filter((t) => T >= t.at),
+  const avail = TYPES.filter((t) => T >= t.at && !(t.few && cops.filter((c) => c.t === t).length >= t.few)),
     t = type || plannedType(avail) || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
   const c = car(0, 0, 0, {
     t,

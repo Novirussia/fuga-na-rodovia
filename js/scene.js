@@ -310,6 +310,7 @@ function draw(k, fd, now) {
   else if (state !== 'over' || P.hp > 0) drawCar(P, P.model, k, now, fd);
   drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
+  drawWar(k, now);
   drawVillage(now);
   drawGhost(now);
   drawDragon(px, py, ph, now);

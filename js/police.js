@@ -108,6 +108,9 @@ const TYPES = [
     model: POLICE.fed,
     gun: true,
   },
+  { name: 'Interceptador tático', at: 220, max: 545, acc: 560, turn: 3.4, l: 55, w: 28, mass: 1.8, hp: 130, dmg: 1.6, model: POLICE.tactic, ram: true },
+  { name: 'Viatura de pulso', at: 240, max: 500, acc: 450, turn: 2.9, l: 60, w: 31, mass: 2, hp: 110, dmg: 1.2, model: POLICE.jammer, jam: true },
+  { name: 'Caveirão', at: 262, max: 440, acc: 360, turn: 2.3, l: 78, w: 42, mass: 4.4, hp: 300, dmg: 1, model: POLICE.skull, gun: true, few: 2 },
 ].sort((a, b) => a.at - b.at);
 /* as que ficam paradas na beira da pista */
 const SUV = TYPES.find((t) => t.model === POLICE.suv),
@@ -133,6 +136,7 @@ function headOn(c) {
   return [P.x + hx * f - hy * gap, P.y + hy * f + hx * gap];
 }
 /* dificuldade: velocidade, dano e valor das recompensas sobem com o tempo */
-const pace = () => clamp(0.94 + T / 280, 0.94, 1.4),
-  harm = () => 1 + T / 110,
+/* o dano para de subir em 5:30: dali em diante quem aperta é a força máxima (war.js) */
+const pace = () => clamp(0.94 + T / 280, 0.94, 1.4) + clamp((T - 480) / 900, 0, 0.15),
+  harm = () => 1 + Math.min(T, 330) / 110,
   pay = (v) => Math.round((v * (1 + T / 90)) / 10) * 10;

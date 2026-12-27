@@ -64,6 +64,8 @@ function scan(way) {
     near = (o, m = 1250) => Math.abs(o.x - P.x) < m && Math.abs(o.y - P.y) < m;
   for (const u of units) if (near(u)) still.push([u.x, u.y, u.w * 0.5 + 22, 5]);
   for (const q of barriers) if (near(q)) still.push([q.x, q.y, 34, 3]);
+  for (const z of war.zones) if (near(z)) still.push([z.x, z.y, z.r + 14, z.small ? 1 : 4]);
+  for (const m of war.missiles) if (near(m) && m.lock) moving.push({ x: m.x, y: m.y, vx: Math.cos(m.a) * m.v, vy: Math.sin(m.a) * m.v, top: m.v, lazy: false });
   for (let i = Math.floor((P.y - 1250) / 150); i <= Math.floor((P.y + 1250) / 150); i++)
     for (const o of cell(i)) {
       if (o.gone || !near(o)) continue;

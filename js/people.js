@@ -369,6 +369,24 @@ const CAST = {
     }, { lips: 0.42 }),
     officerLook(SKIN[2], wearAll(hair('#0f0a08', 0.14), beard('#120b08', 0.08)), { brow: '#0d0806' }),
   ],
+  /* equipe dos Night Stalkers: tudo preto e visor verde */
+  stalker: person({
+    skin: SKIN[1],
+    shirt: '#14171c',
+    pants: '#101318',
+    shoes: '#08090c',
+    boot: true,
+    glove: '#08090c',
+    head: (m) => {
+      cover(m, (w, v) => ramp(0.02, -0.12, v + 0.02 - 0.7 * ramp(0.7, 1.3, w)), 0.2, '#0c0e12');
+      cover(m, (w, v) => ramp(-0.05, 0.06, v - 0.36 + 0.75 * ramp(0.85, 1.5, w)), 0.8, '#1a1e25', SATIN);
+      for (const s of [-1, 1]) {
+        const [x, y, z] = faceAt(s * 0.32, 0.1, 0.7);
+        m.rod([x - 0.4, y, z], [x + 1.4, y, z], 0.62, '#0a0b0e', SATIN, 10);
+        m.rod([x + 1.35, y, z], [x + 1.5, y, z], 0.5, '#58ff8a', LIT, 10);
+      }
+    },
+  }),
   tactical: person({
     skin: SKIN[1],
     shirt: '#262c39',

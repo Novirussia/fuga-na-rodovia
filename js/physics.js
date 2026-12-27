@@ -135,7 +135,7 @@ function segHit(c, s) {
 function updateHeli(dt) {
   if (!heli) {
     heliT -= dt;
-    if (heliT <= 0 && T > 110) {
+    if (heliT <= 0 && T > 110 && !(war && war.ns.length)) {
       const a = rnd(0, TAU);
       heli = {
         x: P.x + Math.cos(a) * 900,
@@ -193,6 +193,7 @@ function aimAt(c, dt, dist) {
         vx: Math.cos(a) * 850,
         vy: Math.sin(a) * 850,
         life: 1,
+        ns: c.ns,
       });
       part(3, c.x + Math.cos(a) * 32, c.y + Math.sin(a) * 32, 0, 0, 0.08, 16);
       gunshot(c);
@@ -239,7 +240,7 @@ function control(dt) {
 function sendPolice(dt) {
   if (P.ghost > 0) return;
   spawnT -= dt;
-  if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14)) {
+  if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14 + clamp(Math.floor((T - 220) / 50), 0, 4))) {
     spawnCop();
     spawnT = Math.max(0.4, 2.6 - T / 65);
   }
@@ -277,6 +278,7 @@ function drivePlayer(dt, alive) {
   let max = P.nitro > 0 ? P.vmax * (1.42 + 0.08 * push) : P.vmax * (1 + (DRAGON.boost - 1) * push);
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
+  if (P.jam > 0) max *= 0.62;
   const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b || pullOver())));
   if (braking) max = 60;
   if (!alive || dry) max = 0;
@@ -441,6 +443,7 @@ function update(dt) {
         (Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
       if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
+      if (c.t.jam && alive && !lost) jamPulse(c, dt, d);
       if (alive && !lost && (c.t.ram || c.t.spiker)) {
         c.skill -= dt;
         c.charge -= dt;
@@ -478,7 +481,7 @@ function update(dt) {
       touching = true;
       if (h > 80) {
         /* o blindado empurra encostado: conta uma batida de cada vez, e com teto menor */
-        const heavy = c.t.model === POLICE.tank;
+        const heavy = c.t.mass > 3;
         if (!heavy || T - (c.hitAt ?? -9) > 0.6) {
           c.hitAt = T;
           hurt(Math.min(heavy ? 9 : 22, h * 0.022 * c.t.dmg * harm()));
@@ -488,6 +491,7 @@ function update(dt) {
     }
   }
   updateOfficers(dt, alive);
+  updateWar(dt, alive);
   if (arrest) updateArrest(dt);
   updateGuns(dt, alive);
   for (const u of units) {
@@ -573,7 +577,8 @@ function update(dt) {
       else {
         sparks(P.x, P.y, 7);
         bulletHit();
-        hurt(1.8 * harm(), 'tiro');
+        if (s.ns) war.downAt = T;
+        hurt(s.ns ? 3.2 + 0.3 * warHeat() : 1.8 * harm(), 'tiro');
       }
     }
   }
@@ -606,10 +611,11 @@ function update(dt) {
         // spikes, bloqueio ou reforço do modo polícia
       } else if (o.k === 'G') {
         if (foot) {
-          foot.can = true;
+          if (!foot.wreck) foot.can = true;
           radio(electric() ? 'raio' : 'galao');
         } else P.fuel = Math.min(100, P.fuel + 45);
-        say(electric() ? (foot ? 'ENERGIA NA MÃO! Volte para o carro' : 'ENERGIA!') : foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
+        if (foot && foot.wreck) say('O carro precisa de um KIT DE REPARO');
+        else say(electric() ? (foot ? 'ENERGIA NA MÃO! Volte para o carro' : 'ENERGIA!') : foot ? 'GALÃO NA MÃO! Volte para o carro' : 'GASOLINA!');
       } else if (o.k === '$') {
         cash += pay(450);
         say('MALOTE! + ' + cashFmt(cash));
@@ -623,7 +629,8 @@ function update(dt) {
       } else if (o.k === '+') {
         P.hp = Math.min(P.max, P.hp + P.max * 0.35);
         P.flat = 0;
-        say(foot ? 'CURATIVO!' : 'REPARO!');
+        if (foot && foot.wreck) foot.can = true;
+        say(foot ? (foot.wreck ? 'KIT DE REPARO NA MÃO! Volte para o carro' : 'CURATIVO!') : 'REPARO!');
       } else if (o.k === 'O') {
         const w = foot && !foot.cop && WEAPONS[bodyLevel('arma')];
         if (w) foot.ammo += w.mag;
@@ -682,8 +689,9 @@ function update(dt) {
       if (foot.cop) {
         if (P.hp <= 0) over('Policial ferido');
         else if (clock_ <= 0) over('O fugitivo escapou');
-      } else if (P.hp <= 0) startArrest('ferido');
-    } else if (P.hp <= 0) {
+      } else if (P.hp <= 0) startArrest(T >= WAR.stalkers ? 'morto' : 'ferido');
+    } else if (P.hp <= 0 && !policeMode() && neutralized()) knockOut();
+    else if (P.hp <= 0) {
       flash = 0.25;
       explode({ x: P.x, y: P.y, a: P.a, vx: P.vx, vy: P.vy, t: { model: P.model } });
       over(policeMode() ? 'Viatura destruída' : 'Carro destruído');

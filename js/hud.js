@@ -105,6 +105,10 @@ function drawHud(px, py, now) {
   };
   for (const c of cops) arrow(c.x, c.y, '#ff2d20');
   if (heli && heli.life > 0) arrow(heli.x, heli.y, '#3b8cff', 'H');
+  if (war && state !== 'menu') {
+    for (const h of war.ns) if (h.life > 0) arrow(h.x, h.y, '#9aa4b2', 'N');
+    for (const m of war.missiles) if (m.lock) arrow(m.x, m.y, '#ff2d20', '!');
+  }
   const wall = units.find((u) => u.block);
   if (wall && (wall.y - py) * P.vy > 0 && Math.hypot(wall.x - px, wall.y - py) < 1700) arrow(roadX(wall.y), wall.y, '#ff9a1f', '!');
   for (const c of runners) {
@@ -143,6 +147,7 @@ function drawHud(px, py, now) {
   }
 
   drawAim();
+  drawWarNote(now);
   drawGhostNote(px, py);
   drawClown(px, py, now);
   set('score', Math.floor(score), txt);
@@ -155,7 +160,7 @@ function drawHud(px, py, now) {
     }
   } else if (foot && !arrest) {
     if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
-    else for (const o of boxes) if (o.k === 'G') arrow(o.x, o.y, itemColor('G'), electric() ? '⚡' : 'G');
+    else for (const o of boxes) if (o.k === (foot.wreck ? '+' : 'G')) arrow(o.x, o.y, itemColor(o.k), foot.wreck ? '+' : electric() ? '⚡' : 'G');
   }
   const armedNow = Boolean(foot && !foot.cop && !arrest && (bodyLevel('arma') || hasSword()));
   set('hpLabel', foot ? 'VIDA' : 'LATARIA', txt);
@@ -191,6 +196,8 @@ function drawHud(px, py, now) {
         ? (electric() ? 'Bateria acabando!' : 'Gasolina acabando!')
         : bust > 0.2
           ? 'ACELERA! Estão te prendendo'
+          : P.jam > 0
+            ? 'Motor falhando'
           : P.flat > 0
             ? 'Pneu furado'
             : P.ghost > 0
