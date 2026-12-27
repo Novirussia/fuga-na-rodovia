@@ -6,7 +6,7 @@ const WAR = { stalkers: 290, intel: 420, air: 480, astros: 510, keep: 0.25 };
 let war = null;
 function resetWar() {
   war = {
-    ...{ told: {}, ns: [], nsT: 0, downAt: -99, drop: 0, zones: [], jets: [], missiles: [], queue: [] },
+    ...{ told: {}, ns: [], downAt: -99, drop: 0, zones: [], jets: [], missiles: [], queue: [] },
     ...{ gripenT: 1.5, tucanoT: 7, astrosT: 2.5, truckT: 0, side: 0 },
     know: { dodge: [0, 0], lanes: [0, 0, 0, 0, 0], want: {} }, // só o que ele fez nesta partida
   };
@@ -45,12 +45,13 @@ function callStalkers() {
   heliT = 30;
 }
 function updateStalkers(dt, alive) {
-  if (alive && T >= WAR.stalkers && !war.ns.length && (war.nsT -= dt) <= 0) {
-    callStalkers();
-    if (!war.told.ns) warn('NIGHT STALKERS! 5 helicópteros', 3.5);
-    radio(war.told.ns ? 'heli' : 'stalkers');
-    war.told.ns = true;
-  }
+  /* eles vêm uma vez só por partida */
+  if (alive && !foot)
+    warOnce('ns', WAR.stalkers, () => {
+      callStalkers();
+      warn('NIGHT STALKERS! 5 helicópteros', 3.5);
+      radio('stalkers');
+    });
   const busy = war.ns.filter((h) => h.aim > 0 || h.burst > 0).length;
   let slots = 2 - busy;
   for (const h of war.ns) {
@@ -78,10 +79,7 @@ function updateStalkers(dt, alive) {
     aimAt(h, dt, 520 * sight());
     if (foot) h.burst = Math.min(h.burst, 4);
   }
-  if (war.ns.length && war.ns.every((h) => h.life < -4)) {
-    war.ns = [];
-    war.nsT = Math.max(8, 24 - (T - WAR.stalkers) / 22);
-  }
+  if (war.ns.length && war.ns.every((h) => h.life < -4)) war.ns = [];
 }
 /* o carro parou por causa deles: a fuga continua a pé e uma equipe desce pelas cordas */
 const neutralized = () => war.ns.length > 0 && T - war.downAt < 5;
