@@ -145,6 +145,38 @@ const CARS = [
     mass: 4.4,
   },
   {
+    id: 'tahoe',
+    name: 'Tahoe blindado',
+    info: 'Carro de segurança privada: aguenta muita pancada e ainda responde bem',
+    price: 1800000,
+    lim: 5,
+    base: 130000,
+    model: PLAYER.tahoe,
+    l: 64,
+    w: 29,
+    speed: 605,
+    acc: 1080,
+    turn: 5.8,
+    hp: 350,
+    mass: 4,
+  },
+  {
+    id: 'suburban',
+    name: 'Suburban blindado',
+    info: 'O maior da segurança privada: a lataria mais forte da loja',
+    price: 2500000,
+    lim: 5,
+    base: 150000,
+    model: PLAYER.suburban,
+    l: 70,
+    w: 29,
+    speed: 590,
+    acc: 1010,
+    turn: 5.3,
+    hp: 440,
+    mass: 4.7,
+  },
+  {
     id: 'banana',
     name: 'Banana Fórmula',
     info: 'Voa baixo e gruda na curva, mas quebra fácil. A copiloto joga cascas nas viaturas',
@@ -287,6 +319,12 @@ function photo(model, w = 288, h = 156, pose = {}) {
   const own = photos.get(model);
   return (own[key] ||= portrait(() => (model.draw || putVehicle)(model, 0, 0, 0, model.side ?? 0.12, pose), w, h, model.far));
 }
+/* as fotos tiradas antes de a imagem da lataria chegar são refeitas */
+skinReady.then(() => {
+  for (const m of [PLAYER.tahoe, PLAYER.suburban]) photos.delete(m);
+  if (typeof renderHome === 'function' && state === 'menu') renderHome();
+  if (!$('shop').hidden) renderShop();
+});
 const carPhoto = (c, look = lookOf(c.id)) => photo(customModel(c.id, look), 288, 156, { plate: plateMesh(savedName()) });
 let shopTab = 'carros';
 function renderShop() {

@@ -379,25 +379,29 @@ function uniforms(p) {
 const solidProg = program(
   INSTANCE +
     `uniform mat4 uView;uniform float uTime;
-out vec3 vW,vN;out vec4 vC;flat out float vFlash;
+out vec3 vW,vN;out vec4 vC;out vec2 vSkin;flat out float vFlash,vHas;
 void main(){
   vW=place();
   vN=vec3(dot(i0.xyz,aNor),dot(i1.xyz,aNor),dot(i2.xyz,aNor));
   vC=vec4(pow(aCol.rgb,vec3(2.2))*iTint.rgb,aCol.a);
   if(aCol.a>.95&&aCol.a<.98)vC.rgb*=.25+1.3*step(0.,sin(uTime*3.+floor(aPos.y*.4)*2.1+aCol.r*4.));
+  /* material acima de 1,5: a cor vem da imagem dos carros */
+  vHas=step(1.5,aCol.a);vSkin=aCol.rg;
+  if(vHas>.5)vC=vec4(iTint.rgb,aCol.a-2.);
   vFlash=iTint.a;
   gl_Position=uView*vec4(vW,1.);
 }`,
   LIGHTING +
-    `in vec3 vW,vN;in vec4 vC;flat in float vFlash;out vec4 o;
+    `uniform sampler2D uSkin;in vec3 vW,vN;in vec4 vC;in vec2 vSkin;flat in float vFlash,vHas;out vec4 o;
 void main(){
+  vec3 skin=pow(texture(uSkin,vSkin).rgb,vec3(2.2)),paint=mix(vC.rgb,vC.rgb*skin,vHas);
   /* carro fantasma: um ponto em cada quatro some e o resto fica azul elétrico */
   if(vFlash>1.5){
     if(mod(floor(gl_FragCoord.x),2.)+mod(floor(gl_FragCoord.y),2.)<.5)discard;
     float rim=1.-abs(dot(normalize(vN),normalize(uEye-vW)));
     o=vec4(finish(mix(vec3(.01,.1,.5),vec3(.1,.95,1.5),smoothstep(.15,.75,rim)+.35*step(.95,vC.a))*(.75+.5*normalize(vN).y),vW),1.);return;
   }
-  vec3 c=vC.a>.95?vC.rgb*1.9:light(vC.rgb,normalize(vN),vC.a,vW);
+  vec3 c=vC.a>.95?vC.rgb*1.9:light(paint,normalize(vN),vC.a,vW);
   o=vec4(finish(c+vFlash,vW),1.);
 }`,
 );
@@ -473,6 +477,26 @@ function texture(source, wrapMode) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapMode);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapMode);
   return t;
+}
+/* imagem com a lataria dos carros feitos a partir de desenho; até ela chegar, eles ficam pretos */
+let skinTex = null;
+const skinReady = new Promise((done) => {
+  const img = $('skins');
+  const load = () => {
+    skinTex = texture(img, gl.CLAMP_TO_EDGE);
+    const any = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (any) gl.texParameterf(gl.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    done();
+  };
+  if (img.complete && img.naturalWidth) load();
+  else img.addEventListener('load', load);
+});
+function useSkins() {
+  skinTex ||= texture(new ImageData(new Uint8ClampedArray([26, 27, 31, 255]), 1, 1), gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, skinTex);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(solidProg.u.uSkin, 2);
 }
 /* ruído que se repete: vermelho é a altura, verde e azul a inclinação */
 const noiseTex = (() => {
@@ -868,6 +892,7 @@ function renderScene(cam, pal, env, beam, now) {
   setLighting(solidProg, env, cam.eye, shadowMat, beam);
   gl.uniformMatrix4fv(solidProg.u.uView, false, cam.mat);
   gl.uniform1f(solidProg.u.uTime, (now / 1000) % 1000);
+  useSkins();
   drawInstances();
 
   gl.useProgram(groundProg.p);
@@ -958,6 +983,7 @@ function portrait(addModel, w, h, far = 1) {
   gl.bindTexture(gl.TEXTURE_2D, shadow.tex);
   gl.uniformMatrix4fv(solidProg.u.uView, false, mat);
   gl.uniform1f(solidProg.u.uTime, 0);
+  useSkins();
   drawInstances();
   const px = new Uint8ClampedArray(w * h * S * S * 4);
   gl.readPixels(0, 0, w * S, h * S, gl.RGBA, gl.UNSIGNED_BYTE, px);
