@@ -95,6 +95,7 @@ function smash(c, o, speed) {
   return true;
 }
 function hitProps(c) {
+  townPush(c);
   // viatura fora da tela atravessa o cenário, para chegar sempre até você
   if (c === P ? P.air : !onScreen(c.x, c.y, 40)) return;
   const i = Math.floor(c.y / 150);
@@ -169,7 +170,7 @@ function updateHeli(dt) {
   }
 }
 function aimAt(c, dt, dist) {
-  if ((P.ghost > 0 && !policeMode()) || boxer()) return (c.aim = c.burst = 0); // com o Zé a pé ninguém atira
+  if ((P.ghost > 0 && !policeMode()) || boxer() || (c !== heli && !c.ns && !townClear(c.x, c.y, P.x, P.y))) return (c.aim = c.burst = 0); // com o Zé a pé ninguém atira
   const d = Math.hypot(P.x - c.x, P.y - c.y);
   if (c.aim > 0) {
     c.aim -= dt;
@@ -194,6 +195,7 @@ function aimAt(c, dt, dist) {
         vy: Math.sin(a) * 850,
         life: 1,
         ns: c.ns,
+        high: c === heli,
       });
       part(3, c.x + Math.cos(a) * 32, c.y + Math.sin(a) * 32, 0, 0, 0.08, 16);
       gunshot(c);
@@ -238,6 +240,7 @@ function control(dt) {
 }
 /* a polícia aparece cada vez mais: viaturas, tocaias, spikes e bloqueios */
 function sendPolice(dt) {
+  if (inTown(P)) return sendTown(dt);
   if (P.ghost > 0 || nsHere()) return;
   spawnT -= dt;
   if (spawnT <= 0 && cops.length < Math.min(2 + Math.floor(T / 16), 14 + clamp(Math.floor((T - 220) / 50), 0, 4))) {
@@ -265,7 +268,7 @@ function sendPolice(dt) {
 /* volante, motor, gasolina e marcas no chão */
 function drivePlayer(dt, alive) {
   const drift = alive && (input.drift || keys.d),
-    off = Math.abs(P.x - roadX(P.y)) > ROAD / 2;
+    off = Math.abs(P.x - roadX(P.y)) > ROAD / 2 && !inTown(P);
   if (alive && !policeMode()) {
     if (P.fuel < 25 && !P.warned) radio(electric() ? 'bateria' : 'gasolina');
     P.warned = P.fuel < 25;
@@ -355,12 +358,13 @@ function update(dt) {
     if (n) radio('reforco', { name: n.name });
   }
   const b = biomeAt(P.y);
-  if (b !== biome) {
+  if (b !== biome && !inTown(P)) {
     biome = b;
     say(BIOMES[b].name);
     if (alive && !policeMode()) radio('regiao', { name: BIOMES[b].name });
   }
 
+  updateTown(dt, alive);
   /* jogador */
   P.nitro -= dt;
   P.shield -= dt;
@@ -370,7 +374,7 @@ function update(dt) {
   if (alive) {
     if (!policeMode() && !foot) {
       sendPolice(dt);
-      updateHabits(dt);
+      if (!inTown(P)) updateHabits(dt);
       updateCalls(dt);
     }
     if (!policeMode()) updateVillages(dt, alive);
@@ -411,8 +415,9 @@ function update(dt) {
       lead = Math.min(d / 900, 0.55),
       retreat = nsHere(),
       lost = retreat ? [c.x + (c.x - P.x) * 3, c.y + (c.y - P.y) * 3] : P.ghost > 0 && (c.lost ||= [P.x + rnd(-700, 700), P.y + rnd(-500, 500)]),
-      pass = lost ? null : headOn(c),
-      [gx, gy] = lost || pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
+      goal = lost && retreat ? null : townGoal(c, d),
+      pass = lost || goal ? null : headOn(c),
+      [gx, gy] = goal ? [goal.x, goal.y] : lost || pass || [P.x + P.vx * lead + (d > 180 ? c.off : 0), P.y + P.vy * lead];
     if (!lost) c.lost = null;
     let diff = wrap(Math.atan2(gy - c.y, gx - c.x) - c.a);
     const ci = Math.floor(c.y / 150),
@@ -435,15 +440,15 @@ function update(dt) {
     } else {
       /* quem vem atrás mantém o fôlego até encostar; antes largava a perseguição a meia tela */
       const behind = (c.x - P.x) * P.vx + (c.y - P.y) * P.vy < 0,
-        boost = pass || (lost && !retreat) ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
+        boost = goal ? (goal.direct ? 1.05 : goal.calm ? 0.55 : 0.9) : pass || (lost && !retreat) ? PASS.slow : d > (behind ? 230 : 480) ? 1.35 : 1;
       drive(
         c,
         dt,
         clamp(diff * 3, -1, 1),
         c.t.acc * boost * pace() * 1.25,
-        c.t.max * pace() * boost * (Math.abs(diff) > 1.6 ? 0.55 : 1),
-        c.t.turn,
-        (Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
+        c.t.max * pace() * boost * (goal ? clamp(1.15 - Math.abs(diff), 0.34, 1) : Math.abs(diff) > 1.6 ? 0.55 : 1),
+        c.t.turn * (goal ? 1.9 : 1),
+        (goal ? 8 : Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
       if (retreat) c.aim = c.burst = c.charge = 0;
       else if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
@@ -488,7 +493,7 @@ function update(dt) {
         const heavy = c.t.mass > 3;
         if (!heavy || T - (c.hitAt ?? -9) > 0.6) {
           c.hitAt = T;
-          hurt(Math.min(heavy ? 9 : 22, h * 0.022 * c.t.dmg * harm()));
+          hurt(Math.min(heavy ? 9 : 22, h * 0.022 * c.t.dmg * harm()) * (goal ? 0.6 : 1)); // rua estreita: não dá para desviar de tudo
         }
         c.hp -= h * (P.shield > 0 ? 0.3 : 0.09) * (drift ? 1.5 : 1);
       }
@@ -574,6 +579,7 @@ function update(dt) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
+    if (town && !s.ns && !s.high && inTown(s) && wallAt(...toTown(town, s.x, s.y)) < -2) s.life = 0;
     /* testa o trecho percorrido pela bala */
     const dx = s.x - ox,
       dy = s.y - oy,
@@ -608,7 +614,7 @@ function update(dt) {
   };
   cops = cops.filter((c) => !dead(c) && !(nsHere() && Math.hypot(c.x - P.x, c.y - P.y) > 420 && !onScreen(c.x, c.y, 60)));
   for (const c of cops)
-    if (alive && !(P.ghost > 0) && !nsHere() && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
+    if (alive && !(P.ghost > 0) && !nsHere() && !(hunt.in && hunt.calm > 0) && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
   units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {

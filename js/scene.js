@@ -32,7 +32,7 @@ function moveCamera(px, py, now, s) {
   lookY += ((menu ? 0 : P.vy * (riding ? RIDE.ahead : 0.15) + (arrest ? 0 : foot ? 12 : 40)) - lookY) * s;
   const goal = menu
     ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
-    : { yaw: 0, pitch: riding ? RIDE.pitch : PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (riding ? RIDE.near : P.air ? 0.68 : 1), up: 0 };
+    : { yaw: 0, pitch: riding ? RIDE.pitch : PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (riding ? RIDE.near : P.air ? 0.68 : 1 - 0.24 * hunt.wide), up: 0 };
   if (reveal) revealCamera(goal);
   if (P.air && !menu && !riding) goal.pitch = 0.7;
   if (foot && foot.cop && suspect && suspect.held) Object.assign(goal, { dist: camDist * 0.24, pitch: 0.6, up: 6 });
@@ -197,7 +197,7 @@ function drawScenery() {
       if (n < 0.5) continue;
       const x = ix * S + hash(iy, ix) * 80,
         y = iy * S + ((n * 57) % 1) * 80;
-      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34 || (v && onVillage(v, x, y))) continue;
+      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34 || (v && onVillage(v, x, y)) || onTown(x, y, 10)) continue;
       const set = DECO[biomeAt(y)];
       put(set[((n * 97) | 0) % set.length], x, groundAt(x, y), y, n * 40, { s: 0.7 + ((n * 13) % 1) * 0.7 });
     }
@@ -304,7 +304,7 @@ function draw(k, fd, now) {
     ph = groundAt(px, py) + (P.z || 0),
     s = 1 - Math.exp(-7 * fd);
   moveCamera(px, py, now, s);
-  const pal = tintSky(palette(camY)),
+  const pal = tintSky(townLight(palette(camY))),
     dir = SUN;
   scene.night = pal.night;
   scene.snow = pal.snow;
@@ -320,6 +320,7 @@ function draw(k, fd, now) {
   if (heli) drawHeli(heli, now);
   drawWar(k, now);
   drawVillage(now);
+  if (state !== 'menu') drawTown(now, fd);
   drawGhost(now);
   drawDragon(px, py, ph, now);
   if (reveal) drawReveal(px, py, ph, now);

@@ -13,7 +13,7 @@ function callOnce(kind, rest = 1e9, data) {
 }
 const MINUTES = [[60, 'um minuto'], [120, 'dois minutos'], [180, 'três minutos'], [300, 'cinco minutos'], [600, 'dez minutos']];
 function updateCalls(dt) {
-  if (policeMode() || foot || arrest) return;
+  if (policeMode() || foot || arrest || inTown(P)) return;
   const S = callState,
     side = Math.abs(P.x - roadX(P.y)) / (ROAD / 2);
   /* dentro e fora da rodovia */

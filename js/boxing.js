@@ -152,7 +152,7 @@ function fightOfficer(o, d, dt, alive) {
   if (fights ? d > 24 : Math.abs(d - stay) > 9) {
     /* quem espera anda em volta, sem parar atrás do colega */
     const q = fights ? a : a + (o.off > 0 ? 0.35 : -0.35);
-    runTo(o, P.x + Math.cos(q) * stay, P.y + Math.sin(q) * stay, v, dt);
+    runTo(o, ...townPath(o, P.x + Math.cos(q) * stay, P.y + Math.sin(q) * stay), v, dt);
     solidProps(o);
   } else {
     o.vx = o.vy = 0;

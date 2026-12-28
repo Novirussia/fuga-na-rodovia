@@ -71,6 +71,7 @@ function reset() {
   resetGuards();
   resetWar();
   resetVillages();
+  resetTown();
   resetCalls();
   makePlan();
   resetSky();
@@ -116,6 +117,7 @@ function addBox(y, k, x = roadX(y) + rnd(-0.36, 0.36) * ROAD) {
 }
 /* fora da pista os itens aparecem no caminho do carro, longe de árvores e casas */
 function wildBox(k) {
+  if (inTown(P)) return townBox(k);
   const a = Math.atan2(P.vy, P.vx) + rnd(-0.32, 0.32),
     far = Math.max(H / zoom, 900) * 0.72;
   let x = P.x + Math.cos(a) * far,
@@ -189,6 +191,7 @@ function hurt(d, by = 'batida') {
 
 /* coloca a viatura fora da tela: frente, lados ou trás */
 function place(c) {
+  if (inTown(P) && placeInTown(c)) return;
   const head = Math.atan2(P.vy, P.vx),
     q = cops.some((o) => o.lane) ? rnd(0.3, 1) : Math.random(); // uma de frente por vez
   const rel =

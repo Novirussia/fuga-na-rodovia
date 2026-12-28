@@ -213,6 +213,7 @@ function updateGuards(dt, alive) {
         [gx, gy] = [c.x, c.y];
       } else c.parked = false;
     } else [gx, gy, bx, by] = [P.x + ca * c.ahead - sa * c.side, P.y + sa * c.ahead + ca * c.side, P.vx, P.vy];
+    if (!c.gone) [gx, gy] = townPath(c, gx, gy);
     let dx = gx - c.x,
       dy = gy - c.y;
     const d = Math.hypot(dx, dy) || 1,

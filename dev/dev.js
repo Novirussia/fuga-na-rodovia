@@ -364,6 +364,7 @@ function devControls(root, data) {
   }
   box = group('Região');
   BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
+  if (!policeMode()) add(box, 'Havana', live(devHavana));
   box = group('Clima e hora');
   for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => (startWeather(kind, 60), (sky.hurry = T + 6))), sky.kind === kind);
   add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60), (sky.hurry = T + 6))), !sky.kind);
@@ -385,12 +386,21 @@ function devControls(root, data) {
     add(box, names[k] || k, live(() => boxes.push({ x: P.x + P.vx * 0.6, y: P.y + P.vy * 0.6, k })));
 }
 
+/* deixa o carro na rodovia, pouco antes da próxima Havana */
+function devHavana() {
+  let t = null;
+  for (let y = P.y - 300; !t || t.south > P.y - 300; y -= 500) t = townAt(y, 0);
+  devMove(t.south + 1300);
+}
 /* leva o carro para o começo da próxima faixa daquela região */
 function devTravel(i) {
   let n = Math.floor(-P.y / SPAN) + 1;
   while (((n % 4) + 4) % 4 !== i) n++;
+  devMove(-(n * SPAN + 60));
+}
+function devMove(y) {
   if (foot) backToCar();
-  P.y = P.py = -(n * SPAN + 60);
+  P.y = P.py = y;
   P.x = P.px = roadX(P.y);
   camX = P.x;
   camY = P.y;

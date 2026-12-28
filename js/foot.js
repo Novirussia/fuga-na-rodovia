@@ -33,7 +33,8 @@ function leaveCar(hunt = true, broken = false) {
   boxes = boxes.filter((o) => o.k !== 'G' || Math.hypot(o.x - P.x, o.y - P.y) > 900);
   const s = Math.random() < 0.5 ? -1 : 1,
     y = P.y - rnd(480, 640);
-  boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: broken ? '+' : 'G' });
+  if (inTown(P)) townBox(broken ? '+' : 'G', 260, 620);
+  else boxes.push({ x: roadX(y) + s * rnd(0.1, 0.42) * ROAD, y, k: broken ? '+' : 'G' });
   dragon.pilot = 0;
   if (boxer()) shots = [];
   if (broken) {
@@ -132,6 +133,7 @@ function solidCars(o) {
   }
 }
 function solidProps(o) {
+  townPush(o);
   const i = Math.floor(o.y / 150);
   for (let k = i - 1; k <= i + 1; k++)
     for (const q of cell(k)) {
@@ -200,7 +202,8 @@ function footCars(dt, alive) {
       if (sp > 120) skids.push({ x: c.x, y: c.y, dx: -c.vx * dt, dy: -c.vy * dt, life: 2 });
       if (sp < 70 && !c.crew) unload(c);
     } else {
-      const diff = wrap(Math.atan2(P.y - c.y, P.x + c.off - c.x) + (nsHere() ? Math.PI : 0) - c.a);
+      const [tx, ty] = townPath(c, P.x + c.off, P.y),
+        diff = wrap(Math.atan2(ty - c.y, tx - c.x) + (nsHere() ? Math.PI : 0) - c.a);
       drive(c, dt, clamp(diff * 3, -1, 1), c.t.acc * 1.2, Math.min(c.t.max, 150 + d * 0.7) * (Math.abs(diff) > 1.4 ? 0.5 : 1), c.t.turn, 6);
     }
     hitProps(c);
@@ -286,7 +289,7 @@ function updateOfficers(dt, alive) {
       continue;
     }
     o.cool -= dt;
-    if (alive && foot.t > FOOT.fireAt && o.shooter && o.cool <= 0 && d > 70 && d < 330) {
+    if (alive && foot.t > FOOT.fireAt && o.shooter && o.cool <= 0 && d > 70 && d < 330 && townClear(o.x, o.y, P.x, P.y)) {
       o.aim = 0.75;
       if (!foot.warned) {
         foot.warned = true;
@@ -299,7 +302,7 @@ function updateOfficers(dt, alive) {
     const v = Math.min(116 + foot.t * 1.5 + T * 0.05, 176) * (o.tac ? 0.95 : 1),
       wide = d > 90 ? o.off * Math.min(d * 0.45, 110) : 0,
       q = Math.atan2(P.y - o.y, P.x - o.x);
-    runTo(o, P.x + P.vx * 0.25 - Math.sin(q) * wide, P.y + P.vy * 0.25 + Math.cos(q) * wide, v, dt);
+    runTo(o, ...townPath(o, P.x + P.vx * 0.25 - Math.sin(q) * wide, P.y + P.vy * 0.25 + Math.cos(q) * wide), v, dt);
     solidProps(o);
     if (d < 16 && P.shield <= 0 && alive) {
       o.grab += dt;

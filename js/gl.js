@@ -293,10 +293,12 @@ const float HALF=${ROAD / 2}.;
 `;
 /* relevo: igual a groundAt() em world.js */
 const RELIEF = `
-uniform vec2 uOrigin;
+uniform vec2 uOrigin;uniform vec4 uFlat;
 float roadX(float y){return sin(y/1400.)*140.+sin(y/3100.)*220.;}
 float relief(vec2 p){
   float m=smoothstep(HALF+65.,HALF+465.,abs(p.x-roadX(p.y)));
+  vec2 q=max(max(uFlat.xy-p,p-uFlat.zw),0.);
+  m*=smoothstep(0.,350.,length(q));
   return m*(30.+22.*sin(p.x*.0061+sin(p.y*.0037)*1.3)+15.*sin(p.y*.0083+p.x*.004));
 }`;
 const LIGHTING = `
@@ -454,7 +456,8 @@ void main(){
 }`,
   RELIEF +
     LIGHTING +
-    `uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt;uniform vec3 uThaw;
+    `uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt,uTime;uniform vec3 uThaw;
+uniform vec4 uTown,uTownBox;uniform float uWays[16];uniform sampler2D uTownMap;
 in vec3 vW;in vec2 vP;out vec4 o;
 float pool0(vec2 t){return uWet<.01?0.:uWet*smoothstep(.5,.6,texture(uNoise,t/512.+vec2(.37,.61)).r+texture(uNoise,t/128.).r*.1-.03);}
 float onRoad0(float e){return 1.-smoothstep(HALF-2.,HALF+2.,e);}
@@ -487,6 +490,7 @@ void main(){
     n=normalize(n+vec3(g.g-.5,0.,g.b-.5)*.16*onRoad0(e)*(1.-.8*pool));
     land*=.86+.28*g.r;
   }
+  vec3 tar=road;
   vec3 white=vec3(.88,.86,.78),yellow=vec3(1.,.5,.03);
   road=mix(road,yellow,band(e-5.,2.,aa)*worn);
   road=mix(road,white,band(e-HALF+12.,2.5,aa)*worn);
@@ -498,8 +502,47 @@ void main(){
   vec3 kerb=mix(vec3(.78,.05,.04),vec3(.9,.88,.82),curb);
   float onRoad=1.-smoothstep(HALF-aa,HALF+aa,e),onKerb=1.-smoothstep(HALF+10.-aa,HALF+10.+aa,e);
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
+  /* Havana: asfalto, calçada, quintal, gramado e mar vêm do mapa de distâncias */
+  if(uTown.w>.5){
+    vec2 q=(vP-uTown.xy)*uTown.z,k=(q-uTownBox.xy)/uTownBox.zw;
+    if(k.y>0.&&k.y<1.&&q.x>-1500.&&q.x*uTown.z>-1e6){
+      vec4 m=(textureLod(uTownMap,k,0.)*255.-128.)/1.6;
+      if(k.x<0.)m=vec4(79.);
+      float ways=1e6;
+      for(int i=0;i<16;i++)ways=min(ways,abs(q.y-uWays[i])-42.);
+      bool link=q.x<60.&&e>HALF-3.&&d*uTown.z>0.;
+      if(link)m.r=min(m.r,max(ways,q.x-60.));
+      float in_=smoothstep(-34.,-26.,q.x)*smoothstep(0.,8.,q.y-uTownBox.y-900.+4.)*smoothstep(0.,8.,uTownBox.y+uTownBox.w-900.+4.-q.y);
+      float w=.7+aa*.5,grain=.8+.3*b.r;
+      vec2 slab=abs(fract(q/13.)-.5);
+      vec3 pave=vec3(.47,.42,.34)*grain*(1.-.22*smoothstep(.46,.49,max(slab.x,slab.y)));
+      vec3 yard=mix(vec3(.17,.2,.08),vec3(.33,.27,.17),smoothstep(.42,.62,a.r))*grain,lawn=mix(vec3(.1,.24,.05),vec3(.17,.31,.08),a.r)*(.7+.6*b.g);
+      vec3 t2=mix(land,pave,in_);
+      t2=mix(t2,yard,in_*(1.-smoothstep(-w,w,m.g)));
+      t2=mix(t2,lawn,in_*(1.-smoothstep(-w,w,m.a)));
+      float street=1.-smoothstep(-w,w,m.r),rim=(1.-smoothstep(3.-w,3.+w,m.r))*(1.-street);
+      t2=mix(t2,vec3(.62,.59,.52),rim);
+      t2=mix(t2,tar*(1.-.2*smoothstep(-9.,-1.,m.r)),street);
+      float off2=link&&ways<4.?1.:step(HALF+10.,e);
+      float g2=mix(.03+uWet*.12,.1+uWet*.3+pool*.5,street);
+      vec3 n2=normalize(vec3(a.g-.5,0.,a.b-.5)*.12+vec3(b.g-.5,0.,b.b-.5)*.16+vec3(0.,1.,0.));
+      float sea=1.-smoothstep(-1.,1.,m.b);
+      if(sea>0.){
+        vec4 s1=texture(uNoise,t/420.+vec2(uTime*.012,uTime*.007)),s2=texture(uNoise,t/150.-vec2(uTime*.02,uTime*.013));
+        float deep=smoothstep(0.,75.,-m.b);
+        vec3 water=mix(vec3(.05,.42,.42),vec3(.01,.14,.27),deep)*(.75+.5*s1.r);
+        float foam=smoothstep(.0,.16,s2.r*.6+s1.r*.5-.42-.2*smoothstep(4.,34.,-m.b+8.*sin(uTime*.9+q.y*.012)));
+        water=mix(water,vec3(.85,.93,.94),foam*(1.-deep)*.9);
+        t2=mix(t2,water,sea);g2=mix(g2,.62,sea);
+        n2=normalize(mix(n2,vec3((s1.g+s2.g-1.)*.55,1.,(s1.b+s2.b-1.)*.55),sea));
+      }
+      c=mix(c,t2,off2);n=normalize(mix(n,n2,off2*max(in_,max(street,sea))));gloss=mix(gloss,g2,off2*max(in_,max(street,sea)));
+      onRoad=mix(onRoad,street,off2);
+      pool*=1.-sea;
+    }
+  }
   /* molhado: poças lisas entre o asfalto áspero */
-  gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
+  if(uTown.w<.5||onRoad<.01||e<HALF)gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
   n=normalize(mix(n,vec3(0.,1.,0.),pool*onRoad*.85));
   vec3 lit=light(c,n,gloss,vW);
   o=vec4(finish(lit,vW),clamp((dot(lit,vec3(.33))-1.9)*.2,0.,.3)*step(.25,gloss));
@@ -909,6 +952,10 @@ function setLighting({ u }, env, eye, shadowMat, beam) {
   gl.uniform1i(u.uShadow, 0);
   gl.uniform1i(u.uNoise, 1);
   gl.uniform1f(u.uFx, gfx.fx ? 1 : 0);
+  if (u.uFlat) {
+    const t = townAt(origin.z);
+    gl.uniform4f(u.uFlat, ...(t ? t.flat : [1e7, 1e7, 1e7, 1e7]));
+  }
   gl.uniform2f(u.uTile, tileOf(origin.x), tileOf(origin.z));
   const near = lights
     .sort((a, b) => Math.hypot(a.x - origin.x, a.z - origin.z) - Math.hypot(b.x - origin.x, b.z - origin.z))
@@ -982,6 +1029,8 @@ function renderScene(cam, pal, env, beam, now) {
   gl.uniform1f(G.uWet, pal.wet || 0);
   gl.uniform1f(G.uMelt, pal.melt || 0);
   gl.uniform3fv(G.uThaw, pal.thaw || pal.ground);
+  gl.uniform1f(G.uTime, (now / 1000) % 1000);
+  useTown(G);
   gl.bindVertexArray(groundVao);
   gl.drawElements(gl.TRIANGLES, groundCount, gl.UNSIGNED_SHORT, 0);
 

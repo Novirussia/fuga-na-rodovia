@@ -81,7 +81,7 @@ function palette(y) {
 function groundAt(x, y) {
   let m = clamp((Math.abs(x - roadX(y)) - ROAD / 2 - 65) / 400, 0, 1);
   if (!m) return 0;
-  m *= m * (3 - 2 * m);
+  m *= m * (3 - 2 * m) * townFlat(x, y);
   return m * (30 + 22 * Math.sin(x * 0.0061 + Math.sin(y * 0.0037) * 1.3) + 15 * Math.sin(y * 0.0083 + x * 0.004));
 }
 
@@ -122,6 +122,8 @@ function cell(i) {
     c = c.filter((o) => !onVillage(v, o.x, o.y, o.r));
     c.push(...v.props.filter((o) => Math.floor(o.y / 150) === i));
   }
+  const t = townAt(y);
+  if (t) c = c.filter((o) => !onTown(o.x, o.y, o.r)).concat(townProps(t).get(i) || []);
   cells.set(i, c);
   if (cells.size > 90)
     for (const k of cells.keys()) {

@@ -109,6 +109,7 @@ function drawHud(px, py, now) {
     for (const h of war.ns) if (h.life > 0) arrow(h.x, h.y, '#9aa4b2', 'N');
     for (const m of war.missiles) if (m.lock) arrow(m.x, m.y, '#ff2d20', '!');
   }
+  drawTownHud(arrow, px, py, now);
   const wall = units.find((u) => u.block);
   if (wall && (wall.y - py) * P.vy > 0 && Math.hypot(wall.x - px, wall.y - py) < 1700) arrow(roadX(wall.y), wall.y, '#ff9a1f', '!');
   for (const c of runners) {

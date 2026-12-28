@@ -13,8 +13,9 @@ function villageOf(n) {
   if (villages.has(n)) return villages.get(n);
   const h = (k) => hash(n + villageSeed, k + 0.5);
   let v = null;
-  if (h(1) < VILLAGE.chance) {
-    const y = -(n + 0.35 + h(2) * 0.4) * VILLAGE.every,
+  const y = -(n + 0.35 + h(2) * 0.4) * VILLAGE.every;
+  if (h(1) < VILLAGE.chance && !townAt(y, 2600)) {
+    const
       side = h(3) < 0.5 ? -1 : 1,
       gate = y + 330;
     v = {
