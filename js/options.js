@@ -127,7 +127,7 @@ function readPad(now) {
   pad.steering = steering;
   const cop = policeMode(),
     drift = state === 'play' && (cop ? down(0, 5, 7) : down(0, 2, 5, 7)),
-    brake = state === 'play' && cop && down(6);
+    brake = state === 'play' && (cop || hunt.in) && down(6);
   if (drift !== pad.drift) setD((pad.drift = drift));
   if (brake !== pad.brake) setBrake((pad.brake = brake));
   /* X spikes, Y bloqueio, L1 reforço */

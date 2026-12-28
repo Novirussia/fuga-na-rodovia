@@ -127,8 +127,8 @@ function ropeTeam(dt) {
 /* ---------- explosões anunciadas no chão ---------- */
 function blast(x, y, r, share, small, bomb) {
   const d = Math.hypot(P.x - x, P.y - y);
-  if (d < r + P.w * 0.3 && state === 'play' && !arrest) hurt(P.max * share, 'tiro');
-  for (const c of [...cops, ...units, ...guards]) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= small ? 12 : 80;
+  if (d < r + P.w * 0.3 && state === 'play' && !arrest) hurt(P.max * (bomb && d < F35.direct + P.w * 0.3 ? 9 : share), 'tiro'); // bomba em cheio não tem volta
+  for (const c of [...cops, ...units, ...guards]) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= small ? 12 : bomb ? 999 : 80;
   for (const o of officers) if (!o.down && Math.hypot(o.x - x, o.y - y) < r) o.stun = 2;
   sparks(x, y, small ? 6 : 20);
   part(4, x, y, 0, 0, small ? 0.2 : 0.45, small ? 26 : r * 1.15, '#ffd25a');

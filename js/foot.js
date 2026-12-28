@@ -47,9 +47,11 @@ function leaveCar(hunt = true, broken = false) {
 function backToCar() {
   const me = foot.car,
     fixed = foot.wreck,
-    shield = P.shield;
+    shield = P.shield,
+    fuel = foot.free ? Math.min(100, foot.fuel + (foot.can ? 45 : 0)) : 45;
+  me.man = P.hp;
   P = me;
-  Object.assign(P, { fuel: 45, plain: false, warned: false, shield, px: P.x, py: P.y, pa: P.a, flat: 0, lastSp: 0 });
+  Object.assign(P, { fuel, plain: false, warned: false, shield, px: P.x, py: P.y, pa: P.a, flat: 0, lastSp: 0 });
   if (fixed) Object.assign(P, { hp: P.max * 0.5, shield: Math.max(shield, 3) });
   foot = null;
   for (const c of cops) c.halt = c.crew = false;
@@ -98,7 +100,7 @@ function walkPlayer(dt, alive) {
     if (P.aimAt) face(P, P.aimAt.x, P.aimAt.y, dt * 2);
     dist += sp * dt;
     solidCars(P);
-    if (foot.can && Math.hypot(P.x - foot.car.x, P.y - foot.car.y) < 44) backToCar();
+    if (foot.can && !foot.free && Math.hypot(P.x - foot.car.x, P.y - foot.car.y) < 44) backToCar();
   }
   return { dry: false, sp, drift: false };
 }
@@ -183,16 +185,17 @@ function unload(c) {
 /* viaturas chegam, freiam a uma distância e soltam os policiais */
 function footCars(dt, alive) {
   spawnT -= dt;
-  if (alive && spawnT <= 0 && !nsHere() && cops.length < Math.min(5, 2 + foot.t / 14)) {
+  if (alive && spawnT <= 0 && !nsHere() && !(hunt.in && hunt.calm > 0) && cops.length < Math.min(hunt.in ? 3 : 5, 2 + foot.t / 14)) {
     spawnCop(TYPES.filter((t) => T >= t.at && t.mass < 2)[0]);
     spawnT = 3;
   }
   for (const c of cops) {
     const d = Math.hypot(P.x - c.x, P.y - c.y),
       sp = Math.hypot(c.vx, c.vy);
+    c.sees = copSees(c);
     c.stun -= dt;
     if (d > 780) c.halt = c.crew = false;
-    if (d < 250) c.halt = true;
+    if (d < 250 && (c.sees || !hunt.in)) c.halt = true;
     if (nsHere()) c.halt = false;
     if (c.halt) {
       const k = Math.exp(-3.4 * dt);
@@ -202,7 +205,8 @@ function footCars(dt, alive) {
       if (sp > 120) skids.push({ x: c.x, y: c.y, dx: -c.vx * dt, dy: -c.vy * dt, life: 2 });
       if (sp < 70 && !c.crew) unload(c);
     } else {
-      const [tx, ty] = townPath(c, P.x + c.off, P.y),
+      const goal = hunt.in ? townGoal(c, d) : null,
+        [tx, ty] = goal ? [goal.x, goal.y] : townPath(c, P.x + c.off, P.y),
         diff = wrap(Math.atan2(ty - c.y, tx - c.x) + (nsHere() ? Math.PI : 0) - c.a);
       drive(c, dt, clamp(diff * 3, -1, 1), c.t.acc * 1.2, Math.min(c.t.max, 150 + d * 0.7) * (Math.abs(diff) > 1.4 ? 0.5 : 1), c.t.turn, 6);
     }

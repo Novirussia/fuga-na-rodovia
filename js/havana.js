@@ -465,6 +465,7 @@ function escaped() {
   hunt.calm = TOWN.calm;
   cops = cops.filter((c) => onScreen(c.x, c.y, 60));
   if (heli) heli.life = Math.min(heli.life, 0);
+  for (const o of officers) o.leave = true;
   if (hunt.prizes++ >= TOWN.prizes) return say('DESPISTOU DE NOVO!');
   const cash = pay(700);
   earn(cash);
@@ -472,6 +473,104 @@ function escaped() {
   P.hp = Math.min(P.max, P.hp + P.max * 0.12);
   say('DESPISTOU A POLÍCIA! + ' + cashFmt(cash));
   [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.14, i * 0.08, 0.05, 'triangle'));
+}
+/* ---------- direção na cidade ----------
+   O volante procura a rua: segurando para um lado, o carro reduz sozinho e entra na próxima esquina que abrir.
+   Sem tocar em nada ele acompanha a rua. Com o DRIFT apertado a direção volta a ser toda sua */
+function clearAlong(a, reach = 280) {
+  const [u, v] = toTown(town, P.x, P.y),
+    c = Math.cos(a) * town.side,
+    s = Math.sin(a) * town.side,
+    r = P.w * 0.5 + 7;
+  for (let d = 18; d < reach; ) {
+    const w = wallAt(u + c * d, v + s * d),
+      need = d < 45 ? r * 0.55 : r;
+    if (w < need) return d;
+    d += Math.max(10, w - need);
+  }
+  return reach;
+}
+function townGuide() {
+  let x = input.x + (keys.r ? 1 : 0) - (keys.l ? 1 : 0),
+    y = input.y + (keys.dn ? 1 : 0) - (keys.up ? 1 : 0),
+    want = P.a;
+  if (Math.hypot(x, y) > 0.12) want = Math.atan2(y, x);
+  else if (mode === 'setas' && input.side) want = P.a + input.side * 1.2;
+  let best = -1e9,
+    a = want;
+  for (let i = -10; i <= 10; i++) {
+    const q = want + i * 0.16,
+      value = clearAlong(q) / 280 - Math.abs(i * 0.16) * 0.42 - Math.abs(wrap(q - P.a)) * 0.1 + (P.guide !== undefined && Math.abs(wrap(q - P.guide)) < 0.12 ? 0.08 : 0);
+    if (value > best) [best, a] = [value, q];
+  }
+  P.guide = a;
+  /* fica no meio da rua */
+  const [u, v] = toTown(town, P.x + Math.cos(a) * 55, P.y + Math.sin(a) * 55),
+    px = -Math.sin(a) * 26 * town.side,
+    py = Math.cos(a) * 26 * town.side,
+    right = wallAt(u + px, v + py),
+    left = wallAt(u - px, v - py);
+  if (Math.min(left, right) < 44) a += clamp((right - left) * 0.006, -0.22, 0.22);
+  const turn_ = Math.abs(wrap(a - P.a)),
+    waiting = Math.abs(wrap(want - a)) > 0.6; // quer virar e ainda não abriu a esquina
+  return {
+    steer: clamp(wrap(a - P.a) * 4, -1, 1),
+    max: Math.max(150, Math.min(P.vmax * 0.92, 150 + clearAlong(P.a) * 1.55, turn_ > 0.25 ? 480 - (turn_ - 0.25) * 260 : 1e9, waiting ? 290 : 1e9)),
+  };
+}
+/* ---------- descer do carro ---------- */
+function exitButton() {
+  if (state !== 'play' || arrest || policeMode()) return;
+  if (foot) {
+    if (foot.free && Math.hypot(P.x - foot.car.x, P.y - foot.car.y) < 80) backToCar();
+    return;
+  }
+  if (hunt.in) P.leaving = !P.leaving;
+}
+function leaveInTown() {
+  const fuel = P.fuel,
+    man = P.man ?? 100;
+  P.leaving = false;
+  leaveCar(false);
+  Object.assign(foot, { free: true, fuel });
+  P.hp = man;
+  bust = 0;
+  spawnT = 2.5;
+  setBrake(false);
+  say('A PÉ! Esconda-se e volte para o carro');
+}
+{
+  const b = $('bExit');
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    exitButton();
+  });
+  addEventListener('keydown', (e) => {
+    if (!e.repeat && e.key.toLowerCase() === 'e' && !/INPUT/.test(e.target.tagName)) exitButton();
+  });
+}
+function townButtons() {
+  const near = foot && foot.free && !arrest && Math.hypot(P.x - foot.car.x, P.y - foot.car.y) < 80,
+    drive_ = hunt.in && !foot && !arrest && state === 'play' && !policeMode();
+  set('bExit', near ? 'ENTRAR' : drive_ ? (P.leaving ? 'PARANDO' : 'DESCER') : '', (e, v) => ((e.hidden = !v), v && (e.textContent = v), e.classList.toggle('on', v === 'PARANDO')));
+  if (hudCache.townDrive !== drive_) {
+    hudCache.townDrive = drive_;
+    document.body.classList.toggle('town', drive_);
+    if (!drive_ && !policeMode()) setBrake(false);
+  }
+}
+/* seta grande até a próxima entrada, com a distância */
+function drawEntrance(me, px, py, rx, ry, now) {
+  if (!town || hunt.in || foot || arrest || state !== 'play') return;
+  const way = P.vy > 100 ? 1 : -1;
+  let best = 1900,
+    goal = null;
+  for (const w of townMap.ways) {
+    const [x, y] = fromTown(town, -60, w),
+      d = (y - py) * way;
+    if (d > -30 && d < best) [best, goal] = [d, { x, y }];
+  }
+  if (goal) carArrow(goal, me, px, py, rx, ry, now, { col: '#17a34a', label: best < 120 ? 'ENTRE AQUI' : 'HAVANA ' + Math.round(best / 110) * 10 + ' m', size: 1.05 });
 }
 /* placa da rua, tempo escondido e a saída mais próxima */
 function drawTownHud(arrow, px, py, now) {

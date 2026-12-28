@@ -110,6 +110,7 @@ function drawHud(px, py, now) {
     for (const m of war.missiles) if (m.lock) arrow(m.x, m.y, '#ff2d20', '!');
   }
   drawTownHud(arrow, px, py, now);
+  drawEntrance(me, px, py, rx, ry, now);
   const wall = units.find((u) => u.block);
   if (wall && (wall.y - py) * P.vy > 0 && Math.hypot(wall.x - px, wall.y - py) < 1700) arrow(roadX(wall.y), wall.y, '#ff9a1f', '!');
   for (const c of runners) {
@@ -161,7 +162,7 @@ function drawHud(px, py, now) {
       if (suspect.gas && !suspect.gas.held) arrow(suspect.gas.x, suspect.gas.y, itemColor('G'), 'G');
     }
   } else if (foot && !arrest) {
-    if (foot.can) carArrow(foot.car, me, px, py, rx, ry, now);
+    if (foot.can || foot.free) carArrow(foot.car, me, px, py, rx, ry, now);
     else for (const o of boxes) if (o.k === (foot.wreck ? '+' : 'G')) arrow(o.x, o.y, itemColor(o.k), foot.wreck ? '+' : electric() ? '⚡' : 'G');
   }
   const armedNow = Boolean(foot && !foot.cop && !arrest && (bodyLevel('arma') || hasSword() || boxer()));
@@ -181,6 +182,7 @@ function drawHud(px, py, now) {
   set('stars', cop ? kills + (kills === 1 ? ' captura' : ' capturas') : '★'.repeat(Math.min(5, 1 + Math.floor(T / 30))), txt);
   set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : foot ? 'FÔLEGO' : P.kind === 'dragao' ? 'BATERIA' : 'GASOLINA', txt);
   dragonButtons();
+  townButtons();
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';

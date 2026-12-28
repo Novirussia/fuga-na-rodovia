@@ -2,7 +2,7 @@
    A forma sai das medidas das vistas do desenho e a pintura é o próprio desenho (img/f35.webp).
    Ele só aparece em Havana. Nada na tela avisa: dá para ouvir o caça, ver a sombra crescendo no asfalto e a bomba caindo.
    A explosão pega também a polícia e os prédios */
-const F35 = { first: 4, gap: [3.6, 6], aim: 1.8, r: 100, share: 0.2, cityEvery: [0.9, 2.1] };
+const F35 = { first: 4, gap: [3.6, 6], aim: 1.8, r: 100, share: 0.2, direct: 50, cityEvery: [0.9, 2.1] };
 const f35Mesh = new Mesh((m) => {
   const K = 0.25, // pontos do desenho para medidas do jogo
     W_ = 1344,
@@ -163,10 +163,10 @@ function updateF35(dt, alive) {
     hunt.cityT = rnd(...F35.cityEvery);
     hitBlock();
   }
-  if (foot || P.ghost > 0) return; // a pé, o céu espera
+  if (P.ghost > 0) return;
   hunt.f35T = (hunt.f35T ?? F35.first) - dt;
   if (hunt.f35T > 0) return;
-  hunt.f35T = rnd(...F35.gap) * (hunt.closed ? 0.7 : 1);
+  hunt.f35T = rnd(...F35.gap) * (hunt.closed ? 0.7 : 1) * (foot ? 1.7 : 1);
   f35Strike();
 }
 /* cinco explosões diferentes, sorteadas sem repetir a anterior. Longe chega atrasada, mais baixa e abafada */

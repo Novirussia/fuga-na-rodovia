@@ -418,7 +418,7 @@ h1 {
 }
 
 /* o painel só aparece depois que a partida começa */
-#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp, #bGuard) {
+#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp, #bGuard, #bExit) {
   visibility: hidden;
 }
 
@@ -1007,7 +1007,7 @@ body.cop #screen::before {
 #tools {
   display: none;
 }
-body.cop #bBrake {
+body:is(.cop, .town) #bBrake {
   display: block;
   position: absolute;
   right: max(31px, env(safe-area-inset-right, 0px));
@@ -1021,7 +1021,7 @@ body.cop #bBrake {
   font: 15px var(--display);
   touch-action: none;
 }
-body.cop #bBrake.on {
+body:is(.cop, .town) #bBrake.on {
   background: var(--red);
 }
 body.cop #tools {
@@ -1080,7 +1080,7 @@ body.cop #tools {
 }
 
 /* ---------- fuga a pé ---------- */
-#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #bGuard, #mute) {
+#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #bGuard, #bExit, #mute) {
   visibility: hidden;
 }
 #bFire,
@@ -1568,4 +1568,40 @@ body.cop #tools {
 }
 #linkBox .ghost {
   margin: 0;
+}
+
+/* ---------- Havana: descer do carro ---------- */
+#bExit {
+  position: absolute;
+  right: max(31px, env(safe-area-inset-right, 0px));
+  bottom: 248px;
+  z-index: 2;
+  width: 78px;
+  height: 58px;
+  border: 3px solid #7fd0ff;
+  border-radius: 14px;
+  background: #0d3350b8;
+  color: var(--paper);
+  font: 13px var(--display);
+  touch-action: none;
+}
+#bExit.on {
+  background: #1b77b8;
+}
+#bExit[hidden] {
+  display: none;
+}
+/* o piloto automático não dirige em rua: o lugar dele fica para o freio */
+body.town #bPilot {
+  display: none;
+}
+@media (max-height: 560px) {
+  body.town #bBrake {
+    right: 136px;
+    bottom: 30px;
+  }
+  #bExit {
+    right: 226px;
+    bottom: 38px;
+  }
 }

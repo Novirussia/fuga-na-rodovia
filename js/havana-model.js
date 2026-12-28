@@ -298,6 +298,49 @@ function townPanel(lines, col, post, arrow = 0) {
   return townPanels.get(key);
 }
 
+const townGantry = new Mesh((m) => {
+  const x = ROAD / 2 + 24;
+  for (const s of [-1, 1]) m.rod([s * x, -10, 0], [s * x, 150, 0], 5, '#8d95a1', SATIN, 10);
+  for (const y of [98, 146]) m.rod([-x, y, -4], [x, y, -4], 3, '#8d95a1', SATIN, 8);
+  for (const s of [-1, 1]) m.box(s * x, 0, 0, 20, 12, 20, '#ffc21a', PAINT);
+});
+/* pórtico aceso na boca de cada entrada */
+const mouthPost = new Mesh((m) => {
+  m.box(0, -6, 0, 20, 18, 20, '#f2ede0', MATTE);
+  m.box(0, 12, 0, 12, 84, 12, '#0f8a45', PAINT);
+  for (const y of [26, 46, 66]) m.box(0, y, 0, 13.4, 7, 13.4, '#d8ffe4', LIT);
+  m.ball(0, 104, 0, 9, '#8dffb4', LIT, 12);
+});
+/* setas pintadas na pista, acendendo em sequência na direção da rua, e luz dos dois lados */
+function drawMouth(t, y, now, reach) {
+  if (Math.abs(y - camY) > reach + 500) return;
+  const s = t.side,
+    edge = (q) => roadX(q) + s * (ROAD / 2),
+    chevron = (x, z, a, on, size) => {
+      const c = Math.cos(a),
+        e = Math.sin(a);
+      for (const k of [-1, 1]) ribbon(x + c * size, z + e * size, x - c * size * 0.35 - e * k * size, z - e * size * 0.35 + c * k * size, 6.5, on ? '#7dffae' : '#19b95a', on ? 1 : 0.75, on, 1.6, 1.6);
+    },
+    lit = (now / 110) | 0;
+  /* sobe pela faixa do lado da cidade e vira na entrada */
+  for (let i = 0; i < 7; i++) {
+    const z = y + 470 - i * 62;
+    chevron(edge(z) - s * 40, z, -Math.PI / 2, lit % 12 === i, 21);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = edge(y) - s * 34 + s * i * 58;
+    if ((t.X - x) * s > -40) chevron(x, y, s > 0 ? 0 : Math.PI, lit % 12 === 7 + i, 25);
+  }
+  for (const k of [-1, 1]) {
+    const x = edge(y) + s * 30,
+      z = y + k * 56;
+    put(mouthPost, x, 0, z);
+    billboard(CELL.soft, x, 104, z, 44 + Math.sin(now / 160) * 6, '#3dff8a', 0.85, true);
+    decal(CELL.soft, x, z, 80, '#2bff7a', 0.5, true);
+  }
+  addLight(edge(y) + s * 40, 70, y, 280, '#4dff94', 1.1 + scene.night * 1.5);
+  put(townPanel([['HAVANA', 4.6]], '#0f8a45', 58, s), edge(y - 62) + s * 128, 0, y - 62);
+}
 /* ---------- o que fica nas ruas ---------- */
 function townProps(t) {
   if (t.cells) return t.cells;
@@ -422,12 +465,12 @@ function drawTown(now, fd) {
   townProps(t);
   for (const s of t.signs) if (Math.abs(s.x - camX) < reach && Math.abs(s.y - camY) < reach) put(townPanel([[s.name, 1.5]], '#15479c', 30), s.x, 0, s.y);
   /* placas verdes na rodovia: uma antes e outra em cada entrada */
-  const post = (y, lines, far) => put(townPanel(lines, '#1c7a44', 46, t.side), roadX(y) + t.side * (ROAD / 2 + far), 0, y);
-  if (Math.abs(t.south + 700 - camY) < reach) post(t.south + 700, [['LA HABANA', 4]], 96);
-  for (const w of townMap.ways) {
-    const y = fromTown(t, 0, w)[1] + 96;
-    if (Math.abs(y - camY) < reach) post(y, [['LA HABANA', 3]], 76);
-  }
+  for (const y of [t.south + 1250, t.south + 420])
+    if (Math.abs(y - camY) < reach + 200) {
+      put(townGantry, roadX(y), 0, y);
+      put(townPanel([['HAVANA', 7]], '#0f8a45', 92, t.side), roadX(y) + t.side * 96, 0, y);
+    }
+  for (const w of townMap.ways) drawMouth(t, fromTown(t, 0, w)[1], now, reach);
 }
 /* manda para o chão o lugar da cidade e o mapa dela */
 function useTown(G) {

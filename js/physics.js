@@ -282,14 +282,17 @@ function drivePlayer(dt, alive) {
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
   if (P.jam > 0) max *= 0.62;
-  const braking = alive && !P.air && (P.giveUp || (policeMode() && (input.brake || keys.b || pullOver())));
+  const braking = alive && !P.air && (P.giveUp || P.leaving || (hunt.in && (input.brake || keys.b)) || (policeMode() && (input.brake || keys.b || pullOver())));
+  if (P.leaving && (!alive || !hunt.in)) P.leaving = false;
+  const guide = alive && hunt.in && townField && !drift && !P.air && !P.giveUp && !(P.slip > 0) ? townGuide() : null;
+  if (guide) max = Math.min(max, guide.max);
   if (braking) max = 60;
   if (!alive || dry) max = 0;
   const grip = P.air ? 0.2 : P.slip > 0 ? 0.8 : (drift ? 2 : 13) * (biome === 3 ? 0.7 : 1) * wetGrip();
   const slip = drive(
     P,
     dt,
-    alive ? (dragon.pilot > 0 && hasDragon() && !P.giveUp ? pilotSteer(dt) : control(dt)) * (P.air ? 0.3 : 1) : 0,
+    alive ? (dragon.pilot > 0 && hasDragon() && !P.giveUp ? pilotSteer(dt) : guide ? guide.steer : control(dt)) * (P.air ? 0.3 : 1) : 0,
     alive && !dry && !P.air && !braking ? (P.nitro > 0 ? P.acc * 1.4 : P.acc) * (1 + 0.35 * push) : 0,
     max,
     drift ? P.turn * 1.2 : P.turn,
@@ -299,6 +302,11 @@ function drivePlayer(dt, alive) {
     fx = Math.cos(P.a),
     fy = Math.sin(P.a);
   if (alive) dist += sp * dt;
+  if (guide && !braking && sp > guide.max) {
+    const k = Math.exp(-2.6 * dt);
+    P.vx *= k;
+    P.vy *= k;
+  }
   if (braking) {
     const k = Math.exp(-2.4 * dt);
     P.vx *= k;
@@ -306,6 +314,7 @@ function drivePlayer(dt, alive) {
     if (sp > 160)
       for (const q of P.kind === 'moto' ? [0] : [-10, 10]) skids.push({ x: P.x - fx * 17 - fy * q, y: P.y - fy * 17 + fx * q, dx: -P.vx * dt * 1.3, dy: -P.vy * dt * 1.3, life: 2 });
   }
+  if (P.leaving && sp < 85) return leaveInTown(), { dry: false, sp, drift: false };
   if (alive) updateDragon(dt);
   updateRamps(dt, alive);
   if (Math.abs(slip) > 75 && sp > 150 && !P.air) {
@@ -402,7 +411,7 @@ function update(dt) {
       gas(Math.min(nextGas, P.y - 700));
       nextGas = Math.min(nextGas, P.y - 700) - rnd(7000, 9500);
     }
-    if (P.fuel < 28 && !(foot && foot.can) && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
+    if (P.fuel < 28 && !(foot && (foot.can || foot.free)) && !boxes.some((o) => o.k === 'G' && Math.hypot(o.x - P.x, o.y - P.y) < 1500)) {
       const dir = P.vy > 100 ? 1 : -1;
       if (P.wild === undefined) gas(P.y + dir * Math.max(H / zoom, 900) * 0.65);
       else wildBox('G');
