@@ -125,7 +125,7 @@ function ropeTeam(dt) {
 }
 
 /* ---------- explosões anunciadas no chão ---------- */
-function blast(x, y, r, share, small) {
+function blast(x, y, r, share, small, bomb) {
   const d = Math.hypot(P.x - x, P.y - y);
   if (d < r + P.w * 0.3 && state === 'play' && !arrest) hurt(P.max * share, 'tiro');
   for (const c of [...cops, ...units, ...guards]) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= small ? 12 : 80;
@@ -136,6 +136,7 @@ function blast(x, y, r, share, small) {
   for (let i = 0; i < (small ? 1 : 5); i++) smoke(x + rnd(-r, r) * 0.5, y + rnd(-r, r) * 0.5, '#2a2620', small ? 8 : rnd(14, 26));
   if (d < 900) shake = Math.max(shake, (small ? 4 : 13) * (1 - d / 900));
   if (small) return bulletHit();
+  if (bomb) return bombSound(x, y);
   boom();
 }
 const heading = () => (P.vy > 60 ? 1 : -1);
@@ -165,7 +166,7 @@ function tucanoRun() {
   warn('SUPER TUCANOS! Saia da linha', 1.8);
 }
 function updateZones(dt) {
-  for (const z of war.zones) if ((z.t -= dt) <= 0) blast(z.x, z.y, z.r, z.share, z.small);
+  for (const z of war.zones) if ((z.t -= dt) <= 0) blast(z.x, z.y, z.r, z.share, z.small, z.bomb);
   war.zones = war.zones.filter((z) => z.t > 0);
   for (const j of war.jets) {
     j.life -= dt;
@@ -242,6 +243,7 @@ function updateWar(dt, alive) {
   if (war.note && (war.note.t -= dt) <= 0) war.note = null;
   updateStalkers(dt, alive);
   ropeTeam(dt);
+  updateF35(dt, alive);
   updateZones(dt);
   updateGuided(dt, alive);
   if (!alive) return;
@@ -349,6 +351,15 @@ function drawWar(k, now) {
   /* soldados descendo pela corda */
   for (const o of officers) if (o.drop > 0) ribbon(o.x, o.y, o.x + 0.5, o.y + 0.5, 1.2, '#0b0d11', 1, false, groundAt(o.x, o.y), 160);
   for (const z of war.zones) {
+    if (z.bomb) {
+      /* só a sombra e a própria bomba, que desce com o embalo do avião */
+      const q = clamp(1 - z.t / 1.3, 0, 1);
+      if (!q) continue;
+      const far = (1 - q) * 330;
+      decal(CELL.soft, z.x, z.y, 22 + 34 * q, '#000000', 0.25 + 0.5 * q, false);
+      put(missileMesh, z.x - Math.cos(z.a) * far, 8 + 250 * (1 - q * q), z.y - Math.sin(z.a) * far, z.a, { pitch: -0.25 - 1.05 * q, s: 1.7 });
+      continue;
+    }
     const q = clamp(1 - z.t / z.all, 0, 1),
       blink = 0.55 + 0.45 * Math.sin(now / (z.small ? 40 : 70));
     decal(CELL.ring, z.x, z.y, z.r * 1.25, '#ff2d20', 0.95 * blink, true);
@@ -362,6 +373,10 @@ function drawWar(k, now) {
   for (const j of war.jets) {
     const a = Math.atan2(j.vy, j.vx);
     decal(CELL.soft, j.x, j.y, 62, '#000000', 0.4, false);
+    if (j.kind === 'f35') {
+      drawF35(j, now);
+      continue;
+    }
     if (j.kind === 'gripen') {
       put(gripenMesh, j.x, j.h, j.y, a, { s: 1.25 });
       for (let i = 1; i < 5; i++) billboard(CELL.soft, j.x - Math.cos(a) * (62 + i * 16), j.h, j.y - Math.sin(a) * (62 + i * 16), 15 - i * 2, i < 3 ? '#ffe0a0' : '#ff8a3a', 0.9 - i * 0.16, true);

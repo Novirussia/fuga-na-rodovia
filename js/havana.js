@@ -361,9 +361,9 @@ function placeInTown(c) {
 function sendTown(dt) {
   if (P.ghost > 0 || nsHere() || hunt.calm > 0) return;
   spawnT -= dt;
-  if (spawnT > 0 || cops.length >= Math.min(hunt.closed ? 9 : 6, 2 + Math.floor(T / 25))) return;
+  if (spawnT > 0 || cops.length >= Math.min(hunt.closed ? 5 : 3, 1 + Math.floor(T / 45))) return;
   spawnCop();
-  spawnT = hunt.closed ? 0.8 : Math.max(1.4, 3.4 - T / 90);
+  spawnT = hunt.closed ? 1.8 : Math.max(3, 5.5 - T / 90);
 }
 /* item no asfalto, à frente de quem dirige pela cidade */
 function townBox(k, min = 420, max = 1100) {
@@ -431,6 +431,12 @@ function updateTown(dt, alive) {
   if (!now || !alive) return;
   hunt.time += dt;
   hunt.calm -= dt;
+  /* sobram poucas viaturas: com as bombas caindo, o resto fica na rodovia */
+  const most = hunt.closed ? 5 : 3;
+  if (cops.length > most) {
+    const extra = cops.find((c) => !c.sees && !onScreen(c.x, c.y, 60));
+    if (extra) cops.splice(cops.indexOf(extra), 1);
+  }
   if ((hunt.streetT -= dt) <= 0) {
     hunt.streetT = 0.25;
     hunt.name = streetName(P.x, P.y);

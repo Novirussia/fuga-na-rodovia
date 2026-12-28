@@ -388,8 +388,8 @@ function liftView(t, fd) {
   const [px, py] = toTown(t, P.x, P.y),
     way = t.side, // para onde fica a câmera, nas medidas da cidade
     slope = Math.tan(cam.pitch);
-  for (const b of townBlocks) {
-    let low = 1;
+  for (const [i, b] of townBlocks.entries()) {
+    let low = t.ruins && t.ruins.has(i) ? 0.2 : 1; // escombro
     if (Math.abs(b.x - px) < b.r + 40 && Math.abs(b.y - py) < b.r + 190)
       for (const h of b.homes)
         for (let k = 12; k < 180; k += 12) {
@@ -407,9 +407,10 @@ function drawTown(now, fd) {
   sheets.havana ||= texture(drawFacades(), gl.CLAMP_TO_EDGE);
   const reach = cam.range + 260,
     yaw = t.side > 0 ? 0 : Math.PI;
-  for (const b of townBlocks) {
-    const [x, y] = fromTown(t, b.x, b.y);
-    if (Math.abs(x - camX) < reach + b.r && Math.abs(y - camY) < reach + b.r) put(b.mesh, x, 0, y, yaw, b.sy < 0.99 ? { sy: b.sy } : undefined);
+  for (const [i, b] of townBlocks.entries()) {
+    const [x, y] = fromTown(t, b.x, b.y),
+      ruin = t.ruins && t.ruins.has(i);
+    if (Math.abs(x - camX) < reach + b.r && Math.abs(y - camY) < reach + b.r) put(b.mesh, x, 0, y, yaw, b.sy < 0.99 || ruin ? { sy: b.sy, tint: ruin ? [0.3, 0.27, 0.25] : undefined } : undefined);
   }
   liftView(t, fd);
   const [u] = toTown(t, camX, camY);
@@ -417,6 +418,7 @@ function drawTown(now, fd) {
     put(townLines, t.X, 0, t.Y, yaw);
     put(seaWall, t.X, 0, t.Y, yaw);
   }
+  drawRuins(t, now, reach);
   townProps(t);
   for (const s of t.signs) if (Math.abs(s.x - camX) < reach && Math.abs(s.y - camY) < reach) put(townPanel([[s.name, 1.5]], '#15479c', 30), s.x, 0, s.y);
   /* placas verdes na rodovia: uma antes e outra em cada entrada */
