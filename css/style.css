@@ -1648,6 +1648,27 @@ body.town #bPilot {
   }
 }
 
+/* ---------- chegada da carteira no endereço novo ---------- */
+#arriving {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: grid;
+  padding: 20px;
+  place-items: center;
+  background: #10141d;
+  color: var(--paper);
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: center;
+}
+#arriving[hidden] {
+  display: none;
+}
+#arriving b {
+  color: var(--amber);
+  font-size: 21px;
+}
 /* ---------- atualização obrigatória ---------- */
 #mustUpdate {
   position: fixed;

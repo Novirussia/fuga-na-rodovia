@@ -40,12 +40,17 @@ async function useLink(code) {
   }
   const r = await call('link_finish', { p_device: deviceId(), p_code: code });
   if (!r.ok) return r.why;
-  const x = r.extra || {},
-    put_ = (k, v) => (v ? localStorage.setItem(k, v) : localStorage.removeItem(k));
+  const x = r.extra || {};
+  /* já deixa o saldo de verdade guardado: ao reabrir, a tela não passa pelo zero */
+  let w = {};
+  try {
+    w = (await call('wallet_open', { p_device: r.device, p_local: { money: 0, owned: {} } })) || {};
+  } catch (e) {}
+  const put_ = (k, v) => (v ? localStorage.setItem(k, v) : localStorage.removeItem(k));
   put_('fuga-id', r.device);
   put_('fuga-name', r.name);
   put_(QUEUE, '');
-  put_('fuga-save', JSON.stringify({ money: 0, car: x.car, owned: { classico: {}, ...(x.car && { [x.car]: {} }) }, looks: x.looks || {}, hero: x.hero || {}, ze: x.ze || {} }));
+  put_('fuga-save', JSON.stringify({ money: w.money || 0, car: x.car, owned: { classico: {}, ...(x.car && { [x.car]: {} }), ...w.owned }, looks: x.looks || {}, hero: x.hero || {}, ze: x.ze || {} }));
   put_(bestKey('fuga'), Number(x.best) > 0 ? String(x.best) : '');
   put_(bestKey('policia'), Number(x.cop) > 0 ? String(x.cop) : '');
   setTimeout(() => location.reload(), 1800);
@@ -54,6 +59,7 @@ async function useLink(code) {
 /* ---------- mudança de endereço ----------
    Quando ligada, o endereço antigo abre o novo levando a carteira por um código de uso único, que vai depois do # e não passa por servidor nenhum */
 const NEW_HOME = 'https://fuga-na-rodovia.vercel.app/',
+  OLD_HOME = 'https://novirussia.github.io/fuga-na-rodovia/',
   MOVING = true;
 let stuck = false;
 async function moveHome() {
@@ -77,21 +83,32 @@ async function moveHome() {
       demandUpdate();
     }, 6000);
 }
+$('arriving').hidden = !isLink(decodeURIComponent(location.hash.slice(1)));
 async function arrive() {
   const code = decodeURIComponent(location.hash.slice(1));
   if (!isLink(code)) return;
-  history.replaceState(null, '', location.pathname);
+  const clean = () => history.replaceState(null, '', location.pathname);
   try {
     await walletReady;
     const text = await useLink(code);
+    clean(); // só agora: se a página recarregar no meio, o código ainda está no endereço e a mudança recomeça
+    const had = save.money > 0 || Object.keys(save.owned).length > 1;
+    if (!/^Pronto/.test(text) && !had && !sessionStorage.getItem('fuga-volta')) {
+      /* o código se gastou no meio do caminho: a carteira continua no endereço antigo, que gera outro */
+      sessionStorage.setItem('fuga-volta', '1');
+      return void location.replace(OLD_HOME);
+    }
     if (!/^Pronto/.test(text)) {
       /* este aparelho já tem uma carteira aqui: quem decide é a pessoa */
+      $('arriving').hidden = true;
       document.querySelector('.openOptions').click();
       $('codeInput').value = code;
       $('codeMsg').textContent = text;
     } else $('netStatus').textContent = text;
-    settled();
+    if (had || /^Pronto/.test(text)) settled();
   } catch (e) {
+    clean();
+    $('arriving').hidden = true;
     document.querySelector('.openOptions').click();
     $('codeInput').value = code;
     $('codeMsg').textContent = 'Sem conexão. Toque em Resgatar para tentar de novo.';
