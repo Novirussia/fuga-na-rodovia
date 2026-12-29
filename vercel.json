@@ -18,5 +18,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "https://github.com/Novirussia/fuga-na-rodovia/releases/download/v1.3/Fuga-na-rodovia-1.3.apk",
+      "permanent": false
+    }
   ]
 }

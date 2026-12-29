@@ -1,5 +1,5 @@
 /* ---------- cartão para compartilhar ---------- */
-const GAME_URL = 'https://novirussia.github.io/fuga-na-rodovia/',
+const GAME_URL = 'https://fuga-na-rodovia.vercel.app/',
   APK_URL = 'https://github.com/Novirussia/fuga-na-rodovia/releases/latest';
 /* código QR do APK_URL, uma linha por número hexadecimal */
 const QR = '1fc55f27f 1054b4841 174173f5d 175de945d 174857a5d 105b65841 1fd55557f e33f00 1f7a3e0aa 10a59f247 164f843a 1691a1cd4 54d684b8 f1813a63 4f2d5f2 1daa77be4 17660a4b2 1985d7e4b ff4f0cca 50d92d84 156949712 10a80fa4b 1073315ea 152245efc 1af23a5f1 15d6b1d 1fdcf1b5a 104db0f1e 175d681f3 1758172b3 175b34e0c 105a43cec 1fde3a74a'.split(' ');
