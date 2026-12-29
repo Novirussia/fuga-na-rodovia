@@ -3,7 +3,17 @@
 const PREFIX = 'fuga-v-',
   VOICES = 'fuga-falas', // o nome de cada fala muda junto com o texto: nunca fica velha
   DONE = './completa';
-const stampOf = (res) => Date.parse(res.headers.get('last-modified')) || 0;
+/* marca da versão publicada: o arquivo versao.txt, criado na publicação; onde ele não existe, a data da página */
+async function siteStamp() {
+  const res = await fetch('./versao.txt', { cache: 'no-store' });
+  if (res.ok) {
+    const text = (await res.text()).trim();
+    if (/^[\w-]{6,80}$/.test(text)) return text;
+  } else if (res.status !== 404) throw new Error('HTTP ' + res.status);
+  const page = await fetch('./', { method: 'HEAD', cache: 'no-store' });
+  if (!page.ok) throw new Error('HTTP ' + page.status);
+  return String(Date.parse(page.headers.get('last-modified')) || 0);
+}
 
 async function versions() {
   const done = [];
@@ -21,16 +31,17 @@ async function download() {
     if (!res.ok) throw new Error(url + ' ' + res.status);
     return res;
   };
-  const page = await get('./'),
+  const stamp = await siteStamp(),
+    page = await get('./'),
     html = await page.clone().text(),
     files = [...html.matchAll(/(?:src|href)="([^":#]+)"/g)].map((m) => m[1]),
     all = await Promise.all(files.map(async (f) => [f, await get(f)]));
   /* o site mudou no meio do caminho? tenta de novo na próxima */
-  if (stampOf(await get('./')) !== stampOf(page)) throw new Error('versão mudando');
+  if ((await siteStamp()) !== stamp) throw new Error('versão mudando');
   const cache = await caches.open(PREFIX + Date.now());
   await cache.put('./', page);
   for (const [f, res] of all) await cache.put(f, res);
-  await cache.put(DONE, new Response('ok'));
+  await cache.put(DONE, new Response(stamp));
   /* guarda a nova e a anterior, que ainda pode estar abrindo; o resto sai */
   const keep = new Set([VOICES, ...(await versions()).slice(0, 2).map(([name]) => name)]);
   for (const name of await caches.keys()) if (name.startsWith('fuga') && !keep.has(name)) await caches.delete(name);
@@ -42,9 +53,8 @@ async function check() {
   if (Date.now() - checkedAt < 30000) return;
   checkedAt = Date.now();
   const cache = await current(),
-    mine = cache && stampOf(await cache.match('./')),
-    site = await fetch('./', { method: 'HEAD', cache: 'no-store' });
-  if (!site.ok || !(stampOf(site) > (mine || 0))) return;
+    mine = cache && (await (await cache.match(DONE)).text());
+  if ((await siteStamp()) === mine) return;
   await download();
   for (const client of await clients.matchAll()) client.postMessage('versao-nova');
 }
