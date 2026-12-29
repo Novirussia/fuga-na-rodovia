@@ -55,6 +55,7 @@ async function useLink(code) {
    Quando ligada, o endereço antigo abre o novo levando a carteira por um código de uso único, que vai depois do # e não passa por servidor nenhum */
 const NEW_HOME = 'https://fuga-na-rodovia.vercel.app/',
   MOVING = true;
+let stuck = false;
 async function moveHome() {
   if (!MOVING || location.origin === new URL(NEW_HOME).origin || !/github\.io$/.test(location.hostname) || (window.FugaApp && !window.FugaApp.moves)) return;
   let code = '';
@@ -67,7 +68,14 @@ async function moveHome() {
   } catch (e) {
     return; // sem conexão continua jogando aqui
   }
-  if (state === 'menu') location.replace(NEW_HOME + (code ? '#' + code : ''));
+  if (state !== 'menu') return;
+  location.replace(NEW_HOME + (code ? '#' + code : ''));
+  /* o aplicativo 1.0 não se apresenta e barra a mudança: se a página continua aqui, é ele */
+  if (/; wv\)/.test(navigator.userAgent))
+    setTimeout(() => {
+      stuck = true;
+      demandUpdate();
+    }, 6000);
 }
 async function arrive() {
   const code = decodeURIComponent(location.hash.slice(1));
@@ -101,12 +109,12 @@ addEventListener('load', () => {
    As versões até a 1.2 só abrem o endereço antigo e não sabem abrir o navegador: por isso o link é copiado */
 const APP_MIN = 1.3,
   APP_LINK = NEW_HOME + 'app';
-const appIsOld = () => window.FugaApp && !(window.FugaApp.version && parseFloat(window.FugaApp.version()) >= APP_MIN);
+const appIsOld = () => stuck || (window.FugaApp && !(window.FugaApp.version && parseFloat(window.FugaApp.version()) >= APP_MIN));
 async function demandUpdate() {
   if (!MOVING || !appIsOld() || !$('mustUpdate').hidden) return;
   await walletReady;
   if (!connected || state !== 'menu') return; // sem internet não dá para baixar: joga e atualiza depois
-  const opens = Boolean(window.FugaApp.browse);
+  const opens = Boolean(window.FugaApp && window.FugaApp.browse);
   $('mustLink').textContent = APP_LINK.replace('https://', '');
   $('mustCopy').textContent = opens ? 'Baixar agora' : 'Copiar o link';
   $('mustSteps').hidden = opens;
@@ -114,7 +122,7 @@ async function demandUpdate() {
   $('mustCopy').focus();
 }
 $('mustCopy').onclick = async () => {
-  if (window.FugaApp.browse) return window.FugaApp.browse(APP_LINK);
+  if (window.FugaApp && window.FugaApp.browse) return window.FugaApp.browse(APP_LINK);
   let ok = false;
   const box = document.createElement('textarea');
   box.value = APP_LINK;
@@ -149,7 +157,8 @@ $('mustSend').onclick = () => {
   x.fillText(APP_LINK.replace('https://', ''), 450, 300);
   window.FugaApp.share(c.toDataURL('image/png').split(',')[1], 'Baixe a nova versão do Fuga na rodovia: ' + APP_LINK);
 };
-setInterval(demandUpdate, 4000);
+addEventListener('load', demandUpdate);
+setInterval(demandUpdate, 1500);
 /* quem baixa o aplicativo e já tem alguma coisa recebe o código na hora */
 $('getApp').addEventListener('click', () => {
   if (save.money <= 0 && Object.keys(save.owned).length < 2) return;
