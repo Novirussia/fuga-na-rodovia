@@ -72,6 +72,7 @@ function reset() {
   resetWar();
   resetVillages();
   resetTown();
+  resetTrechos();
   resetCalls();
   makePlan();
   resetSky();
@@ -195,6 +196,7 @@ function place(c) {
   if (inTown(P) && placeInTown(c)) return;
   const head = Math.atan2(P.vy, P.vx),
     q = cops.some((o) => o.lane) ? rnd(0.3, 1) : Math.random(); // uma de frente por vez
+  if (q >= 0.3 && trechoPlace(c)) return;
   const rel =
     q < 0.3 ? rnd(-0.6, 0.6) : q < 0.72 ? rnd(0.9, 2.2) * (Math.random() < 0.5 ? -1 : 1) : rnd(2.4, 3.9);
   let R = 450;
@@ -246,6 +248,7 @@ function spawnUnit() {
   const bait = guardedBox(),
     y = bait ? bait.y : P.y - (Math.max(H / zoom, 800) * 0.75 + rnd(150, 500)),
     s = bait ? (bait.x < roadX(bait.y) ? -1 : 1) : Math.random() < 0.5 ? -1 : 1;
+  if (trechoNear(y, 150)) return;
   units.push(
     car(roadX(y) + s * (ROAD / 2 + 22), y, -Math.PI / 2 + s * -0.5, {
       t: SUV,
@@ -267,6 +270,7 @@ function spawnSpikes() {
     lane = recall(favoriteLane), // a faixa onde ele mais anda
     way = travel(),
     s = lane === 2 || !lane ? (Math.random() < 0.5 ? -1 : 1) : (lane - 2) * way;
+  if (trechoNear(y, 150)) return;
   if (lane) habitRadio(lane === 2 ? 'meio' : s * way > 0 ? 'direita' : 'esquerda');
   strips.push({ x: roadX(y) + (lane === 2 ? rnd(-0.05, 0.05) : s * rnd(0.16, 0.26)) * ROAD, y, len: rnd(150, 210), life: 25 });
   units.push(
@@ -294,6 +298,7 @@ function spawnBlock() {
     s = Math.random() < 0.5 ? -1 : 1,
     half = ROAD / 2,
     n = 4;
+  if (trechoNear(y, 1100)) return;
   for (let i = 0; i < n; i++) {
     const t = i % 2 ? SUV : VIAT,
       x = roadX(y) + s * (i + 0.5) * (half / n);

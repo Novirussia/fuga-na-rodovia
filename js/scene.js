@@ -42,6 +42,7 @@ function moveCamera(px, py, now, s) {
     goal.pitch = boxer() ? 0.74 : 0.86;
     if (arrest) Object.assign(goal, { dist: camDist * 0.19, pitch: 0.42, yaw: 0.55 * Math.sin(arrest.t * 0.35 + 0.4), up: 10 });
   }
+  if (!menu) trechoCamera(goal);
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;
   camX = px + lookX;
   camY = py + lookY;
@@ -197,7 +198,7 @@ function drawScenery() {
       if (n < 0.5) continue;
       const x = ix * S + hash(iy, ix) * 80,
         y = iy * S + ((n * 57) % 1) * 80;
-      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34 || (v && onVillage(v, x, y)) || onTown(x, y, 10)) continue;
+      if (Math.abs(x - roadX(y)) < ROAD / 2 + 34 || (v && onVillage(v, x, y)) || onTown(x, y, 10) || trechoBare(x, y)) continue;
       const set = DECO[biomeAt(y)];
       put(set[((n * 97) | 0) % set.length], x, groundAt(x, y), y, n * 40, { s: 0.7 + ((n * 13) % 1) * 0.7 });
     }
@@ -300,12 +301,13 @@ function drawEffects(px, py, ph, now) {
 
 const scene = { night: 0, snow: 0 };
 function draw(k, fd, now) {
+  if (roomOn) return drawRoom(fd, now);
   const px = lerp(P.px, P.x, k),
     py = lerp(P.py, P.y, k),
     ph = groundAt(px, py) + (P.z || 0),
     s = 1 - Math.exp(-7 * fd);
   moveCamera(px, py, now, s);
-  const pal = tintSky(townLight(palette(camY))),
+  const pal = trechoLight(tintSky(townLight(palette(camY)))),
     dir = SUN;
   scene.night = pal.night;
   scene.snow = pal.snow;
@@ -322,6 +324,7 @@ function draw(k, fd, now) {
   drawWar(k, now);
   drawVillage(now);
   if (state !== 'menu') drawTown(now, fd);
+  if (state !== 'menu') drawTrechos(now, fd, pal);
   drawGhost(now);
   drawDragon(px, py, ph, now);
   if (!foot) drawSkill(px, py, now);
@@ -329,7 +332,7 @@ function draw(k, fd, now) {
   drawEffects(px, py, ph, now);
   if (season && season.scene) season.scene(now, pal);
   drawWeather(pal.air, now);
-  drawSplashes(now);
+  if (!trechoRoof()) drawSplashes(now);
   renderScene(
     cam,
     pal,

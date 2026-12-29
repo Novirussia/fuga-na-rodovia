@@ -50,7 +50,7 @@ function updateRamps(dt, alive) {
   if (rampT <= 0 && Math.abs(P.vy) > 120 && Math.abs(P.x - roadX(P.y)) < ROAD * 0.7) {
     const dir = P.vy > 0 ? 1 : -1,
       y = P.y + dir * (Math.max(H / zoom, 900) * 0.8 + 200);
-    if (!units.some((q) => Math.abs(q.y - y) < 500)) spawnRamp(roadX(y) + rnd(-0.3, 0.3) * ROAD, y, dir);
+    if (!units.some((q) => Math.abs(q.y - y) < 500) && !trechoNear(y, 1100)) spawnRamp(roadX(y) + rnd(-0.3, 0.3) * ROAD, y, dir);
     rampT = rnd(15, 25);
   }
 }

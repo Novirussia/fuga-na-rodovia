@@ -293,13 +293,16 @@ const float HALF=${ROAD / 2}.;
 `;
 /* relevo: igual a groundAt() em world.js */
 const RELIEF = `
-uniform vec2 uOrigin;uniform vec4 uFlat;
+uniform vec2 uOrigin;uniform vec4 uFlat,uTrecho;
 float roadX(float y){return sin(y/1400.)*140.+sin(y/3100.)*220.;}
 float relief(vec2 p){
   float m=smoothstep(HALF+65.,HALF+465.,abs(p.x-roadX(p.y)));
   vec2 q=max(max(uFlat.xy-p,p-uFlat.zw),0.);
   m*=smoothstep(0.,350.,length(q));
-  return m*(30.+22.*sin(p.x*.0061+sin(p.y*.0037)*1.3)+15.*sin(p.y*.0083+p.x*.004));
+  float h=m*(30.+22.*sin(p.x*.0061+sin(p.y*.0037)*1.3)+15.*sin(p.y*.0083+p.x*.004));
+  /* montanha do túnel e rio da ponte: igual a trechoGround() */
+  float s=smoothstep(0.,180.,min(uTrecho.x-p.y,p.y-uTrecho.y));
+  return max(h*(1.-s)+uTrecho.z*s*smoothstep(40.,uTrecho.w,abs(p.x-roadX(p.y))-HALF),-70.);
 }`;
 const LIGHTING = `
 uniform vec3 uSun,uSunCol,uSky,uBounce,uFog,uEye;
@@ -540,6 +543,30 @@ void main(){
       onRoad=mix(onRoad,street,off2);
       pool*=1.-sea;
     }
+  }
+  /* rio debaixo da ponte: a mesma água do mar de Havana */
+  if(uTrecho.z<0.&&vP.y<uTrecho.x&&vP.y>uTrecho.y){
+    /* piso da ponte: concreto claro, sem neve nem terra, com junta escura a cada 240 */
+    float deck=1.-smoothstep(HALF+40.-aa,HALF+40.+aa,e);
+    vec3 slab=vec3(.27,.255,.22)*(.95+.1*b.r)*(1.-.3*uWet);
+    slab=mix(slab,yellow,band(e-5.,2.,aa));
+    slab=mix(slab,vec3(.92),max(band(e-HALF+12.,2.5,aa),max(band(e-HALF/3.,2.5,aa),band(e-HALF*2./3.,2.5,aa))*dash));
+    float along=mod(uTrecho.x-vP.y,240.);
+    slab=mix(slab,vec3(.025,.027,.032),band(along-120.,3.,max(fwidth(vP.y),.5))*step(e,HALF+10.));
+    c=mix(c,slab,deck);
+    n=normalize(mix(n,vec3(0.,1.,0.),deck));
+    gloss=mix(gloss,.04,deck);
+    onRoad*=1.-deck;pool*=1.-deck;
+  }
+  if(h0<-30.){
+    float river=smoothstep(-30.,-40.,h0),deep=smoothstep(110.,190.,e-HALF);
+    vec4 s1=texture(uNoise,t/420.+vec2(uTime*.012,uTime*.007)),s2=texture(uNoise,t/150.-vec2(uTime*.02,uTime*.013));
+    vec3 water=mix(vec3(.05,.3,.33),vec3(.01,.13,.24),deep)*(.75+.5*s1.r);
+    float foam=smoothstep(.0,.16,s2.r*.6+s1.r*.5-.42-.2*smoothstep(4.,34.,e-HALF-52.+8.*sin(uTime*.9+vP.y*.012)));
+    water=mix(water,vec3(.85,.93,.94),foam*(1.-deep)*.9);
+    c=mix(c,water,river);gloss=mix(gloss,.62,river);
+    n=normalize(mix(n,vec3((s1.g+s2.g-1.)*.55,1.,(s1.b+s2.b-1.)*.55),river));
+    pool*=1.-river;
   }
   /* molhado: poças lisas entre o asfalto áspero */
   if(uTown.w<.5||onRoad<.01||e<HALF)gloss=mix(gloss+uWet*.12,.1+.25*ice+uWet*.3+pool*.5,onRoad);
@@ -956,6 +983,7 @@ function setLighting({ u }, env, eye, shadowMat, beam) {
     const t = townAt(origin.z);
     gl.uniform4f(u.uFlat, ...(t ? t.flat : [1e7, 1e7, 1e7, 1e7]));
   }
+  if (u.uTrecho) gl.uniform4f(u.uTrecho, ...trechoUniform(origin.z));
   gl.uniform2f(u.uTile, tileOf(origin.x), tileOf(origin.z));
   const near = lights
     .sort((a, b) => Math.hypot(a.x - origin.x, a.z - origin.z) - Math.hypot(b.x - origin.x, b.z - origin.z))

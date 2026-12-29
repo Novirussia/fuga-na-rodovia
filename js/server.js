@@ -81,6 +81,7 @@ async function syncWallet() {
   try {
     await sendWaiting();
     useWallet(await call('wallet_open', { p_device: deviceId(), p_local: { money: save.money, owned: save.owned } }));
+    dayLoad();
     setConnected(true);
   } catch (e) {
     setConnected(false);
@@ -162,6 +163,7 @@ function endPlay(why) {
       persist();
     }
     if (r && r.ok) useWallet(r);
+    if (r && r.ok) dayAfterRun();
     if (r && r.offline) keepRun(r);
   });
   return playDone;
@@ -183,7 +185,7 @@ addEventListener('offline', () => setConnected(false));
 let newVersion = false;
 const checkSite = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('conferir');
 function useNewVersion() {
-  if (newVersion && state === 'menu' && !document.hidden && !covered()) location.reload();
+  if (newVersion && state === 'menu' && !document.hidden && !covered() && !document.querySelector('#game.room')) location.reload();
 }
 if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') {
   navigator.serviceWorker

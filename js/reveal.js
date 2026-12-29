@@ -113,7 +113,5 @@ $('revealGo').onclick = () => {
 };
 $('revealShop').onclick = () => {
   hideReveal();
-  shopTab = 'carros';
-  renderShop();
-  $('shop').hidden = false;
+  openRoom();
 };

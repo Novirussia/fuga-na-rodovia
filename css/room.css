@@ -1,0 +1,185 @@
+/* garagem em 3D */
+#game.room > #screen {
+  visibility: hidden;
+}
+#card .menu {
+  grid-template-columns: repeat(6, 1fr);
+}
+#card .menu > * {
+  grid-column: span 2;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+#card .menu > .openShop,
+#card .menu > .openRoom {
+  grid-column: span 3;
+}
+#room {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  cursor: grab;
+}
+#room h2 {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  font: 400 24px var(--display);
+  color: var(--amber);
+  text-shadow: 0 2px 0 #000c;
+  pointer-events: none;
+}
+#roomPanel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow: auto;
+  touch-action: pan-y;
+  cursor: auto;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom, 0px));
+  border-radius: 18px 18px 0 0;
+  border-top: 2px solid #ffb22466;
+  background: #10141de8;
+  text-align: center;
+}
+#roomHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#roomHead > div {
+  flex: 1;
+  min-width: 0;
+}
+#roomName {
+  display: block;
+  font: 400 22px/1.15 var(--display);
+  color: var(--amber);
+}
+#roomCount {
+  font-size: 12px;
+  opacity: 0.75;
+}
+#roomHead .ghost {
+  width: 46px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  font: 28px/1 var(--body);
+}
+#roomStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+#roomStats > div {
+  padding: 5px 2px;
+  border-radius: 8px;
+  background: #ffffff0f;
+}
+#roomStats dt {
+  font-size: 11px;
+  opacity: 0.75;
+}
+#roomStats dd {
+  margin: 0;
+  font: 16px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+#roomUps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 14px;
+  font-size: 12px;
+  text-align: left;
+}
+#roomUps > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+#roomUps span {
+  display: flex;
+  gap: 3px;
+}
+#roomUps i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--amber);
+}
+#roomUps i.on {
+  background: var(--amber);
+}
+#roomPanel p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+#roomSkill {
+  color: var(--amber);
+}
+#roomAlone {
+  opacity: 0.75;
+}
+#roomUse {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  padding: 11px;
+}
+#roomMore {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+#roomMore .ghost {
+  margin: 0;
+  padding: 9px 4px;
+}
+/* celular deitado: o painel vai para a direita */
+@media (orientation: landscape) {
+  #room {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+  #roomPanel {
+    width: 310px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    border-radius: 18px 0 0 18px;
+    border-top: 0;
+    border-left: 2px solid #ffb22466;
+  }
+  #roomPanel > * {
+    flex: none;
+  }
+}
+/* tela baixa: a linha a mais de botões cabe sem rolar tanto */
+@media (max-height: 700px) {
+  #card .menu {
+    gap: 7px;
+    margin-top: 10px;
+  }
+  #card .menu .ghost {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  #card #heroCar {
+    min-height: 90px;
+  }
+}

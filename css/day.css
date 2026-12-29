@@ -1,0 +1,96 @@
+/* ---------- desafio do dia ---------- */
+#dayCard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-self: stretch;
+  margin-top: 14px;
+  padding: 7px 12px 8px;
+  border: 1px solid #ffb22466;
+  border-radius: 12px;
+  background: #10141dd9;
+  color: var(--paper);
+  font: 13px/1.3 var(--body);
+  text-align: left;
+}
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.day-head b {
+  font: 12px var(--display);
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+.day-head small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.day-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.day-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff24;
+  overflow: hidden;
+}
+.day-bar u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--amber);
+}
+.day-row em,
+.day-done {
+  font: 14px var(--display);
+  color: var(--green);
+  white-space: nowrap;
+}
+.day-done {
+  white-space: normal;
+}
+.day-note {
+  font-size: 12px;
+  opacity: 0.8;
+}
+#dayLine {
+  margin: 0 0 12px;
+  font: 14px var(--display);
+  color: var(--amber);
+}
+/* telas baixas: a frase do modo sai e o resto aperta, para o menu continuar na tela */
+@media (max-height: 800px) {
+  #card.day-on {
+    padding: 10px 0 2px;
+  }
+  #card.day-on p#heroStats {
+    display: none;
+  }
+  #card.day-on h1 {
+    font-size: 26px;
+    margin-bottom: 0;
+  }
+  #card.day-on #heroCar {
+    min-height: 96px;
+  }
+  #card.day-on p#netStatus {
+    margin: 0;
+    line-height: 1.25;
+  }
+  #card.day-on #plates {
+    height: 100px;
+  }
+  #card.day-on #dayCard {
+    margin-top: 12px;
+  }
+  #card.day-on .menu {
+    margin-top: 10px;
+  }
+}

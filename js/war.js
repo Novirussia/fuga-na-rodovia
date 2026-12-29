@@ -127,7 +127,7 @@ function ropeTeam(dt) {
 /* ---------- explosões anunciadas no chão ---------- */
 function blast(x, y, r, share, small, bomb) {
   const d = Math.hypot(P.x - x, P.y - y);
-  if (d < r + P.w * 0.3 && state === 'play' && !arrest) hurt(P.max * (bomb && d < F35.direct + P.w * 0.3 ? 9 : share), 'tiro'); // bomba em cheio não tem volta
+  if (d < r + P.w * 0.3 && state === 'play' && !arrest && !trechoHide()) hurt(P.max * (bomb && d < F35.direct + P.w * 0.3 ? 9 : share), 'tiro'); // bomba em cheio não tem volta
   for (const c of [...cops, ...units, ...guards]) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= small ? 12 : bomb ? 999 : 80;
   for (const o of officers) if (!o.down && Math.hypot(o.x - x, o.y - y) < r) o.stun = 2;
   sparks(x, y, small ? 6 : 20);
@@ -185,6 +185,7 @@ function parkAstros() {
   const dir = heading(),
     y = P.y + dir * 1500,
     s = Math.random() < 0.5 ? -1 : 1;
+  if (trechoNear(y, 150)) return;
   units.push(car(roadX(y) + s * (ROAD / 2 + 48), y, dir > 0 ? -Math.PI / 2 + s * 0.3 : Math.PI / 2 - s * 0.3, { t: ASTROS, l: 92, w: 38, mass: 5, hp: 150, max: 150, cool: 99, aim: 0, burst: 0, side: s, fixed: true, quiet: true, astros: true }));
 }
 function launchGuided() {
@@ -214,7 +215,7 @@ function updateGuided(dt, alive) {
         beep(1700, 0.04, 0, 0.035, 'sine');
       }
       /* passou por você, ou você sumiu: perdeu o alvo */
-      if (P.ghost > 0 || !alive || (m.best < 260 && d > m.best + 45)) {
+      if (P.ghost > 0 || trechoHide() || !alive || (m.best < 260 && d > m.best + 45)) {
         m.lock = false;
         m.life = Math.min(m.life, 0.7);
         if (alive) say('DESVIOU DO MÍSSIL!');
@@ -248,7 +249,7 @@ function updateWar(dt, alive) {
   updateGuided(dt, alive);
   if (!alive) return;
   warOnce('intel', WAR.intel, startIntel);
-  if (foot || P.ghost > 0) return; // a pé, o céu espera
+  if (foot || P.ghost > 0 || trechoHide()) return; // a pé, o céu espera
   warOnce('air', WAR.air, () => {
     warn('FORÇA AÉREA ACIONADA!', 1.5);
     radio('fab');

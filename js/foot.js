@@ -136,6 +136,7 @@ function solidCars(o) {
 }
 function solidProps(o) {
   townPush(o);
+  trechoPush(o);
   const i = Math.floor(o.y / 150);
   for (let k = i - 1; k <= i + 1; k++)
     for (const q of cell(k)) {

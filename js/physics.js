@@ -96,6 +96,7 @@ function smash(c, o, speed) {
 }
 function hitProps(c) {
   townPush(c);
+  trechoPush(c);
   // viatura fora da tela atravessa o cenário, para chegar sempre até você
   if (c === P ? P.air : !onScreen(c.x, c.y, 40)) return;
   const i = Math.floor(c.y / 150);
@@ -170,7 +171,7 @@ function updateHeli(dt) {
   }
 }
 function aimAt(c, dt, dist) {
-  if ((P.ghost > 0 && !policeMode()) || boxer() || (c !== heli && !c.ns && !townClear(c.x, c.y, P.x, P.y))) return (c.aim = c.burst = 0); // com o Zé a pé ninguém atira
+  if ((P.ghost > 0 && !policeMode()) || boxer() || (c !== heli && !c.ns && !townClear(c.x, c.y, P.x, P.y)) || ((c === heli || c.ns) && trechoHide())) return (c.aim = c.burst = 0); // com o Zé a pé ninguém atira
   const d = Math.hypot(P.x - c.x, P.y - c.y);
   if (c.aim > 0) {
     c.aim -= dt;
@@ -375,6 +376,7 @@ function update(dt) {
   }
 
   updateTown(dt, alive);
+  updateTrechos(dt, alive);
   /* jogador */
   P.nitro -= dt;
   P.shield -= dt;

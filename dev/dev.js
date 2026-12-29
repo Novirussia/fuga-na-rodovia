@@ -365,6 +365,8 @@ function devControls(root, data) {
   box = group('Região');
   BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
   if (!policeMode()) add(box, 'Havana', live(devHavana));
+  if (!policeMode()) add(box, 'Túnel', live(() => trechoDev('tunel')));
+  if (!policeMode()) add(box, 'Ponte', live(() => trechoDev('ponte')));
   box = group('Clima e hora');
   for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => (startWeather(kind, 60), (sky.hurry = T + 6))), sky.kind === kind);
   add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60), (sky.hurry = T + 6))), !sky.kind);
@@ -391,6 +393,13 @@ function devHavana() {
   let t = null;
   for (let y = P.y - 300; !t || t.south > P.y - 300; y -= 500) t = townAt(y, 0);
   devMove(t.south + 1300);
+}
+/* leva o carro para antes do próximo túnel ou ponte */
+function trechoDev(kind) {
+  for (let n = 0; n < 80; n++) {
+    const t = trechoOf(n);
+    if (t && t.kind === kind && t.south < P.y - 300) return devMove(t.south + 700);
+  }
 }
 /* leva o carro para o começo da próxima faixa daquela região */
 function devTravel(i) {

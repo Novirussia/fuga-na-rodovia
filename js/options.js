@@ -157,9 +157,9 @@ function readPad(now) {
   pad.menu = menuKey;
   const ok = down(0, 9),
     back = down(1),
-    overlay = ['share', 'badges', 'options', 'rank', 'shop'].find((id) => !$(id).hidden);
+    overlay = ['share', 'badges', 'options', 'rank', 'shop', 'room'].find((id) => !$(id).hidden);
   if (ok && !pad.ok && !overlay && (state === 'menu' || !$('end').hidden)) start();
-  if (back && !pad.back && overlay) $({ share: 'closeShare', badges: 'closeBadges', options: 'closeOptions', rank: 'closeRank', shop: 'closeShop' }[overlay]).click();
+  if (back && !pad.back && overlay) $({ share: 'closeShare', badges: 'closeBadges', options: 'closeOptions', rank: 'closeRank', shop: 'closeShop', room: 'closeRoom' }[overlay]).click();
   pad.ok = ok;
   pad.back = back;
   if (p && state === 'play' && shake > 4 && now > pad.rumbleAt && p.vibrationActuator && p.vibrationActuator.playEffect) {
