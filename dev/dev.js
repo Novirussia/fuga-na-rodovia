@@ -1,5 +1,5 @@
 /* ---------- painel do desenvolvedor ----------
-   O botão só aparece na conta do dono, e a senha é pedida toda vez que o jogo é aberto.
+   Só no navegador, pelo endereço /painel, e sempre com senha: o aplicativo não tem painel.
    Quem confere é o servidor; a senha e a chave da sessão nunca ficam guardadas no aparelho */
 const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false, tab: 'testar' };
 const devBox = document.createElement('div');
@@ -33,65 +33,45 @@ function devFrame(title) {
   make('button', 'ghost', state === 'play' ? 'Voltar à partida' : 'Fechar', top).onclick = devClose;
   return root;
 }
-/* primeira vez: cria a senha. Depois, sempre pede */
-async function devLogin(message = '') {
-  const root = devFrame('Painel');
-  let first = false;
-  if (!message) {
-    make('p', 'info', 'Carregando...', root);
-    try {
-      const st = await call('dev_enter', { p_device: deviceId() });
-      if (devBox.hidden) return;
-      if (!st) return devSay('Este painel é só da conta do dono.');
-      first = st.state === 'nova';
-    } catch (e) {
-      return devSay('Sem conexão com o servidor.');
-    }
+/* primeira vez: cria a senha com o código de ativação, que vale uma vez. Depois, só a senha */
+async function devLogin() {
+  make('p', 'info', 'Carregando...', devFrame('Painel'));
+  try {
+    const st = await call('dev_open', { p_device: deviceId() });
+    if (!devBox.hidden) devForm(st.state === 'nova', '');
+  } catch (e) {
+    make('p', 'info', 'Sem conexão com o servidor.', devFrame('Painel'));
   }
-  devForm(first, message);
 }
-function devSay(text) {
-  make('p', 'info', text, devFrame('Painel'));
-}
+const DEV_SAY = { errada: 'Senha errada.', codigo: 'Código de ativação errado ou vencido.', curta: 'Muito curta: use pelo menos 10.', espere: 'Muitas tentativas. Espere 15 minutos.', nova: 'A senha ainda não foi criada.' };
 function devForm(first, message) {
   const root = devFrame(first ? 'Crie sua senha' : 'Painel'),
     form = make('form', 'dev-pass', null, root),
-    field = (label, auto) => {
-      const l = make('label', '', label, form),
-        e = Object.assign(make('input', '', null, l), { type: 'password', autocomplete: auto, maxLength: 60 });
-      return e;
-    },
-    one = field('Senha', first ? 'new-password' : 'current-password'),
-    two = first ? field('Repita a senha', 'new-password') : null;
+    field = (label, type, auto) => Object.assign(make('input', '', null, make('label', '', label, form)), { type, autocomplete: auto, maxLength: 60 }),
+    code = first ? field('Código de ativação', 'text', 'off') : null,
+    one = field(first ? 'Senha nova' : 'Senha', 'password', first ? 'new-password' : 'current-password'),
+    two = first ? field('Repita a senha', 'password', 'new-password') : null;
   make('button', 'shop-btn', first ? 'Criar senha e entrar' : 'Entrar', form);
-  const note = make('p', 'info', message || (first ? 'Use pelo menos 8 letras ou números. Não use uma senha de outro lugar.' : ''), root);
-  one.focus();
+  const note = make('p', 'info', message || (first ? 'Use pelo menos 10 letras ou números, e não repita a senha de outro lugar.' : ''), root);
+  (code || one).focus();
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (first && one.value.length < 8) return (note.textContent = 'Muito curta: use pelo menos 8.');
+    if (first && one.value.length < 10) return (note.textContent = DEV_SAY.curta);
     if (first && one.value !== two.value) return (note.textContent = 'As duas senhas estão diferentes.');
     note.textContent = 'Conferindo...';
     try {
-      const st = await call('dev_enter', { p_device: deviceId(), p_pass: one.value, p_new: first });
-      if (st && st.key) {
+      const st = await call('dev_open', { p_device: deviceId(), p_pass: one.value, p_code: first ? code.value : null });
+      if (st.key) {
         dev.key = st.key;
         devUnlock();
         return devOpen();
       }
-      one.value = '';
-      if (two) two.value = '';
-      note.textContent = !st ? 'Este painel é só da conta do dono.' : st.state === 'espere' ? 'Muitas tentativas. Espere 15 minutos.' : st.state === 'nova' ? 'Crie a senha de novo.' : 'Senha errada.';
+      if (!first) one.value = '';
+      note.textContent = DEV_SAY[st.state] || 'Não deu certo.';
     } catch (err) {
       note.textContent = 'Sem conexão com o servidor.';
     }
   };
-}
-/* o servidor avisou que esta carteira é do dono: mostra o botão */
-function devInvite() {
-  if ($('devOpen')) return;
-  const open = make('button', '', 'DEV', document.body);
-  open.id = 'devOpen';
-  open.onclick = devOpen;
 }
 
 /* ---------- abas ---------- */
@@ -665,7 +645,9 @@ function devMove(y) {
 function devUnlock() {
   if (dev.ready) return;
   dev.ready = true;
-  devInvite();
+  const open = make('button', '', 'DEV', document.body);
+  open.id = 'devOpen';
+  open.onclick = devOpen;
 
   const base = { update, reset, over, endPlay };
   update = (dt) => {
@@ -710,4 +692,11 @@ function devUnlock() {
 try {
   localStorage.removeItem('fuga-dev');
 } catch (e) {}
-if (ownerHere) devInvite();
+/* /painel leva para cá */
+const devRoute = () => {
+  if (location.hash !== '#dev' || window.FugaApp) return;
+  history.replaceState(null, '', location.pathname);
+  devOpen();
+};
+addEventListener('hashchange', devRoute);
+addEventListener('load', devRoute);

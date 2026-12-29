@@ -24,5 +24,12 @@
       "source": "/app",
       "destination": "/baixar.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/painel",
+      "destination": "/#dev",
+      "permanent": false
+    }
   ]
 }
