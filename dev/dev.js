@@ -69,7 +69,7 @@ function devForm(first, message) {
       if (!first) one.value = '';
       note.textContent = DEV_SAY[st.state] || 'Não deu certo.';
     } catch (err) {
-      note.textContent = 'Sem conexão com o servidor.';
+      note.textContent = /^HTTP/.test(err.message) ? 'O servidor recusou (' + err.message + ').' : 'Sem conexão com o servidor.';
     }
   };
 }
