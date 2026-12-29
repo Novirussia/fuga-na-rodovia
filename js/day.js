@@ -16,7 +16,7 @@ const dayCard = node('button', '');
 dayCard.id = 'dayCard';
 dayCard.type = 'button';
 dayCard.hidden = true;
-$('go').after(dayCard);
+$('plates').before(dayCard);
 const dayLine = node('p', '');
 dayLine.id = 'dayLine';
 dayLine.setAttribute('role', 'status');

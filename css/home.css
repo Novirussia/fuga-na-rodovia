@@ -1,0 +1,238 @@
+/* ---------- tela inicial ----------
+   em cima o que é seu e os ajustes; no meio o carro; embaixo o que se toca para jogar */
+#screen {
+  padding: max(12px, env(safe-area-inset-top, 0px)) 16px max(10px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(#10141de6, #10141d00 30%, #10141d00 52%, #10141dcc 68%, #10141df5 88%);
+}
+#card {
+  max-width: 420px;
+  padding: 0;
+}
+#topBar {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+}
+#topBar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #10141dbf;
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+}
+#card svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#topBar #homeShop {
+  padding: 0 16px 0 12px;
+  border-radius: 22px;
+  font: 17px var(--display);
+}
+#homeShop svg {
+  color: var(--amber);
+}
+#topBar #homeGear {
+  width: 44px;
+  border-radius: 50%;
+}
+#card button:active {
+  transform: scale(0.96);
+}
+#card .natal-tag {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+}
+#title {
+  margin: 8px 0 0;
+  text-transform: uppercase;
+  transform: skewX(-9deg);
+  text-shadow: 0 3px 0 #0009;
+}
+.natal #title {
+  margin-top: 0;
+}
+#title span {
+  display: block;
+  font: 900 68px/0.88 var(--display);
+  letter-spacing: -0.02em;
+}
+/* o nome termina na faixa da pista */
+#title small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 17px/1.3 var(--display);
+  letter-spacing: 0.12em;
+  color: var(--paper);
+}
+#title small::before,
+#title small::after {
+  content: '';
+  flex: 1;
+  min-width: 26px;
+  height: 4px;
+  background: var(--amber);
+}
+#card #heroCar {
+  min-height: 90px;
+}
+#card p#netStatus {
+  margin: 0 0 8px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: #10141dbf;
+  font-size: 12px;
+  line-height: 1.3;
+}
+/* desafio */
+#card #dayCard {
+  margin: 0 0 10px;
+  padding: 9px 14px 11px;
+  border: 0;
+  border-radius: 14px;
+  background: #10141dd9;
+  box-shadow: inset 0 0 0 1px #ffb22440;
+}
+/* escolha do lado */
+#card #plates {
+  height: 62px;
+  margin: 0;
+}
+#card .plate b {
+  top: 9px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+#card .plate span {
+  top: 34px;
+}
+#card .plate[aria-checked='false'] {
+  filter: saturate(0.6) brightness(0.85);
+}
+#card .plate:not(.blue) {
+  border-radius: 14px 0 0 14px;
+}
+#card .plate.blue {
+  border-radius: 0 14px 14px 0;
+}
+#card p#heroStats {
+  min-height: 0;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+#card #go {
+  align-self: stretch;
+  width: auto;
+  max-width: none;
+  margin: 10px 0 0;
+  padding: 15px;
+  border-radius: 14px;
+  font: 900 26px/1.1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* atalhos */
+#dock {
+  display: flex;
+  align-self: stretch;
+  margin-top: 12px;
+}
+#dock button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--paper);
+  font: 12px var(--body);
+}
+#dock svg {
+  width: 26px;
+  height: 26px;
+  color: var(--amber);
+}
+#card #getApp {
+  position: static;
+  transform: none;
+  align-self: center;
+  margin: 0 6px;
+  padding: 8px 11px;
+  border-width: 1px;
+  border-radius: 18px;
+  font-size: 13px;
+}
+@media (max-height: 620px) {
+  #card p#heroStats {
+    display: none;
+  }
+  #title span {
+    font-size: 50px;
+  }
+  #card #go {
+    padding: 11px;
+    font-size: 22px;
+  }
+}
+/* deitado: carro à esquerda, botões à direita */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen {
+    background: linear-gradient(270deg, #10141df2 30%, #10141d99 48%, #10141d00 66%);
+  }
+  #card {
+    max-width: 310px;
+    margin: 0 0 0 auto;
+  }
+  #card #heroCar {
+    min-height: 4px;
+  }
+  #card .natal-tag,
+  #card p#heroStats {
+    display: none;
+  }
+  #title span {
+    display: inline;
+    font-size: 26px;
+  }
+  #title small {
+    display: inline;
+  }
+  #title small::before,
+  #title small::after {
+    display: none;
+  }
+  #card .plate {
+    padding: 0;
+  }
+  #card #plates {
+    height: 54px;
+  }
+  #card .plate b {
+    top: 5px;
+  }
+  #card .plate span {
+    top: 29px;
+  }
+  #dock {
+    margin-top: 6px;
+  }
+}

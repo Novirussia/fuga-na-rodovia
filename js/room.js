@@ -355,7 +355,6 @@ function roomShop() {
 }
 
 /* ---------- botões, arrastar e teclado ---------- */
-document.querySelector('#card .openShop').insertAdjacentHTML('afterend', '<button class="ghost openRoom">Garagem</button>');
 $('game').insertAdjacentHTML(
   'beforeend',
   `<div id="room" hidden role="dialog" aria-label="Garagem">

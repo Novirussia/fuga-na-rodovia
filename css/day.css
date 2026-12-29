@@ -65,32 +65,3 @@
   font: 14px var(--display);
   color: var(--amber);
 }
-/* telas baixas: a frase do modo sai e o resto aperta, para o menu continuar na tela */
-@media (max-height: 800px) {
-  #card.day-on {
-    padding: 10px 0 2px;
-  }
-  #card.day-on p#heroStats {
-    display: none;
-  }
-  #card.day-on h1 {
-    font-size: 26px;
-    margin-bottom: 0;
-  }
-  #card.day-on #heroCar {
-    min-height: 96px;
-  }
-  #card.day-on p#netStatus {
-    margin: 0;
-    line-height: 1.25;
-  }
-  #card.day-on #plates {
-    height: 100px;
-  }
-  #card.day-on #dayCard {
-    margin-top: 12px;
-  }
-  #card.day-on .menu {
-    margin-top: 10px;
-  }
-}

@@ -31,7 +31,7 @@ function moveCamera(px, py, now, s) {
   lookX += ((menu ? 0 : P.vx * 0.15) - lookX) * s;
   lookY += ((menu ? 0 : P.vy * (riding ? RIDE.ahead : 0.15) + (arrest ? 0 : foot ? 12 : 40)) - lookY) * s;
   const goal = menu
-    ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp(150 / Math.min(W / H, 1.3), 230, 370), up: -12 }
+    ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp((150 / Math.min(W / H, 1.3)) * (1 - 0.24 * clamp((0.56 - W / H) / 0.1, 0, 1)), 230, 370), up: -12 }
     : { yaw: 0, pitch: riding ? RIDE.pitch : PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (riding ? RIDE.near : P.air ? 0.68 : 1 - 0.24 * hunt.wide), up: 0 };
   if (reveal) revealCamera(goal);
   if (P.air && !menu && !riding) goal.pitch = 0.7;

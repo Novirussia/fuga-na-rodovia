@@ -15,18 +15,15 @@ function renderHome() {
   $('go').textContent = info.go;
   $('again').textContent = info.again;
   $('heroStats').textContent = info.tag;
+  $('heroStats').hidden = bestOf(gameMode) > 0; // só para quem ainda não jogou
   $('homeCash').textContent = cashFmt(save.money);
   $('killsLabel').textContent = info.kills;
   document.body.classList.toggle('cop', policeMode());
   for (const b of $('plates').children) {
     const m = b.dataset.mode,
-      on = m === gameMode,
-      pic = b.querySelector('canvas').getContext('2d');
+      on = m === gameMode;
     b.setAttribute('aria-checked', String(on));
     b.querySelector('span').textContent = 'Recorde ' + bestOf(m).toLocaleString('pt-BR');
-    if (!glReady()) continue;
-    pic.clearRect(0, 0, 288, 156);
-    pic.drawImage(m === 'policia' ? photo(POLICE.car, 288, 156, { siren: true, now: 0 }) : carPhoto(CARS.find((c) => c.id === save.car)), 0, 0);
   }
 }
 /* giroflex varre a tela e, no meio, o carro da cena troca */
@@ -83,6 +80,6 @@ best = bestOf(gameMode);
 /* no navegador do Android, um toque já baixa o aplicativo; dentro dele o botão não aparece */
 $('getApp').hidden = !/Android/i.test(navigator.userAgent) || Boolean(window.FugaApp);
 $('getApp').addEventListener('click', () => {
-  $('getApp').textContent = 'Baixando… Abra o arquivo no final';
+  $('getApp').textContent = 'Baixando…';
   setTimeout(() => ($('getApp').textContent = 'Baixar o app'), 12000);
 });
