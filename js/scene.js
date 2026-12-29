@@ -336,7 +336,7 @@ function draw(k, fd, now) {
   renderScene(
     cam,
     pal,
-    { dir, sun: pal.sun, sky: pal.sky, bounce: pal.bounce, fog: pal.fog, fogRange: skyRange([Math.max(cam.dist * 0.62, 420), clamp(cam.dist * 1.5, 1150, 1560)]) },
+    { dir, sun: pal.sun, sky: pal.sky, bounce: pal.bounce, fog: pal.fog, fogRange: skyRange([clamp(cam.dist * 0.62, 420, 1330), clamp(cam.dist * 1.5, 1150, 1560)]) },
     pal.night > 0.05 && !foot
       ? { pos: [px - origin.x, ph + 13, py - origin.z], dir: [Math.cos(P.a) * 0.994, -0.11, Math.sin(P.a) * 0.994, pal.night * (pal.snow ? 0.6 : 1.3)] }
       : null,
