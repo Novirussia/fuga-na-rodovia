@@ -245,6 +245,11 @@ const CARS = [
     mass: 4.5,
   },
 ].sort((a, b) => a.price - b.price);
+/* preço e vitrine valem os do servidor: { carro: [preço, base das melhorias, à venda] } */
+function shopCars(list) {
+  for (const c of CARS) if (list[c.id]) [c.price, c.base] = list[c.id], (c.hidden = !list[c.id][2]);
+  CARS.sort((a, b) => a.price - b.price);
+}
 const UPS = [
   ['motor', 'Motor', 'velocidade e arrancada'],
   ['res', 'Resistência', 'lataria'],

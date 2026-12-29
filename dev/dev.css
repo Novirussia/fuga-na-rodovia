@@ -4,24 +4,30 @@
   inset: 0;
   z-index: 9;
   overflow: auto;
-  padding: 18px 16px;
-  background: #10141dfa;
+  padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  background: #0d111a;
 }
 #dev > div {
-  max-width: 460px;
+  max-width: 520px;
   margin: auto;
 }
 #dev h2,
-#dev h3 {
+#dev h3,
+#dev summary {
   font-family: var(--display);
   font-weight: 400;
   color: var(--amber);
 }
 #dev h2 {
   margin: 0;
+  font-size: 22px;
 }
 #dev h3 {
-  margin: 24px 0 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+#dev .info {
+  margin: 8px 0 0;
 }
 #dev .ghost {
   margin: 0;
@@ -30,36 +36,143 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 0 12px;
 }
-.dev-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+.dev-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  margin: 0 -14px 14px;
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: #0d111a;
+  border-bottom: 1px solid #ffffff1f;
 }
-.dev-tiles div {
-  padding: 10px;
-  border-radius: 8px;
-  background: #1c2230;
-  font-size: 12px;
+.dev-tabs button {
+  flex: 1 0 auto;
+  min-height: 46px;
+  padding: 0 7px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #aab4c8;
+  font: 14px var(--body);
 }
-.dev-tiles b {
-  display: block;
-  font: 20px var(--display);
-  font-variant-numeric: tabular-nums;
+.dev-tabs button.on {
+  border-color: var(--amber);
+  color: var(--paper);
+  font-weight: 600;
+}
+.dev-card {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #171d2a;
+}
+#dev .dev-card h3:not(:first-child) {
+  margin-top: 22px;
+}
+.dev-card summary {
+  margin: -14px;
+  padding: 14px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.dev-card[open] > summary {
+  margin-bottom: 0;
 }
 .dev-btns {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.dev-btns .shop-btn {
-  min-width: 0;
-  background: #2b3448;
+.dev-btns button,
+.dev-cheats button,
+.dev-switch {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a3347;
   color: var(--paper);
+  font: 14px var(--body);
 }
-.dev-btns .shop-btn.on {
+.dev-cheats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.dev-cheats button {
+  min-height: 52px;
+  padding: 4px;
+}
+:is(.dev-btns, .dev-cheats) button.on,
+.dev-switch[aria-checked='true'] {
   background: var(--green);
   color: var(--ink);
+  font-weight: 600;
+}
+.dev-cars {
+  display: flex;
+  gap: 8px;
+  margin: 0 -14px 12px;
+  padding: 2px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dev-cars button {
+  display: grid;
+  flex: 0 0 118px;
+  padding: 6px 4px 9px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #232b3d;
+  color: var(--paper);
+  font: 13px/1.25 var(--body);
+}
+.dev-cars button.on {
+  border-color: var(--green);
+}
+.dev-cars canvas {
+  width: 100%;
+}
+#dev small {
+  display: block;
+  font-size: 12px;
+  color: #aab4c8;
+}
+.dev-big {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dev-big div {
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: #171d2a;
+  font-size: 12px;
+  color: #aab4c8;
+}
+.dev-big b {
+  display: block;
+  font: 30px/1.1 var(--display);
+  color: var(--green);
+}
+.dev-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 8px;
+  font-size: 12px;
+  color: #aab4c8;
+}
+.dev-tiles b {
+  display: block;
+  font: 18px var(--display);
+  font-variant-numeric: tabular-nums;
+  color: var(--paper);
 }
 .dev-row {
   position: relative;
@@ -67,35 +180,75 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
+  padding: 8px;
   margin: 4px 0;
-  border-radius: 5px;
+  border-radius: 8px;
   font-size: 14px;
-  background: linear-gradient(#34466b, #34466b) 0 0 / var(--part, 0%) 100% no-repeat #1c2230;
+  background: linear-gradient(#34466b, #34466b) 0 0 / var(--part, 0%) 100% no-repeat #212939;
 }
 .dev-row span {
   overflow-wrap: anywhere;
 }
 .dev-row b {
   margin-left: auto;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .dev-row button {
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 5px;
-  background: var(--red);
+  border-radius: 8px;
+  background: #3a455e;
   color: #fff;
+}
+.dev-car > div {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.dev-who {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+}
+.dev-card details {
+  margin-top: 12px;
+}
+.dev-card details summary {
+  margin: 0;
+  padding: 8px 0;
+  font: 14px var(--body);
+}
+.dev-car {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 92px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff14;
+}
+.dev-switch {
+  padding: 0 6px;
 }
 #dev form {
   display: flex;
   gap: 8px;
-  margin-top: 16px;
+  margin: 0 0 12px;
 }
-#dev input {
+#dev details form {
+  margin: 4px 0 8px;
+}
+#dev :is(input, select) {
   flex: 1;
+  width: 100%;
   min-width: 0;
+  box-sizing: border-box;
   padding: 10px;
+  border: 1px solid #ffffff2b;
+  border-radius: 10px;
+  background: #0d111a;
+  color: var(--paper);
   font: 16px var(--body);
 }
 #dev .dev-code {
@@ -108,13 +261,6 @@
   gap: 4px;
   font: 13px var(--body);
 }
-#dev .dev-code input,
-#dev .dev-code select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px;
-  font: 16px var(--body);
-}
 #dev .dev-code label:first-child,
 #dev .dev-code button {
   grid-column: 1 / -1;
@@ -124,13 +270,19 @@
   z-index: 4;
   right: max(16px, env(safe-area-inset-right, 0px));
   top: 178px;
-  padding: 6px 12px;
+  min-height: 34px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 17px;
   background: var(--amber);
   color: var(--ink);
   font: 13px var(--display);
 }
-.dev-row b {
-  white-space: nowrap;
+/* na tela inicial fica ao lado da engrenagem */
+body:has(#game.menu) #devOpen {
+  top: calc(max(12px, env(safe-area-inset-top, 0px)) + 5px);
+  right: max(68px, calc(env(safe-area-inset-right, 0px) + 68px));
+}
+body:has(#game.menu :is(#options, #shop, #rank, #badges, #room, #end):not([hidden])) #devOpen {
+  display: none;
 }

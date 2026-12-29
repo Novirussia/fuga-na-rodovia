@@ -25,6 +25,7 @@ function setConnected(on) {
   connected = on;
   $('netStatus').textContent = on ? (sentOffline ? (sentOffline > 1 ? sentOffline + ' partidas offline enviadas ao ranking.' : 'Partida offline enviada ao ranking.') : '') : 'Modo offline: sua pontuação entra no ranking quando a internet voltar.';
 }
+let ownerHere = false; // esta carteira é do dono do jogo
 function useWallet(w) {
   if (!w || !w.owned) return;
   save.money = w.money;
@@ -34,6 +35,11 @@ function useWallet(w) {
   save.stats = w.stats || save.stats;
   save.body = w.body || save.body;
   if ('troll' in w) save.troll = Boolean(w.troll);
+  if (w.cars) shopCars(w.cars);
+  if (w.dev) {
+    ownerHere = true;
+    if (typeof devInvite === 'function') devInvite();
+  }
   if (!save.owned[save.car] || !CARS.some((c) => c.id === save.car)) save.car = 'classico';
   persist();
   announce(w.news);

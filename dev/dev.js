@@ -1,7 +1,7 @@
 /* ---------- painel do desenvolvedor ----------
-   Abre com #dev no endereço. A senha é conferida no servidor, que devolve uma
-   chave de sessão com validade de 7 dias. Só essa chave fica no aparelho, nunca a senha. */
-const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false };
+   A conta do dono entra sozinha: o servidor reconhece a carteira e devolve uma chave de sessão de 7 dias.
+   Em outro aparelho, sete toques no título das Opções (ou #dev no endereço) pedem a senha, que nunca fica guardada */
+const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false, tab: 'testar', invited: false };
 const devBox = document.createElement('div');
 devBox.id = 'dev';
 devBox.hidden = true;
@@ -17,21 +17,24 @@ function make(tag, cls, text, parent) {
 const devCall = (name, body = {}) => call(name, { p_key: dev.key, ...body });
 const clock = (s) =>
   s >= 3600 ? num(s / 3600, 1) + ' h' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const carName = (id) => (CARS.find((c) => c.id === id) || { name: id }).name;
+const devNum = (v) => Number(v || 0).toLocaleString('pt-BR');
 
+function devClose() {
+  devBox.hidden = true;
+  if (state === 'menu') renderHome();
+}
 function devFrame(title) {
   devBox.textContent = '';
   devBox.hidden = false;
   const root = make('div', '', null, devBox),
     top = make('div', 'dev-top', null, root);
   make('h2', '', title, top);
-  make('button', 'ghost', 'Fechar', top).onclick = () => {
-    devBox.hidden = true;
-    if (state === 'menu') renderHome();
-  };
+  make('button', 'ghost', state === 'play' ? 'Voltar à partida' : 'Fechar', top).onclick = devClose;
   return root;
 }
 function devLogin(message = '') {
-  const root = devFrame('Desenvolvedor'),
+  const root = devFrame('Painel'),
     form = make('form', '', null, root),
     input = make('input', '', null, form);
   input.type = 'password';
@@ -43,38 +46,286 @@ function devLogin(message = '') {
   form.onsubmit = async (e) => {
     e.preventDefault();
     try {
-      await devEnter(input.value.trim());
+      devKeep(await call('dev_login', { p_key: input.value.trim() }));
     } catch (err) {
       return devLogin(/^HTTP 4/.test(err.message) ? 'Senha errada.' : 'Sem conexão com o servidor.');
     }
+    devUnlock();
     devOpen();
   };
 }
-async function devEnter(password) {
-  dev.key = await call('dev_login', { p_key: password });
+function devKeep(key) {
+  dev.key = key;
   try {
-    localStorage.setItem('fuga-dev', dev.key);
+    localStorage.setItem('fuga-dev', key);
   } catch (e) {}
 }
-async function devOpen() {
+/* o servidor avisou que esta carteira é do dono */
+async function devInvite() {
+  if (dev.invited) return;
+  dev.invited = true;
+  await devBoot;
+  if (dev.ready) return;
+  try {
+    const key = await call('dev_enter', { p_device: deviceId() });
+    if (!key) return;
+    devKeep(key);
+    devUnlock();
+  } catch (e) {
+    dev.invited = false;
+  }
+}
+
+/* ---------- abas ---------- */
+const DEV_TABS = {
+  testar: ['Testar', devTest],
+  numeros: ['Números', devStats],
+  jogadores: ['Jogadores', devPlayers],
+  loja: ['Loja', devShop],
+  moderar: ['Moderar', devModerate],
+};
+function devOpen() {
   sirenOff();
   if (!dev.key) return devLogin();
-  make('p', 'info', 'Carregando...', devFrame('Desenvolvedor'));
-  let data = null;
-  try {
-    data = await devCall('dev_stats');
-    data.blocked = await devCall('dev_blocked');
-    data.police = await devCall('dev_police');
-    data.purchases = await devCall('dev_purchases');
-    data.fair = await devCall('dev_fair');
-    data.codes = await devCall('dev_codes');
-  } catch (e) {
-    const offline = !/^HTTP 4/.test(e.message);
-    if (!offline) return devLogin('Sua sessão terminou. Entre de novo.');
-    if (!dev.ready) return devLogin('Sem conexão com o servidor.');
+  devShow(state === 'play' ? 'testar' : dev.tab);
+}
+async function devShow(tab) {
+  dev.tab = tab;
+  const root = devFrame('Painel'),
+    nav = make('nav', 'dev-tabs', null, root),
+    body = make('div', 'dev-body', null, root);
+  for (const [id, [label]] of Object.entries(DEV_TABS)) {
+    const b = make('button', id === tab ? 'on' : '', label, nav);
+    b.setAttribute('aria-pressed', String(id === tab));
+    b.onclick = () => devShow(id);
   }
-  if (data) devUnlock();
-  if (!devBox.hidden) devPanel(data);
+  devBox.scrollTop = 0;
+  if (tab !== 'testar') make('p', 'info', 'Carregando...', body);
+  try {
+    await DEV_TABS[tab][1](body, () => {
+      if (dev.tab !== tab || !body.isConnected) throw new Error('trocou de aba');
+      body.textContent = '';
+    });
+  } catch (e) {
+    if (!body.isConnected || dev.tab !== tab) return;
+    if (/^HTTP 40[13]/.test(e.message)) return devLogin('Sua sessão terminou. Entre de novo.');
+    body.textContent = '';
+    make('p', 'info', /^HTTP/.test(e.message) ? 'O servidor não aceitou o pedido (' + e.message + ').' : 'Sem conexão com o servidor.', body);
+    make('button', 'shop-btn', 'Tentar de novo', body).onclick = () => devShow(tab);
+  }
+}
+const devCard = (parent, title) => {
+  const c = make('section', 'dev-card', null, parent);
+  if (title) make('h3', '', title, c);
+  return c;
+};
+/* botão que pede confirmação e mostra se falhou */
+function devAsk(parent, label, fn, cls = '') {
+  const b = make('button', cls, label, parent);
+  b.onclick = async () => {
+    if (b.textContent !== 'Confirmar?') return (b.textContent = 'Confirmar?');
+    b.disabled = true;
+    try {
+      await fn();
+    } catch (e) {
+      b.disabled = false;
+      b.textContent = 'Falhou';
+    }
+  };
+  return b;
+}
+
+/* ---------- números ---------- */
+async function devStats(root, ready) {
+  const data = await devCall('dev_stats');
+  data.blocked = await devCall('dev_blocked');
+  ready();
+  const now = make('div', 'dev-big', null, root);
+  for (const [label, value] of [['jogando agora', data.active], ['jogadores hoje', data.players_today], ['partidas hoje', data.runs_today]]) {
+    const t = make('div', '', null, now);
+    make('b', '', devNum(value), t);
+    t.append(label);
+  }
+  const bars = (title, rows, show) => {
+    const c = devCard(root, title);
+    if (!rows.length) make('p', 'info', 'Nada ainda.', c);
+    const max = Math.max(1, ...rows.map((r) => r[1]));
+    for (const r of rows) {
+      const line = make('div', 'dev-row', null, c);
+      line.style.setProperty('--part', (r[1] / max) * 100 + '%');
+      make('span', '', r[0], line);
+      make('b', '', show ? show(r) : devNum(r[1]), line);
+    }
+  };
+  bars('Últimos 7 dias', data.days, (r) => devNum(r[1]) + ' partidas · ' + devNum(r[2]) + ' pessoas');
+  const all = devCard(root, 'Desde o começo'),
+    tiles = make('div', 'dev-tiles', null, all);
+  for (const [label, value] of [
+    ['jogadores', devNum(data.players)],
+    ['em 7 dias', devNum(data.players_week)],
+    ['partidas', devNum(data.runs)],
+    ['tempo médio', clock(data.avg_time)],
+    ['maior fuga', clock(data.max_time)],
+    ['tempo jogado', clock(data.total_time)],
+    ['pontuação média', devNum(data.avg_score)],
+    ['maior pontuação', devNum(data.max_score)],
+    ['viaturas destruídas', devNum(data.kills)],
+  ]) {
+    const t = make('div', '', null, tiles);
+    make('b', '', value, t);
+    t.append(label);
+  }
+  bars('Carros mais usados', data.cars.map(([id, v]) => [carName(id), v]));
+  bars('Como as partidas terminam', data.reasons);
+  bars('Partidas recusadas', data.blocked);
+}
+
+/* ---------- jogadores: procurar, dar dinheiro ou carro ---------- */
+async function devPlayers(root, ready) {
+  const first = await devCall('dev_players');
+  ready();
+  const form = make('form', '', null, root),
+    find = make('input', '', null, form),
+    list = make('div', '', null, root);
+  find.placeholder = 'Apelido ou código';
+  find.setAttribute('aria-label', 'Apelido ou código');
+  make('button', 'shop-btn', 'Procurar', form);
+  const card = (q, box) => {
+    box.textContent = '';
+    const top = make('div', 'dev-who', null, box);
+    make('b', '', (q.troll ? '🤡 ' : '') + q.name, top);
+    make('span', 'cash', cashFmt(q.money), top);
+    make('p', 'info', 'Código ' + q.code + ' · ' + devNum(q.runs) + ' partidas' + (q.best ? ' · melhor ' + devNum(q.best) : '') + (q.last ? ' · última em ' + q.last : ''), box);
+    make('p', 'info', (q.cars || []).map(carName).join(', '), box);
+    const more = make('details', '', null, box);
+    make('summary', '', 'Dar ou tirar', more);
+    const note = make('p', 'info', '', null),
+      send = async (what, done) => {
+        note.textContent = 'Enviando...';
+        try {
+          const [fresh] = await devCall('dev_players', { p_device: q.device, ...what });
+          card(fresh, box);
+          box.querySelector('details').open = true;
+          box.querySelector('details p').textContent = done;
+          if (q.device === deviceId()) syncWallet();
+        } catch (e) {
+          note.textContent = 'Não deu certo. Tente de novo.';
+        }
+      },
+      cash = make('form', '', null, more),
+      value = Object.assign(make('input', '', null, cash), { type: 'number', step: 1000, placeholder: 'Dinheiro (negativo tira)' });
+    value.setAttribute('aria-label', 'Dinheiro');
+    make('button', 'shop-btn', 'Enviar', cash);
+    cash.onsubmit = (e) => {
+      e.preventDefault();
+      const v = Math.round(+value.value);
+      if (v) send({ p_money: v }, (v > 0 ? 'Enviado: ' : 'Tirado: ') + cashFmt(Math.abs(v)));
+    };
+    const cars = make('form', '', null, more),
+      pick = make('select', '', null, cars);
+    pick.setAttribute('aria-label', 'Carro');
+    for (const c of CARS) if (c.price) make('option', '', ((q.cars || []).includes(c.id) ? 'Tirar ' : 'Dar ') + c.name, pick).value = c.id;
+    make('button', 'shop-btn', 'Confirmar', cars);
+    cars.onsubmit = (e) => {
+      e.preventDefault();
+      const has = (q.cars || []).includes(pick.value);
+      send(has ? { p_take: pick.value } : { p_car: pick.value }, carName(pick.value) + (has ? ' tirado' : ' entregue'));
+    };
+    more.append(note);
+  };
+  const show = (rows) => {
+    list.textContent = '';
+    if (!rows.length) make('p', 'info', 'Ninguém com esse nome.', list);
+    for (const q of rows) card(q, devCard(list));
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    list.textContent = 'Procurando...';
+    try {
+      show(await devCall('dev_players', { p_find: find.value.trim() }));
+    } catch (err) {
+      list.textContent = 'Sem conexão. Tente de novo.';
+    }
+  };
+  show(first);
+}
+
+/* ---------- loja: vitrine, códigos e compras ---------- */
+async function devShop(root, ready) {
+  const cars = await devCall('dev_catalog'),
+    codes = await devCall('dev_codes'),
+    bought = await devCall('dev_purchases');
+  ready();
+  const shelf = devCard(root, 'Carros na loja'),
+    rows = make('div', '', null, shelf);
+  make('p', 'info', 'Quem já tem o carro continua com ele, mesmo fora da loja.', shelf);
+  const draw = (list) => {
+    rows.textContent = '';
+    for (const q of list) {
+      if (q.car === 'classico') continue;
+      const line = make('div', 'dev-car', null, rows),
+        name = make('div', '', null, line);
+      make('b', '', carName(q.car), name);
+      make('small', '', q.owners + (q.owners === 1 ? ' dono' : ' donos'), name);
+      const price = Object.assign(make('input', '', null, line), { type: 'number', min: 1000, step: 1000, value: q.price });
+      price.setAttribute('aria-label', 'Preço de ' + carName(q.car));
+      const send = async (what) => {
+          try {
+            draw(await devCall('dev_catalog', { p_car: q.car, ...what }));
+            syncWallet();
+          } catch (e) {
+            price.setCustomValidity('Não salvou');
+            price.reportValidity();
+          }
+        },
+        sw = make('button', 'dev-switch', q.listed ? 'Na loja' : 'Escondido', line);
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(q.listed));
+      sw.onclick = () => send({ p_listed: !q.listed });
+      price.oninput = () => price.setCustomValidity('');
+      price.onchange = () => +price.value >= 1000 && send({ p_price: Math.round(+price.value) });
+    }
+  };
+  draw(cars);
+  devCodes(devCard(root), codes);
+  const last = devCard(root, 'Últimas compras');
+  if (!bought.length) make('p', 'info', 'Nada ainda.', last);
+  for (const q of bought) {
+    const line = make('div', 'dev-row', null, last),
+      text = make('span', '', itemName(q.item), line);
+    make('small', '', q.player + ' (' + q.code + ') · ' + q.at + ' · nº ' + q.id, text);
+    make('b', '', q.price ? cashFmt(q.price) : 'painel', line);
+  }
+}
+
+/* ---------- moderar: trapaça, análise e ranking ---------- */
+async function devModerate(root, ready) {
+  const fair_ = await devCall('dev_fair'),
+    data = await devCall('dev_stats'),
+    police = await devCall('dev_police');
+  ready();
+  devFair(devCard(root), fair_);
+  for (const [title, list, cop] of [['Ranking do fugitivo', data.scores], ['Ranking da polícia', police, true]]) {
+    const c = devCard(root, title);
+    if (!list.length) make('p', 'info', 'Nada ainda.', c);
+    list.forEach((s, i) => {
+      const line = make('div', 'dev-row', null, c);
+      make('span', '', i + 1 + 'º ' + s.name, line);
+      make('b', '', devNum(s.score), line);
+      devAsk(line, 'Apagar', async () => {
+        await (cop ? devCall('dev_police', { p_delete: s.id }) : devCall('dev_delete_score', { p_id: s.id }));
+        line.remove();
+      });
+    });
+  }
+  const out = devCard(root, 'Este aparelho');
+  devAsk(out, 'Sair do painel', async () => {
+    await call('dev_logout', { p_key: dev.key }).catch(() => {});
+    try {
+      localStorage.removeItem('fuga-dev');
+    } catch (e) {}
+    location.replace(location.pathname);
+  }, 'ghost');
 }
 
 /* códigos que o jogador resgata nas opções: dinheiro, carro ou os dois */
@@ -109,7 +360,7 @@ function devCodes(root, list) {
   };
   for (const q of list) {
     const line = make('div', 'dev-row', null, root),
-      name = (CARS.find((c) => c.id === q.car) || { name: q.car }).name;
+      name = carName(q.car);
     make('span', '', q.code + ' · ' + [q.money ? cashFmt(q.money) : '', q.car ? name : ''].filter(Boolean).join(' e ') + ' · ' + q.used + ' de ' + q.uses + ' usos · até ' + q.until + (q.over ? ' · encerrado' : ''), line);
     const b = make('button', '', 'Apagar', line);
     b.onclick = async () => {
@@ -172,220 +423,148 @@ function itemName(item) {
   if (LOOKS[kind]) return LOOKS[kind].title + ' ' + (LOOKS[kind].list[a] || [a])[0];
   return 'Liberado: ' + a;
 }
-function devPanel(data) {
-  const root = devFrame('Desenvolvedor');
-  devControls(make('div', '', null, root), data);
-  if (!data) return make('p', 'info', 'Estatísticas indisponíveis: sem conexão.', root);
-  const n = (v) => Number(v).toLocaleString('pt-BR');
-  make('h3', '', 'Estatísticas', root);
-  const tiles = make('div', 'dev-tiles', null, root);
-  for (const [label, value] of [
-    ['Jogadores', n(data.players)],
-    ['Jogadores hoje', n(data.players_today)],
-    ['Jogadores em 7 dias', n(data.players_week)],
-    ['Partidas', n(data.runs)],
-    ['Partidas hoje', n(data.runs_today)],
-    ['Jogando agora (aprox.)', n(data.active)],
-    ['Tempo médio', clock(data.avg_time)],
-    ['Maior fuga', clock(data.max_time)],
-    ['Tempo total jogado', clock(data.total_time)],
-    ['Pontuação média', n(data.avg_score)],
-    ['Maior pontuação', n(data.max_score)],
-    ['Viaturas destruídas', n(data.kills)],
-  ]) {
-    const t = make('div', '', null, tiles);
-    make('b', '', value, t);
-    t.append(label);
-  }
-  const bars = (title, rows, show) => {
-    make('h3', '', title, root);
-    if (!rows.length) make('p', 'info', 'Nada ainda.', root);
-    const max = Math.max(1, ...rows.map((r) => r[1]));
-    for (const r of rows) {
-      const line = make('div', 'dev-row', null, root);
-      line.style.setProperty('--part', (r[1] / max) * 100 + '%');
-      make('span', '', r[0], line);
-      make('b', '', show ? show(r) : n(r[1]), line);
-    }
+/* ---------- testar: garagem, trapaças e a partida ao vivo ---------- */
+const devGroups = new Set(['Trapaças']); // grupos abertos
+function devTest(root) {
+  const redraw = () => {
+    const y = devBox.scrollTop,
+      x = (root.querySelector('.dev-cars') || {}).scrollLeft;
+    root.textContent = '';
+    devTest(root);
+    devBox.scrollTop = y;
+    if (x) root.querySelector('.dev-cars').scrollLeft = x;
   };
-  bars('Últimos 7 dias', data.days, (r) => n(r[1]) + ' partidas · ' + n(r[2]) + ' jogadores');
-  bars(
-    'Carros mais usados',
-    data.cars.map(([id, v]) => [(CARS.find((c) => c.id === id) || { name: id }).name, v]),
-  );
-  bars('Como as partidas terminam', data.reasons);
-  bars('Trapaças barradas', data.blocked);
-
-  devFair(make('div', '', null, root), data.fair);
-  devCodes(make('div', '', null, root), data.codes);
-  make('h3', '', 'Últimas compras', root);
-  if (!data.purchases.length) make('p', 'info', 'Nada ainda.', root);
-  for (const q of data.purchases) {
-    const line = make('div', 'dev-row', null, root);
-    make('span', '', 'nº ' + q.id + ' · ' + q.at + ' · ' + q.player + ' (' + q.code + ') · ' + itemName(q.item), line);
-    make('b', '', q.price ? cashFmt(q.price) : 'painel', line);
-  }
-
-  make('h3', '', 'Ranking', root);
-  if (!data.scores.length) make('p', 'info', 'Nada ainda.', root);
-  for (const s of [...data.scores, ...data.police.map((q) => ({ ...q, police: true }))]) {
-    const line = make('div', 'dev-row', null, root);
-    make('span', '', s.name + (s.police ? ' (polícia)' : ''), line);
-    make('b', '', n(s.score), line);
-    const del = make('button', '', 'Apagar', line);
-    del.onclick = async () => {
-      if (del.textContent === 'Apagar') return (del.textContent = 'Confirmar?');
-      del.disabled = true;
-      try {
-        await (s.police ? devCall('dev_police', { p_delete: s.id }) : devCall('dev_delete_score', { p_id: s.id }));
-        line.remove();
-      } catch (e) {
-        del.disabled = false;
-        del.textContent = 'Falhou';
+  const group = (title, open = devGroups.has(title)) => {
+      const d = make('details', 'dev-card', null, root);
+      d.open = open;
+      make('summary', '', title, d);
+      d.ontoggle = () => devGroups[d.open ? 'add' : 'delete'](title);
+      return make('div', 'dev-btns', null, d);
+    },
+    add = (box, label, fn, on) => {
+      const b = make('button', on ? 'on' : '', label, box);
+      if (on !== undefined) b.setAttribute('aria-pressed', String(Boolean(on)));
+      b.onclick = () => {
+        fn();
+        redraw();
+      };
+      return b;
+    },
+    garage = (fn) => () => {
+      fn();
+      persist();
+      devCall('dev_wallet', { p_device: deviceId(), p_money: save.money, p_owned: save.owned }).catch(() => say('Sem conexão: não salvou'));
+      if (state === 'menu') reset();
+    },
+    live = (fn) => () => {
+      dev.cheated = true;
+      playId = null;
+      fn();
+    },
+    flip = (k) => () => {
+      dev[k] = !dev[k];
+      if (dev[k] && state === 'play') {
+        dev.cheated = true;
+        playId = null;
       }
     };
-  }
-  make('button', 'ghost', 'Sair do modo desenvolvedor', make('p', '', null, root)).onclick = async () => {
-    await call('dev_logout', { p_key: dev.key }).catch(() => {});
-    try {
-      localStorage.removeItem('fuga-dev');
-    } catch (e) {}
-    location.replace(location.pathname);
-  };
-}
+  /* trapaças sempre à mão */
+  const cheats = devCard(root, state === 'play' ? 'Partida · ' + clock(T) : 'Trapaças'),
+    switches = make('div', 'dev-cheats', null, cheats);
+  for (const [k, label] of [['god', 'Imortal'], ['fuel', 'Gasolina infinita'], ['calm', 'Sem polícia']]) add(switches, label, flip(k), dev[k]);
+  make('p', 'info', 'Partida com trapaça não conta no ranking nem dá dinheiro.', cheats);
 
-function devControls(root, data) {
-  const redraw = () => {
-    root.textContent = '';
-    devControls(root, data);
-  };
-  const group = (title) => {
-    make('h3', '', title, root);
-    return make('div', 'dev-btns', null, root);
-  };
-  const add = (box, label, fn, on) => {
-    make('button', 'shop-btn' + (on ? ' on' : ''), label, box).onclick = () => {
-      fn();
+  let box;
+  if (state === 'play') {
+    box = group('Tempo');
+    add(box, '+ 30 s', live(() => ((T += 30), (clock_ += 30))));
+    add(box, '+ 2 min', live(() => (T += 120)));
+    if (!policeMode())
+      for (const [label, at] of [['3:40 Viaturas novas', 218], ['4:50 Night Stalkers', 288], ['5:40 Segurança privada', 340], ['7:00 Inteligência', 418], ['8:00 Força Aérea', 478], ['8:30 Astros 2020', 508], ['11:00 Tudo junto', 658]])
+        add(box, label, live(() => ((T = at), resetWar())));
+    box = group('Lugar');
+    BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
+    if (!policeMode()) {
+      add(box, 'Havana', live(devHavana));
+      add(box, 'Túnel', live(() => trechoDev('tunel')));
+      add(box, 'Ponte', live(() => trechoDev('ponte')));
+    }
+    add(box, 'Rampa na frente', live(() => spawnRamp(P.x + P.vx * 0.9, P.y + P.vy * 0.9, P.vy > 0 ? 1 : -1)));
+    box = group('Polícia');
+    add(box, 'Destruir todas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
+    add(box, 'Bloqueio na rodovia', live(spawnBlock));
+    add(box, 'Helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
+    for (const t of TYPES) add(box, t.name, live(() => spawnCop(t)));
+    box = group('Meu carro agora');
+    if (mySkill()) add(box, 'Recarregar habilidade', live(() => (skillT = 0)));
+    add(box, 'Consertar', live(() => ((P.hp = P.max), (P.flat = 0))));
+    add(box, 'Quase quebrado', live(() => (P.hp = P.max * 0.12)));
+    if (!foot && !policeMode()) add(box, 'Acabar a gasolina', live(() => (P.fuel = 0)));
+    if (foot) add(box, 'Voltar ao carro', live(backToCar));
+    if (!policeMode()) add(box, 'Neutralizar', live(() => foot || ((T = Math.max(T, WAR.stalkers)), war.ns.length || callStalkers(), (war.downAt = T), (P.hp = 0))));
+    box = group('Itens na frente');
+    const names = { G: 'Gasolina', $: 'Malote', N: 'Nitro', E: 'Escudo', '+': 'Reparo', P: 'Pulso', O: 'Óleo', S: 'Spikes (polícia)', B: 'Bloqueio (polícia)', R: 'Reforço (polícia)' };
+    for (const k in ITEMS) add(box, names[k] || k, live(() => boxes.push({ x: P.x + P.vx * 0.6, y: P.y + P.vy * 0.6, k })));
+    box = group('Clima e hora');
+    for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => (startWeather(kind, 60), (sky.hurry = T + 6))), sky.kind === kind);
+    add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60), (sky.hurry = T + 6))), !sky.kind);
+    for (const [label, temp] of [['Calor de 38°', 38], ['Frio', 15]]) add(box, label, live(() => ((outside = { sky: 'limpo', temp, at: performance.now() }), (sky.warm = false), (sky.melt = heat() * 0.5))));
+    add(box, 'Noite', live(() => ((sky.sunset = T), (sky.sunrise = T + 110), (sky.hurry = T + 6))), sky.dark > 0.5);
+    add(box, 'Dia', live(() => ((sky.sunset = T + 90), (sky.sunrise = T + 190), (sky.hurry = T + 6))), sky.dark <= 0.5);
+    return;
+  }
+
+  /* carros em fila, com foto: tocou, usou */
+  const cars = devCard(root, 'Carro'),
+    row = make('div', 'dev-cars', null, cars);
+  for (const c of CARS) {
+    const b = make('button', save.car === c.id ? 'on' : '', null, row),
+      pic = make('canvas', '', null, b);
+    pic.width = 288;
+    pic.height = 156;
+    if (glReady()) pic.getContext('2d').drawImage(carPhoto(c), 0, 0);
+    make('span', '', c.name, b);
+    make('small', '', save.owned[c.id] ? (save.car === c.id ? 'em uso' : 'seu') : c.hidden ? 'escondido' : cashFmt(c.price), b);
+    b.setAttribute('aria-pressed', String(save.car === c.id));
+    b.onclick = () => {
+      garage(() => {
+        save.owned[c.id] = save.owned[c.id] || {};
+        save.car = c.id;
+      })();
       redraw();
     };
-  };
-  const garage = (fn) => () => {
-    fn();
-    persist();
-    devCall('dev_wallet', { p_device: deviceId(), p_money: save.money, p_owned: save.owned }).catch(() => say('Sem conexão: não salvou'));
-    if (state === 'menu') reset();
-  };
-  let box = group('Garagem · ' + cashFmt(save.money));
-  add(box, '+ $ 100 mil', garage(() => (save.money += 1e5)));
-  add(box, '+ $ 1 milhão', garage(() => (save.money += 1e6)));
-  add(box, 'Zerar dinheiro', garage(() => (save.money = 0)));
-  add(
-    box,
-    'Liberar todos os carros',
-    garage(() => {
-      for (const c of CARS) save.owned[c.id] = save.owned[c.id] || {};
-    }),
-  );
-  if (state === 'menu') {
-    add(box, 'Ver entrega do Dragão E9', () => {
-      root.closest('#dev').hidden = true;
-      save.owned.dragao = save.owned.dragao || {};
-      save.car = 'dragao';
-      showReveal();
-    });
-    if (save.owned.dragao)
-      add(
-        box,
-        'Tirar Dragão E9',
-        garage(() => {
-          delete save.owned.dragao;
-          if (save.car === 'dragao') save.car = 'classico';
-        }),
-      );
   }
   const level = (v) =>
     garage(() => {
-      const c = CARS.find((c) => c.id === save.car);
+      const c = CARS.find((q) => q.id === save.car);
       for (const [key] of UPS) save.owned[c.id][key] = v ? c.lim : 0;
     });
-  add(box, 'Liberar visual e personagem', () => {
+  box = make('div', 'dev-btns', null, cars);
+  add(box, 'Melhorias no máximo', level(true));
+  add(box, 'Tirar melhorias', level(false));
+  add(box, 'Liberar todos', garage(() => CARS.forEach((c) => (save.owned[c.id] = save.owned[c.id] || {}))));
+  add(box, 'Ver animação de entrega', () => {
+    if (!save.car || save.car === 'classico') save.car = 'dragao';
+    save.owned[save.car] = save.owned[save.car] || {};
+    devBox.hidden = true;
+    showReveal();
+  });
+
+  const mine = devCard(root, 'Minha carteira · ' + cashFmt(save.money));
+  box = make('div', 'dev-btns', null, mine);
+  add(box, '+ $ 100 mil', garage(() => (save.money += 1e5)));
+  add(box, '+ $ 1 milhão', garage(() => (save.money += 1e6)));
+  add(box, 'Visual e personagem completos', () => {
     save.items = Object.entries(LOOKS).flatMap(([kind, l]) => Object.keys(l.list).map((id) => kind + ':' + id));
     persist();
     save.body = Object.fromEntries(Object.keys(BODY).map((k) => [k, BODY[k].prices.length]));
     devCall('dev_items', { p_device: deviceId() }).catch(() => say('Sem conexão: não salvou'));
   });
-  add(box, 'Melhorias no máximo', level(true));
-  add(box, 'Tirar melhorias', level(false));
-
-  box = group('Carro em uso');
-  for (const c of CARS)
-    add(
-      box,
-      c.name,
-      garage(() => {
-        save.owned[c.id] = save.owned[c.id] || {};
-        save.car = c.id;
-      }),
-      save.car === c.id,
-    );
-
-  box = group('Trapaças');
-  const flip = (k) => () => {
-    dev[k] = !dev[k];
-    if (dev[k] && state === 'play') {
-      dev.cheated = true;
-      playId = null;
-    }
-  };
-  add(box, 'Imortal', flip('god'), dev.god);
-  add(box, 'Gasolina infinita', flip('fuel'), dev.fuel);
-  add(box, 'Sem polícia', flip('calm'), dev.calm);
-
-  if (state !== 'play')
-    return make('p', 'info', 'Durante a partida, abra o botão DEV para mudar tempo, região, polícia e itens.', root);
-  const live = (fn) => () => {
-    dev.cheated = true;
-    playId = null;
-    fn();
-  };
-  box = group('Partida · ' + clock(T));
-  add(box, '+ 30 s', live(() => ((T += 30), (clock_ += 30))));
-  add(box, '+ 2 min', live(() => (T += 120)));
-  add(box, 'Destruir viaturas', live(() => [...cops, ...units].forEach((c) => (c.hp = 0))));
-  add(box, 'Bloqueio na rodovia', live(spawnBlock));
-  if (!foot && !policeMode()) add(box, 'Acabar a gasolina', live(() => (P.fuel = 0)));
-  if (foot) add(box, 'Voltar ao carro', live(backToCar));
-  add(box, 'Rampa na frente', live(() => spawnRamp(P.x + P.vx * 0.9, P.y + P.vy * 0.9, P.vy > 0 ? 1 : -1)));
-  add(box, 'Chamar helicóptero', live(() => ((T = Math.max(T, 111)), (heliT = 0))));
-  if (!policeMode()) {
-    box = group('Força máxima (pula para a hora)');
-    for (const [label, at] of [['3:40 Viaturas novas', 218], ['4:50 Night Stalkers', 288], ['5:40 Segurança privada', 340], ['7:00 Inteligência', 418], ['8:00 Força Aérea', 478], ['8:30 Astros 2020', 508], ['11:00 Tudo junto', 658]]) add(box, label, live(() => ((T = at), resetWar())));
-    add(box, 'Neutralizar o carro', live(() => (foot || ((T = Math.max(T, WAR.stalkers)), war.ns.length || callStalkers(), (war.downAt = T), (P.hp = 0)))));
-  }
-  box = group('Região');
-  BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
-  if (!policeMode()) add(box, 'Havana', live(devHavana));
-  if (!policeMode()) add(box, 'Túnel', live(() => trechoDev('tunel')));
-  if (!policeMode()) add(box, 'Ponte', live(() => trechoDev('ponte')));
-  box = group('Clima e hora');
-  for (const [label, kind] of [['Chuva', 'chuva'], ['Neblina', 'neblina'], ['Nevasca', 'nevasca']]) add(box, label, live(() => (startWeather(kind, 60), (sky.hurry = T + 6))), sky.kind === kind);
-  add(box, 'Céu limpo', live(() => ((sky.kind = ''), (sky.next = T + 60), (sky.hurry = T + 6))), !sky.kind);
-  for (const [label, temp] of [['Calor de 38°', 38], ['Frio', 15]]) add(box, label, live(() => ((outside = { sky: 'limpo', temp, at: performance.now() }), (sky.warm = false), (sky.melt = heat() * 0.5))));
-  add(box, 'Noite', live(() => ((sky.sunset = T), (sky.sunrise = T + 110), (sky.hurry = T + 6))), sky.dark > 0.5);
-  add(box, 'Dia', live(() => ((sky.sunset = T + 90), (sky.sunrise = T + 190), (sky.hurry = T + 6))), sky.dark <= 0.5);
-  box = group('Chamar polícia');
-  for (const t of TYPES)
-    add(
-      box,
-      t.name,
-      live(() => {
-        spawnCop(t);
-      }),
-    );
-  box = group('Soltar item na frente');
-  const names = { G: 'Gasolina', $: 'Malote', N: 'Nitro', E: 'Escudo', '+': 'Reparo', P: 'Pulso', O: 'Óleo', S: 'Spikes (polícia)', B: 'Bloqueio (polícia)', R: 'Reforço (polícia)' };
-  for (const k in ITEMS)
-    add(box, names[k] || k, live(() => boxes.push({ x: P.x + P.vx * 0.6, y: P.y + P.vy * 0.6, k })));
+  devAsk(box, 'Zerar dinheiro', async () => {
+    garage(() => (save.money = 0))();
+    redraw();
+  });
+  make('p', 'info', 'Durante a partida, o botão DEV abre tempo, lugar, polícia, itens e clima.', root);
 }
 
 /* deixa o carro na rodovia, pouco antes da próxima Havana */
@@ -484,19 +663,33 @@ const devRoute = () => {
   devOpen();
 };
 addEventListener('hashchange', devRoute);
-addEventListener('load', async () => {
+/* chave guardada de antes: vale enquanto o servidor aceitar */
+const devBoot = (async () => {
   try {
     dev.key = localStorage.getItem('fuga-dev') || '';
   } catch (e) {}
-  if (location.hash === '#dev') return devRoute();
-  if (!dev.key) return;
-  /* versão antiga guardava a senha: troca pela chave de sessão e apaga a senha */
-  if (!/^[0-9a-f]{64}$/.test(dev.key))
-    await devEnter(dev.key).catch((e) => {
-      if (/^HTTP 4/.test(e.message)) localStorage.removeItem('fuga-dev');
-    });
+  if (!/^[0-9a-f]{64}$/.test(dev.key)) return void (dev.key = '');
   try {
-    await devCall('dev_stats');
+    await devCall('dev_blocked');
     devUnlock();
-  } catch (e) {}
+  } catch (e) {
+    if (/^HTTP 4/.test(e.message)) dev.key = '';
+  }
+})();
+devBoot.then(() => {
+  if (ownerHere) devInvite();
+  devRoute();
 });
+/* sete toques no título das Opções */
+{
+  let taps = 0,
+    last = 0;
+  document.querySelector('#optionsTop h2').addEventListener('click', () => {
+    taps = performance.now() - last < 600 ? taps + 1 : 1;
+    last = performance.now();
+    if (taps < 7) return;
+    taps = 0;
+    $('options').hidden = true;
+    devOpen();
+  });
+}
