@@ -1,7 +1,7 @@
 /* ---------- painel do desenvolvedor ----------
-   A conta do dono entra sozinha: o servidor reconhece a carteira e devolve uma chave de sessão de 7 dias.
-   Em outro aparelho, sete toques no título das Opções (ou #dev no endereço) pedem a senha, que nunca fica guardada */
-const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false, tab: 'testar', invited: false };
+   O botão só aparece na conta do dono, e a senha é pedida toda vez que o jogo é aberto.
+   Quem confere é o servidor; a senha e a chave da sessão nunca ficam guardadas no aparelho */
+const dev = { key: '', god: false, fuel: false, calm: false, cheated: false, ready: false, tab: 'testar' };
 const devBox = document.createElement('div');
 devBox.id = 'dev';
 devBox.hidden = true;
@@ -33,47 +33,65 @@ function devFrame(title) {
   make('button', 'ghost', state === 'play' ? 'Voltar à partida' : 'Fechar', top).onclick = devClose;
   return root;
 }
-function devLogin(message = '') {
-  const root = devFrame('Painel'),
-    form = make('form', '', null, root),
-    input = make('input', '', null, form);
-  input.type = 'password';
-  input.placeholder = 'Senha';
-  input.setAttribute('aria-label', 'Senha');
-  input.autocomplete = 'current-password';
-  make('button', 'shop-btn', 'Entrar', form);
-  make('p', 'info', message, root);
+/* primeira vez: cria a senha. Depois, sempre pede */
+async function devLogin(message = '') {
+  const root = devFrame('Painel');
+  let first = false;
+  if (!message) {
+    make('p', 'info', 'Carregando...', root);
+    try {
+      const st = await call('dev_enter', { p_device: deviceId() });
+      if (devBox.hidden) return;
+      if (!st) return devSay('Este painel é só da conta do dono.');
+      first = st.state === 'nova';
+    } catch (e) {
+      return devSay('Sem conexão com o servidor.');
+    }
+  }
+  devForm(first, message);
+}
+function devSay(text) {
+  make('p', 'info', text, devFrame('Painel'));
+}
+function devForm(first, message) {
+  const root = devFrame(first ? 'Crie sua senha' : 'Painel'),
+    form = make('form', 'dev-pass', null, root),
+    field = (label, auto) => {
+      const l = make('label', '', label, form),
+        e = Object.assign(make('input', '', null, l), { type: 'password', autocomplete: auto, maxLength: 60 });
+      return e;
+    },
+    one = field('Senha', first ? 'new-password' : 'current-password'),
+    two = first ? field('Repita a senha', 'new-password') : null;
+  make('button', 'shop-btn', first ? 'Criar senha e entrar' : 'Entrar', form);
+  const note = make('p', 'info', message || (first ? 'Use pelo menos 8 letras ou números. Não use uma senha de outro lugar.' : ''), root);
+  one.focus();
   form.onsubmit = async (e) => {
     e.preventDefault();
+    if (first && one.value.length < 8) return (note.textContent = 'Muito curta: use pelo menos 8.');
+    if (first && one.value !== two.value) return (note.textContent = 'As duas senhas estão diferentes.');
+    note.textContent = 'Conferindo...';
     try {
-      devKeep(await call('dev_login', { p_key: input.value.trim() }));
+      const st = await call('dev_enter', { p_device: deviceId(), p_pass: one.value, p_new: first });
+      if (st && st.key) {
+        dev.key = st.key;
+        devUnlock();
+        return devOpen();
+      }
+      one.value = '';
+      if (two) two.value = '';
+      note.textContent = !st ? 'Este painel é só da conta do dono.' : st.state === 'espere' ? 'Muitas tentativas. Espere 15 minutos.' : st.state === 'nova' ? 'Crie a senha de novo.' : 'Senha errada.';
     } catch (err) {
-      return devLogin(/^HTTP 4/.test(err.message) ? 'Senha errada.' : 'Sem conexão com o servidor.');
+      note.textContent = 'Sem conexão com o servidor.';
     }
-    devUnlock();
-    devOpen();
   };
 }
-function devKeep(key) {
-  dev.key = key;
-  try {
-    localStorage.setItem('fuga-dev', key);
-  } catch (e) {}
-}
-/* o servidor avisou que esta carteira é do dono */
-async function devInvite() {
-  if (dev.invited) return;
-  dev.invited = true;
-  await devBoot;
-  if (dev.ready) return;
-  try {
-    const key = await call('dev_enter', { p_device: deviceId() });
-    if (!key) return;
-    devKeep(key);
-    devUnlock();
-  } catch (e) {
-    dev.invited = false;
-  }
+/* o servidor avisou que esta carteira é do dono: mostra o botão */
+function devInvite() {
+  if ($('devOpen')) return;
+  const open = make('button', '', 'DEV', document.body);
+  open.id = 'devOpen';
+  open.onclick = devOpen;
 }
 
 /* ---------- abas ---------- */
@@ -81,6 +99,7 @@ const DEV_TABS = {
   testar: ['Testar', devTest],
   numeros: ['Números', devStats],
   jogadores: ['Jogadores', devPlayers],
+  codigos: ['Códigos', devGift],
   loja: ['Loja', devShop],
   moderar: ['Moderar', devModerate],
 };
@@ -99,6 +118,7 @@ async function devShow(tab) {
     b.setAttribute('aria-pressed', String(id === tab));
     b.onclick = () => devShow(id);
   }
+  nav.scrollLeft = nav.querySelector('.on').offsetLeft - nav.clientWidth / 2 + 40;
   devBox.scrollTop = 0;
   if (tab !== 'testar') make('p', 'info', 'Carregando...', body);
   try {
@@ -108,7 +128,7 @@ async function devShow(tab) {
     });
   } catch (e) {
     if (!body.isConnected || dev.tab !== tab) return;
-    if (/^HTTP 40[13]/.test(e.message)) return devLogin('Sua sessão terminou. Entre de novo.');
+    if (/^HTTP 40[13]/.test(e.message)) return (dev.key = ''), devForm(false, 'Sua sessão terminou. Digite a senha de novo.');
     body.textContent = '';
     make('p', 'info', /^HTTP/.test(e.message) ? 'O servidor não aceitou o pedido (' + e.message + ').' : 'Sem conexão com o servidor.', body);
     make('button', 'shop-btn', 'Tentar de novo', body).onclick = () => devShow(tab);
@@ -250,10 +270,9 @@ async function devPlayers(root, ready) {
   show(first);
 }
 
-/* ---------- loja: vitrine, códigos e compras ---------- */
+/* ---------- loja: vitrine e compras ---------- */
 async function devShop(root, ready) {
   const cars = await devCall('dev_catalog'),
-    codes = await devCall('dev_codes'),
     bought = await devCall('dev_purchases');
   ready();
   const shelf = devCard(root, 'Carros na loja'),
@@ -287,7 +306,6 @@ async function devShop(root, ready) {
     }
   };
   draw(cars);
-  devCodes(devCard(root), codes);
   const last = devCard(root, 'Últimas compras');
   if (!bought.length) make('p', 'info', 'Nada ainda.', last);
   for (const q of bought) {
@@ -321,57 +339,90 @@ async function devModerate(root, ready) {
   const out = devCard(root, 'Este aparelho');
   devAsk(out, 'Sair do painel', async () => {
     await call('dev_logout', { p_key: dev.key }).catch(() => {});
-    try {
-      localStorage.removeItem('fuga-dev');
-    } catch (e) {}
-    location.replace(location.pathname);
+    location.reload();
   }, 'ghost');
 }
 
-/* códigos que o jogador resgata nas opções: dinheiro, carro ou os dois */
-function devCodes(root, list) {
-  root.textContent = '';
-  make('h3', '', 'Códigos de resgate', root);
-  const form = make('form', 'dev-code', null, root),
-    field = (label, attrs, tag = 'input') => {
+/* ---------- códigos: você cria, a pessoa digita nas Opções e ganha ---------- */
+async function devGift(root, ready) {
+  const list = await devCall('dev_codes');
+  ready();
+  const card = devCard(root, 'Dar um carro ou dinheiro'),
+    form = make('form', 'dev-code', null, card),
+    pick = { car: '' },
+    row = make('div', 'dev-cars', null, form);
+  for (const c of [{ id: '', name: 'Só dinheiro' }, ...CARS.filter((q) => q.price)]) {
+    const b = make('button', c.id === pick.car ? 'on' : '', null, row);
+    b.type = 'button';
+    if (c.id) {
+      const pic = make('canvas', '', null, b);
+      pic.width = 288;
+      pic.height = 156;
+      if (glReady()) pic.getContext('2d').drawImage(carPhoto(c), 0, 0);
+    } else make('i', '', '$', b);
+    make('span', '', c.name, b);
+    b.onclick = () => {
+      pick.car = c.id;
+      for (const q of row.children) q.classList.toggle('on', q === b);
+      if (c.id && money.value === '50000') money.value = 0;
+      if (!c.id && !+money.value) money.value = 50000;
+    };
+  }
+  const field = (label, attrs) => {
       const l = make('label', '', label, form);
-      return Object.assign(make(tag, '', null, l), attrs);
+      return Object.assign(make('input', '', null, l), attrs);
     },
-    code = field('Código (vazio: eu sorteio um)', { maxLength: 24, autocomplete: 'off', spellcheck: false, placeholder: 'NATAL2026' }),
     money = field('Dinheiro', { type: 'number', min: 0, max: 50000000, value: 50000 }),
-    car = field('Carro', {}, 'select'),
-    uses = field('Quantas pessoas podem usar', { type: 'number', min: 1, max: 100000, value: 10 }),
-    days = field('Vale por quantos dias', { type: 'number', min: 1, max: 3650, value: 30 });
-  make('option', '', 'Nenhum', car).value = '';
-  for (const c of CARS) if (c.price) make('option', '', c.name, car).value = c.id;
+    uses = field('Quantas pessoas podem usar', { type: 'number', min: 1, max: 100000, value: 1 }),
+    days = field('Vale por quantos dias', { type: 'number', min: 1, max: 3650, value: 30 }),
+    code = field('Nome do código (opcional)', { maxLength: 24, autocomplete: 'off', spellcheck: false, placeholder: 'eu sorteio um' });
   make('button', 'shop-btn', 'Criar código', form);
-  const note = make('p', 'info', '', root);
+  const note = make('p', 'info', '', card),
+    fresh = make('div', 'dev-new', null, card),
+    all = devCard(root, 'Códigos criados'),
+    rows = make('div', '', null, all),
+    what = (q) => [q.car ? carName(q.car) : '', q.money ? cashFmt(q.money) : ''].filter(Boolean).join(' e '),
+    draw = (codes) => {
+      rows.textContent = '';
+      if (!codes.length) make('p', 'info', 'Nenhum ainda.', rows);
+      for (const q of codes) {
+        const line = make('div', 'dev-row', null, rows),
+          text = make('span', '', q.code + ' · ' + what(q), line);
+        make('small', '', q.used + ' de ' + q.uses + (q.uses === 1 ? ' uso' : ' usos') + ' · até ' + q.until + (q.over ? ' · encerrado' : ''), text);
+        if (!q.over) make('button', '', 'Copiar', line).onclick = (e) => copyCode(q, e.target);
+        devAsk(line, 'Apagar', async () => draw(await devCall('dev_codes', { p_delete: q.code })));
+      }
+    },
+    copyCode = async (q, b) => {
+      const text = 'Resgate no Fuga na rodovia: ' + what(q) + '!\nCódigo: ' + q.code + '\nDigite em Opções, Resgatar código.\n' + GAME_URL;
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = 'Copiado';
+      } catch (e) {
+        b.textContent = q.code;
+      }
+    };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const text = code.value.replace(/\s/g, '').toUpperCase();
-    if (text && !/^[A-Z0-9-]{4,24}$/.test(text)) return (note.textContent = 'Use de 4 a 24 letras sem acento, números ou hífen.');
-    if (!(+money.value > 0) && !car.value) return (note.textContent = 'Escolha dinheiro, um carro ou os dois.');
+    if (text && !/^[A-Z0-9-]{4,24}$/.test(text)) return (note.textContent = 'No nome, use de 4 a 24 letras sem acento, números ou hífen.');
+    if (!(+money.value > 0) && !pick.car) return (note.textContent = 'Escolha um carro ou um valor em dinheiro.');
     note.textContent = 'Criando...';
+    fresh.textContent = '';
     try {
-      devCodes(root, await devCall('dev_codes', { p_code: text, p_money: Math.round(+money.value), p_car: car.value || null, p_uses: Math.round(+uses.value), p_days: Math.round(+days.value) }));
+      const codes = await devCall('dev_codes', { p_code: text, p_money: Math.round(+money.value), p_car: pick.car || null, p_uses: Math.round(+uses.value), p_days: Math.round(+days.value) });
+      note.textContent = '';
+      code.value = '';
+      draw(codes);
+      /* o mais novo vem primeiro */
+      make('span', '', what(codes[0]), fresh);
+      make('b', '', codes[0].code, fresh);
+      make('button', 'shop-btn', 'Copiar para mandar', fresh).onclick = (ev) => copyCode(codes[0], ev.target);
     } catch (err) {
-      note.textContent = /^HTTP/.test(err.message) ? 'Não deu. Talvez esse código já exista.' : 'Sem conexão.';
+      note.textContent = /^HTTP/.test(err.message) ? 'Não deu. Talvez esse nome já exista.' : 'Sem conexão.';
     }
   };
-  for (const q of list) {
-    const line = make('div', 'dev-row', null, root),
-      name = carName(q.car);
-    make('span', '', q.code + ' · ' + [q.money ? cashFmt(q.money) : '', q.car ? name : ''].filter(Boolean).join(' e ') + ' · ' + q.used + ' de ' + q.uses + ' usos · até ' + q.until + (q.over ? ' · encerrado' : ''), line);
-    const b = make('button', '', 'Apagar', line);
-    b.onclick = async () => {
-      if (b.textContent !== 'Confirmar?') return (b.textContent = 'Confirmar?');
-      try {
-        devCodes(root, await devCall('dev_codes', { p_delete: q.code }));
-      } catch (e) {
-        b.textContent = 'Falhou';
-      }
-    };
-  }
+  draw(list);
 }
 /* suspeitos de trapaça, partidas em análise e apelidos */
 function devFair(root, fair_) {
@@ -614,9 +665,7 @@ function devMove(y) {
 function devUnlock() {
   if (dev.ready) return;
   dev.ready = true;
-  const open = make('button', '', 'DEV', document.body);
-  open.id = 'devOpen';
-  open.onclick = devOpen;
+  devInvite();
 
   const base = { update, reset, over, endPlay };
   update = (dt) => {
@@ -657,39 +706,8 @@ function devUnlock() {
   endPlay = (why) => (dev.cheated ? (playDone = Promise.resolve({ test: true })) : base.endPlay(why));
 }
 
-const devRoute = () => {
-  if (location.hash !== '#dev') return;
-  history.replaceState(null, '', location.pathname);
-  devOpen();
-};
-addEventListener('hashchange', devRoute);
-/* chave guardada de antes: vale enquanto o servidor aceitar */
-const devBoot = (async () => {
-  try {
-    dev.key = localStorage.getItem('fuga-dev') || '';
-  } catch (e) {}
-  if (!/^[0-9a-f]{64}$/.test(dev.key)) return void (dev.key = '');
-  try {
-    await devCall('dev_blocked');
-    devUnlock();
-  } catch (e) {
-    if (/^HTTP 4/.test(e.message)) dev.key = '';
-  }
-})();
-devBoot.then(() => {
-  if (ownerHere) devInvite();
-  devRoute();
-});
-/* sete toques no título das Opções */
-{
-  let taps = 0,
-    last = 0;
-  document.querySelector('#optionsTop h2').addEventListener('click', () => {
-    taps = performance.now() - last < 600 ? taps + 1 : 1;
-    last = performance.now();
-    if (taps < 7) return;
-    taps = 0;
-    $('options').hidden = true;
-    devOpen();
-  });
-}
+/* chaves guardadas por versões antigas não valem mais */
+try {
+  localStorage.removeItem('fuga-dev');
+} catch (e) {}
+if (ownerHere) devInvite();
