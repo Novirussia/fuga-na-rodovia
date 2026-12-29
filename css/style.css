@@ -1671,15 +1671,10 @@ body.town #bPilot {
   color: var(--amber);
   font: 28px/1.15 var(--display);
 }
-#mustUpdate p,
-#mustUpdate li {
+#mustUpdate p {
   margin: 0 0 10px;
   font-size: 16px;
   line-height: 1.45;
-}
-#mustUpdate ol {
-  margin: 0 0 6px;
-  padding-left: 22px;
 }
 #mustUpdate .keep {
   padding: 11px 13px;
@@ -1705,13 +1700,7 @@ body.town #bPilot {
   color: var(--ink);
   font: 18px var(--display);
 }
-#mustUpdate button.ghost {
-  border: 2px solid #fff6;
-  background: none;
-  color: var(--paper);
-  font-size: 15px;
-}
-#mustUpdate button[hidden],
+#mustLink[hidden],
 #mustSteps[hidden] {
   display: none;
 }

@@ -71,8 +71,10 @@ self.addEventListener('message', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  const page = e.request.mode === 'navigate',
-    voice = url.pathname.includes('/voz/');
+  const page = e.request.mode === 'navigate';
+  /* só o jogo abre da cópia guardada; outra página, como a de baixar o aplicativo, vem do site */
+  if (page && !/^(index\.html)?$/.test(url.pathname.slice(new URL(self.registration.scope).pathname.length))) return;
+  const voice = url.pathname.includes('/voz/');
   if (page) e.waitUntil(checkOnce());
   e.respondWith(
     (async () => {

@@ -108,7 +108,8 @@ addEventListener('load', () => {
 /* ---------- atualização obrigatória do aplicativo ----------
    As versões até a 1.2 só abrem o endereço antigo e não sabem abrir o navegador: por isso o link é copiado */
 const APP_MIN = 1.3,
-  APP_LINK = NEW_HOME + 'app';
+  APP_LINK = NEW_HOME + 'app', // curto, para digitar
+  APP_FILE = $('getApp').href; // direto no arquivo: cola e já baixa
 const appIsOld = () => stuck || (window.FugaApp && !(window.FugaApp.version && parseFloat(window.FugaApp.version()) >= APP_MIN));
 async function demandUpdate() {
   if (!MOVING || !appIsOld() || !$('mustUpdate').hidden) return;
@@ -116,16 +117,16 @@ async function demandUpdate() {
   if (!connected || state !== 'menu') return; // sem internet não dá para baixar: joga e atualiza depois
   const opens = Boolean(window.FugaApp && window.FugaApp.browse);
   $('mustLink').textContent = APP_LINK.replace('https://', '');
-  $('mustCopy').textContent = opens ? 'Baixar agora' : 'Copiar o link';
+  $('mustCopy').textContent = opens ? 'Baixar agora' : 'Copiar link do download';
   $('mustSteps').hidden = opens;
   $('mustUpdate').hidden = false;
   $('mustCopy').focus();
 }
 $('mustCopy').onclick = async () => {
-  if (window.FugaApp && window.FugaApp.browse) return window.FugaApp.browse(APP_LINK);
+  if (window.FugaApp && window.FugaApp.browse) return window.FugaApp.browse(APP_FILE);
   let ok = false;
   const box = document.createElement('textarea');
-  box.value = APP_LINK;
+  box.value = APP_FILE;
   box.style.cssText = 'position:fixed;opacity:0';
   document.body.append(box);
   box.select();
@@ -135,27 +136,11 @@ $('mustCopy').onclick = async () => {
   box.remove();
   if (!ok)
     try {
-      await navigator.clipboard.writeText(APP_LINK);
+      await navigator.clipboard.writeText(APP_FILE);
       ok = true;
     } catch (e) {}
-  $('mustCopy').textContent = ok ? 'Copiado! Agora cole no navegador' : 'Digite o endereço no navegador';
-};
-$('mustSend').hidden = !(window.FugaApp && window.FugaApp.share);
-$('mustSend').onclick = () => {
-  const c = document.createElement('canvas'),
-    x = c.getContext('2d');
-  c.width = 900;
-  c.height = 500;
-  x.fillStyle = '#10141d';
-  x.fillRect(0, 0, 900, 500);
-  x.fillStyle = '#ffb224';
-  x.textAlign = 'center';
-  x.font = '700 64px system-ui,sans-serif';
-  x.fillText('Fuga na rodovia 1.3', 450, 220);
-  x.fillStyle = '#fff';
-  x.font = '36px system-ui,sans-serif';
-  x.fillText(APP_LINK.replace('https://', ''), 450, 300);
-  window.FugaApp.share(c.toDataURL('image/png').split(',')[1], 'Baixe a nova versão do Fuga na rodovia: ' + APP_LINK);
+  $('mustLink').hidden = ok;
+  $('mustCopy').textContent = ok ? 'Copiado! Agora cole no Chrome' : 'Digite este endereço no Chrome';
 };
 addEventListener('load', demandUpdate);
 setInterval(demandUpdate, 1500);

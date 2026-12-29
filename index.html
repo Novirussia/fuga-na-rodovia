@@ -72,7 +72,7 @@
       <div id="msg"></div>
       <div id="screen">
         <div id="card">
-          <a class="ghost gold" id="getApp" href="https://fuga-na-rodovia.vercel.app/app" rel="noopener" hidden>Baixar o app</a>
+          <a class="ghost gold" id="getApp" href="https://github.com/Novirussia/fuga-na-rodovia/releases/download/v1.3/Fuga-na-rodovia-1.3.apk" rel="noopener" hidden>Baixar o app</a>
           <h1 id="title">Fuga na<br />rodovia</h1>
           <div id="heroCar"></div>
           <p id="netStatus" class="info" role="status"></p>
@@ -97,16 +97,10 @@
       <div id="mustUpdate" role="dialog" aria-modal="true" aria-labelledby="mustTitle" hidden>
         <div>
           <h2 id="mustTitle">Atualize o aplicativo</h2>
-          <p>Saiu uma versão nova do jogo, e esta foi aposentada. Baixe a nova para continuar jogando. É grátis.</p>
-          <ol id="mustSteps">
-            <li>Toque em <b>Copiar o link</b>.</li>
-            <li>Abra o Chrome, cole em cima, onde fica o endereço, e confirme.</li>
-            <li>Abra o arquivo que baixar e toque em <b>Atualizar</b>.</li>
-          </ol>
-          <p class="keep"><b>Não desinstale este aplicativo.</b> Instale o novo por cima: assim seu dinheiro e seus carros continuam com você.</p>
-          <p id="mustLink"></p>
-          <button id="mustCopy">Copiar o link</button>
-          <button class="ghost" id="mustSend">Mandar o link por mensagem</button>
+          <p id="mustSteps">Toque no botão, cole no Chrome e confirme. O download começa sozinho.</p>
+          <p class="keep"><b>Não desinstale este aplicativo.</b> Instale o novo por cima para não perder seu dinheiro e seus carros.</p>
+          <p id="mustLink" hidden></p>
+          <button id="mustCopy">Copiar link do download</button>
         </div>
       </div>
       <div id="pause" hidden role="dialog" aria-label="Jogo pausado">

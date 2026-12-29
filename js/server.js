@@ -186,7 +186,19 @@ function useNewVersion() {
   if (newVersion && state === 'menu' && !document.hidden && !covered()) location.reload();
 }
 if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker
+    .register('sw.js')
+    .then((r) => r.active && r.update())
+    .catch(() => {});
+  /* quando quem troca é o próprio guardião da cópia, o recado não vem: vale a troca de controle, menos na primeira visita */
+  let hadKeeper = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadKeeper) {
+      newVersion = true;
+      useNewVersion();
+    }
+    hadKeeper = true;
+  });
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data !== 'versao-nova') return;
     newVersion = true;
