@@ -43,7 +43,7 @@ function moveCamera(px, py, now, s) {
     if (arrest) Object.assign(goal, { dist: camDist * 0.19, pitch: 0.42, yaw: 0.55 * Math.sin(arrest.t * 0.35 + 0.4), up: 10 });
   }
   if (!menu) trechoCamera(goal);
-  if (!menu) goal.dist *= 1 - 0.48 * samuel.nap; // chega perto para ver o cochilo
+  if (!menu) goal.dist *= 1 - 0.48 * keeper.nap; // chega perto para ver o cochilo
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;
   camX = px + lookX;
   camY = py + lookY;
@@ -105,7 +105,7 @@ function drawCar(c, model, k, now, fd) {
       recoil: c.recoil,
       plate: (mine && !policeMode()) || (foot && c === foot.car) ? plateMesh(savedName()) : null,
       now,
-      samuel: mine ? samuel : null,
+      keeper: mine ? keeper : null,
     };
   /* sombra de contato, comprida como o carro; some quando ele sai do chão */
   if (gfx.fx && lift < 40) quad(CELL.soft, x, (front + back) / 2 + 0.8, y, ...[ca * c.l * 0.78, 0, sa * c.l * 0.78], ...[-sa * c.w * 0.92, 0, ca * c.w * 0.92], '#000000', 0.62 * (1 - lift / 40), false);

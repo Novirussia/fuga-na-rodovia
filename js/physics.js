@@ -382,7 +382,7 @@ function update(dt) {
   P.shield -= dt;
   P.flat -= dt;
   const { dry, sp, drift } = foot ? walkPlayer(dt, alive) : drivePlayer(dt, alive);
-  updateSamuel(dt, alive);
+  updateKeeper(dt, alive);
 
   if (alive) {
     if (!policeMode() && !foot) {

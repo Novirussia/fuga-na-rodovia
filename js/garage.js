@@ -198,7 +198,7 @@ const CARS = [
     id: 'azulao',
     name: 'Azulão',
     hidden: true, // em teste: ainda não foi para a loja
-    info: 'Compacto de aço com turbo. O Samuel cochila, defende tiro com a mão e o urubu busca gasolina',
+    info: 'Compacto de aço com turbo. O goleiro cochila, defende tiro com a mão, acelera no café e o urubu busca gasolina',
     price: 420000,
     lim: 5,
     base: 42000,

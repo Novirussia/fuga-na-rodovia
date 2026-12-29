@@ -185,6 +185,7 @@ function drawHud(px, py, now) {
   dragonButtons();
   townButtons();
   skillButton();
+  coffeeButton();
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';

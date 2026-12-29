@@ -80,7 +80,7 @@ function reset() {
   resetHands();
   resetDragon();
   resetSkill();
-  resetSamuel();
+  resetKeeper();
   resetGhost();
   resetClown();
   cells.clear();

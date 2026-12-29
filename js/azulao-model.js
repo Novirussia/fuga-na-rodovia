@@ -1,4 +1,4 @@
-/* ---------- Azulão: o carro do Samuel ----------
+/* ---------- Azulão: o carro do goleiro ----------
    Compacto retrô de aço com turbo, urubu na tampa e duas bandeiras. A frente aponta para +x */
 const AZULAO = (() => {
   const BLUE = '#1757dc',
@@ -396,9 +396,23 @@ const AZULAO = (() => {
     draw,
     perch: [-18.6, 15.3],
   });
-  const CALM = { nap: 0, dive: 0, grab: 0, dir: 0, fly: 0 },
+  const putBird = (x, y, z, a, { pitch = 0, roll = 0, look = 0, peck = 0, open = 0, flap = 0, s = 0.98 }) => {
+      const ca = Math.cos(a),
+        sa = Math.sin(a),
+        f = 1.75 + peck * 3.2;
+      put(vulture, x, y, z, a, { s, pitch, roll });
+      put(vultureHead, x + ca * f * s, y + (7.4 - peck * 0.8) * s, z + sa * f * s, a + look, { s, pitch: -peck * 0.75 });
+      if (open > 0.05) for (const side of [-1, 1]) put(wingOpen, x, y + 5.6 * s, z, a, { s, sz: side * open * s, roll: side * flap });
+    },
+    drawBird = (b, now) => {
+      const h = groundAt(b.x, b.y) + b.h;
+      putBird(b.x, h, b.y, b.a, { pitch: -0.35, open: 1, flap: Math.sin(now / 70) * 0.75, s: 1.7 });
+      if (b.can) put(boxMesh.G, b.x, h - 17, b.y, b.a, { s: 0.75 });
+      decal(CELL.soft, b.x, b.y, 24, '#000000', 0.35, false);
+    },
+    CALM = { nap: 0, dive: 0, grab: 0, dir: 0, bird: null },
     ASLEEP = { ...GOLEIRO, top: [...GOLEIRO.top, GOLEIRO.lids] };
-  /* s.rest: parado na tela inicial; s.samuel: o que ele está fazendo durante a fuga (js/azulao.js) */
+  /* s.rest: parado na tela inicial; s.keeper: o que ele está fazendo durante a fuga (js/azulao.js) */
   function draw(model, x, y, z, a, s = {}) {
     putVehicle(model, x, y, z, a, s);
     const { pitch = 0, roll = 0, flash = 0, tint, now = 0 } = s,
@@ -418,7 +432,7 @@ const AZULAO = (() => {
         f = Math.floor(now / quick + i * 3) % FRAMES;
       put(flags[i][f], ...spot(p.x, p.y + p.h - 0.4, p.z), a, { pitch, roll });
     }
-    const q = s.samuel || CALM,
+    const q = s.keeper || CALM,
       nap = q.nap,
       dive = q.dive,
       back = 2.6 * nap, // abre espaço para a cabeça dele
@@ -426,20 +440,10 @@ const AZULAO = (() => {
       /* no cochilo o urubu cutuca o dono: duas bicadas e uma pausa */
       beat = (now / 1000) % 2.6,
       peck = nap * (0.42 + 0.3 * (beat < 1 ? Math.max(0, Math.sin(beat * TAU * 2)) : 0)),
-      /* no voo ele sai por trás, dá a volta e pousa */
-      trip = q.fly > 0 ? 1 - q.fly / 2.6 : 0,
-      far = Math.sin(trip * Math.PI),
-      [vx, vy, vz] = spot(model.perch[0] - back - far * 95, model.perch[1] + far * 26, Math.sin(trip * TAU) * 46),
-      va = a + (trip ? Math.PI * (trip < 0.5 ? 1 : 0) + Math.sin(trip * TAU) * 0.6 : 0),
-      cv = Math.cos(va),
-      sv = Math.sin(va);
-    put(vulture, vx, vy, vz, va, { s: 0.98, pitch: trip ? -0.45 : pitch, roll: trip ? 0 : roll });
-    put(vultureHead, vx + cv * (1.75 + peck * 3.2), vy + 7.4 - peck * 0.8, vz + sv * (1.75 + peck * 3.2), va + look, { s: 0.98, pitch: -peck * 0.75 });
-    const open = Math.max(dive, trip ? 1 : 0);
-    if (open > 0.05) {
-      const flap = trip ? Math.sin(now / 75) * 0.75 : -0.75 + Math.sin(now / 60) * 0.12;
-      for (const side of [-1, 1]) put(wingOpen, vx, vy + 5.6, vz, va, { s: 0.98, sz: side * open, roll: side * flap });
-    }
+      [vx, vy, vz] = spot(model.perch[0] - back, model.perch[1], 0);
+    /* em viagem ele é desenhado onde está de verdade */
+    if (q.bird) drawBird(q.bird, now);
+    else putBird(vx, vy, vz, a, { pitch, roll, look, peck, open: dive, flap: -0.75 + Math.sin(now / 60) * 0.12 });
     if (nap > 0.02) {
       /* apagado: escorrega para fora do teto de barriga para cima, com os braços largados */
       const breath = Math.sin(now / 900) * 0.03,

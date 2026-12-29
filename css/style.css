@@ -1633,6 +1633,55 @@ body.town #bPilot {
   }
 }
 
+/* café do Azulão: fica acima do drift */
+#bCoffee {
+  position: absolute;
+  z-index: 2;
+  right: max(34px, env(safe-area-inset-right, 0px));
+  bottom: 150px;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 3px solid #d9a066;
+  border-radius: 50%;
+  background: #6b3f1d;
+  color: var(--paper);
+  font: 13px/1.2 var(--display);
+  white-space: pre-line;
+  touch-action: none;
+}
+#bCoffee.ok {
+  box-shadow: 0 0 16px #d9a066aa;
+}
+#bCoffee.on {
+  background: #d9a066;
+  color: #2a1608;
+}
+#bCoffee.wait {
+  opacity: 0.6;
+}
+#bCoffee[hidden] {
+  display: none;
+}
+#game:is(.menu, .arrest) > #bCoffee {
+  visibility: hidden;
+}
+body.town #bCoffee {
+  bottom: 246px;
+}
+@media (max-height: 560px) {
+  #bCoffee,
+  body.town #bCoffee {
+    right: calc(max(24px, env(safe-area-inset-right, 0px)) + 204px);
+    bottom: 26px;
+    width: 70px;
+    height: 70px;
+  }
+  body.town #bCoffee {
+    right: calc(max(24px, env(safe-area-inset-right, 0px)) + 290px);
+  }
+}
+
 /* ---------- chegada da carteira no endereço novo ---------- */
 #arriving {
   position: fixed;
