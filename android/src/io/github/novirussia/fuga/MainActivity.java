@@ -23,9 +23,12 @@ import java.io.IOException;
 
 /** Com internet abre a versão mais nova do jogo; sem internet, a cópia que vem dentro do aplicativo. */
 public class MainActivity extends Activity {
-  private static final String HOST = "novirussia.github.io";
-  private static final String BASE = "/fuga-na-rodovia/";
-  private static final String SITE = "https://" + HOST + BASE;
+  private static final String HOST = "fuga-na-rodovia.vercel.app";
+  private static final String BASE = "/";
+  /** Endereço das versões até a 1.2: na primeira vez o jogo abre lá, e a própria página traz a carteira para o novo. */
+  private static final String OLD_HOST = "novirussia.github.io";
+  private static final String OLD_BASE = "/fuga-na-rodovia/";
+  private static final String MOVED = "mudou";
   private WebView web;
   private volatile boolean offline;
 
@@ -38,6 +41,7 @@ public class MainActivity extends Activity {
       p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
       getWindow().setAttributes(p);
     }
+    if (freshInstall()) moved();
     offline = getSystemService(ConnectivityManager.class).getActiveNetwork() == null;
 
     web = new WebView(this);
@@ -53,30 +57,24 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "FugaApp");
     setContentView(web);
     web.requestFocus();
-    web.loadUrl(SITE);
+    web.loadUrl(site());
   }
 
   private class Client extends WebViewClient {
     @Override
     public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl();
-      if ("lightning".equals(u.getScheme()) && r.hasGesture()) {
-        try {
-          startActivity(new Intent(Intent.ACTION_VIEW, u));
-        } catch (android.content.ActivityNotFoundException e) {
-          android.util.Log.w("Fuga", "Nenhuma carteira instalada", e);
-        }
-        return true;
-      }
-      return !(HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith(BASE));
+      if (ours(u) != null) return false;
+      /* créditos, atualização do aplicativo: abre no navegador, só com toque da pessoa */
+      if ("https".equals(u.getScheme()) && r.hasGesture()) open(u.toString());
+      return true;
     }
 
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl();
-      String path = u.getPath();
-      if (!offline || !HOST.equals(u.getHost()) || path == null || !path.startsWith(BASE)) return null;
-      String file = path.substring(BASE.length());
+      String file = ours(u);
+      if (!offline || file == null) return null;
       if (file.isEmpty()) file = "index.html";
       try {
         return new WebResourceResponse(mime(file), "utf-8", getAssets().open("site/" + file));
@@ -89,13 +87,35 @@ public class MainActivity extends Activity {
     public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
       if (r.isForMainFrame() && !offline) {
         offline = true;
-        v.post(() -> v.loadUrl(SITE));
+        v.post(() -> v.loadUrl(site()));
       }
     }
   }
 
   /** O que a página pode pedir ao aparelho: abrir a tela de compartilhar. */
   private class Bridge {
+    /** Avisa a página antiga que este aplicativo já sabe ir para o endereço novo. */
+    @JavascriptInterface
+    public boolean moves() {
+      return true;
+    }
+
+    /** A página nova confirma que a carteira chegou: daqui em diante o jogo já abre direto lá. */
+    @JavascriptInterface
+    public void arrived() {
+      moved();
+    }
+
+    @JavascriptInterface
+    public String version() {
+      return BuildInfo.NAME;
+    }
+
+    @JavascriptInterface
+    public void browse(String url) {
+      if (url != null && (url.startsWith("https://" + HOST + "/") || url.startsWith("https://github.com/Novirussia/"))) runOnUiThread(() -> MainActivity.this.open(url));
+    }
+
     @JavascriptInterface
     public void share(String png, String text) {
       try {
@@ -116,10 +136,51 @@ public class MainActivity extends Activity {
     }
   }
 
+  private String site() {
+    return hasMoved() ? "https://" + HOST + BASE : "https://" + OLD_HOST + OLD_BASE;
+  }
+
+  private boolean hasMoved() {
+    return getPreferences(MODE_PRIVATE).getBoolean(MOVED, false);
+  }
+
+  private void moved() {
+    if (!hasMoved()) getPreferences(MODE_PRIVATE).edit().putBoolean(MOVED, true).apply();
+  }
+
+  /** Instalação do zero não tem carteira antiga para trazer. */
+  private boolean freshInstall() {
+    try {
+      android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+      return p.firstInstallTime == p.lastUpdateTime;
+    } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+      return false;
+    }
+  }
+
+  /** O arquivo pedido, se o endereço é do jogo; senão, nada. */
+  private static String ours(Uri u) {
+    String host = u.getHost(), path = u.getPath();
+    if (!"https".equals(u.getScheme()) || host == null || path == null) return null;
+    if (host.equals(HOST) && path.startsWith(BASE) && !path.startsWith("/app")) return path.substring(BASE.length());
+    if (host.equals(OLD_HOST) && path.startsWith(OLD_BASE)) return path.substring(OLD_BASE.length());
+    return null;
+  }
+
+  private void open(String url) {
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    } catch (android.content.ActivityNotFoundException e) {
+      android.util.Log.w("Fuga", "Nenhum navegador", e);
+    }
+  }
+
   private static String mime(String file) {
     if (file.endsWith(".js")) return "text/javascript";
     if (file.endsWith(".css")) return "text/css";
     if (file.endsWith(".mp3")) return "audio/mpeg";
+    if (file.endsWith(".webp")) return "image/webp";
+    if (file.endsWith(".png")) return "image/png";
     return "text/html";
   }
 
