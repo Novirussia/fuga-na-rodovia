@@ -63,6 +63,7 @@ const LOOKS = {
 /* cores originais de cada carro, trocadas na hora de montar o modelo */
 const FACTORY = {
   classico: { cor: ['#e02a20', '#b81d16'], faixa: ['#fff6e6'] },
+  azulao: { cor: ['#1757dc'], faixa: ['#f6f7f9'] },
   hatch: { cor: ['#35b85a'], faixa: ['#10141d'] },
   rally: { cor: ['#1f5fe0'], faixa: ['#ffd23f'] },
   muscle: { cor: ['#ff9d14'], faixa: ['#10141d'] },

@@ -292,7 +292,7 @@ function roomRender(list) {
     for (let i = 0; i < c.lim; i++) pips.appendChild(document.createElement('i')).className = i < n ? 'on' : '';
   }
   $('roomSkill').hidden = !skill;
-  $('roomSkill').textContent = skill ? '⚡ ' + skill.name + ': ' + skill.info : '';
+  $('roomSkill').textContent = skill ? '⚡ ' + skill.name + ': ' + skill.info + (c.id === 'azulao' ? '. “Jaja, primeiro café.”' : '') : '';
   $('roomPrev').hidden = $('roomNext').hidden = list.length < 2;
   $('roomAlone').hidden = list.length > 1;
   $('roomUse').textContent = used ? 'Em uso' : 'Usar este carro';

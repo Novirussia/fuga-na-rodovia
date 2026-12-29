@@ -382,6 +382,7 @@ function update(dt) {
   P.shield -= dt;
   P.flat -= dt;
   const { dry, sp, drift } = foot ? walkPlayer(dt, alive) : drivePlayer(dt, alive);
+  updateSamuel(dt, alive);
 
   if (alive) {
     if (!policeMode() && !foot) {
@@ -647,8 +648,8 @@ function update(dt) {
         say('MALOTE! + ' + cashFmt(cash));
       } else if (o.k === 'N') {
         if (foot) foot.breath = 1;
-        else P.nitro = 3.5;
-        say(foot ? 'FÔLEGO CHEIO!' : 'NITRO!');
+        else P.nitro = 3.5 * coffee();
+        say(foot ? 'FÔLEGO CHEIO!' : coffee() > 1 ? 'CAFÉ PURO!' : 'NITRO!');
       } else if (o.k === 'E') {
         P.shield = 7;
         say('ESCUDO!');

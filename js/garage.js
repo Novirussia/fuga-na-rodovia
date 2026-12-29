@@ -195,6 +195,23 @@ const CARS = [
     mass: 1.3,
   },
   {
+    id: 'azulao',
+    name: 'Azulão',
+    hidden: true, // em teste: ainda não foi para a loja
+    info: 'Compacto de aço com turbo. O Samuel cochila, defende tiro com a mão e o urubu busca gasolina',
+    price: 420000,
+    lim: 5,
+    base: 42000,
+    model: null, // entra quando js/azulao-model.js carrega
+    l: 52,
+    w: 28,
+    speed: 590,
+    acc: 900,
+    turn: 5.3,
+    hp: 190,
+    mass: 3.4,
+  },
+  {
     id: 'banana',
     name: 'Banana Fórmula',
     info: 'Voa baixo e gruda na curva, mas quebra fácil. A copiloto joga cascas nas viaturas',

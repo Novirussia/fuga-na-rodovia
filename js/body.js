@@ -223,6 +223,7 @@ async function buyBody(k) {
 /* fugitivo com a aparência escolhida e o colete, se tiver */
 function putHero(x, y, z, a, q, o = {}) {
   if (foot && foot.car && foot.car.kind === 'moto') return putZe(x, y, z, a, q, o);
+  if (foot && foot.car && foot.car.kind === 'azulao') return putPerson(GOLEIRO, x, y, z, a, q, { ...o, vest: null });
   putPerson(heroPerson(), x, y, z, a, q, { ...o, vest: bodyLevel('colete') > 0 && vestMesh });
 }
 $('bFire').addEventListener('pointerdown', (e) => {
