@@ -6,7 +6,7 @@ let returned = []; // o que ele agarrou e jogou de volta
 const keeperCar = () => P.kind === 'azulao' && !foot && !policeMode();
 const coffee = () => (keeperCar() ? 1.3 : 1); // o nitro dele é café: dura mais
 function resetKeeper() {
-  Object.assign(keeper, { nap: 0, dive: 0, grab: 0, dir: P.a, bird: null, birdT: 8, coffeeT: 3, idle: 0, napping: false, healed: 0, wait: 0, keep: 0, fed: 0, talkT: 0, was: '', air: false, lv: 1, kills: 0, saves: 0 });
+  Object.assign(keeper, { nap: 0, dive: 0, grab: 0, dir: P.a, bird: null, birdT: 8, coffeeT: 3, taught: false, idle: 0, napping: false, healed: 0, wait: 0, keep: 0, fed: 0, talkT: 0, was: '', air: false, lv: 1, kills: 0, saves: 0 });
   returned = [];
 }
 /* fala dele: nunca passa por cima de um aviso do jogo nem repete em seguida */
@@ -146,7 +146,7 @@ function updateKeeper(dt, alive) {
     else if (!S.napping && S.wait <= 0 && S.idle >= KEEPER.idle) {
       S.napping = true;
       S.healed = 0;
-      say('Zzz...');
+      say('Zzz... COCHILANDO');
     }
     if (S.napping && S.healed < KEEPER.heal && P.hp < P.max && cops.some((c) => Math.hypot(c.x - P.x, c.y - P.y) < 900)) {
       const h = Math.min(KEEPER.rate * dt, KEEPER.heal - S.healed, P.max - P.hp);
@@ -162,6 +162,12 @@ function updateKeeper(dt, alive) {
       thirsty = P.fuel < KEEPER.thirst && S.birdT <= 0;
     if (!S.bird && (owed || thirsty) && !inTown(P)) sendBird();
     if (S.bird) flyBird(dt);
+    /* ensina uma vez por partida, quando o cochilo faria diferença */
+    if (!S.taught && S.wait <= 0 && !S.napping && S.keep <= 0 && T > 6 && P.hp < P.max * 0.75 && msgT <= 0) {
+      S.taught = true;
+      say('SOLTE TUDO por 3 segundos: ele cochila e conserta o carro');
+      msgT = 3.4;
+    }
     /* o que ele tem a dizer */
     if (T > 1.2 && !S.was) keeperSays('Serei o próprio Senna', true);
     if (P.air && !S.air) S.climbed = true;
