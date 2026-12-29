@@ -148,6 +148,7 @@ function drawHud(px, py, now) {
     g.fillRect(0, 0, W, H);
   }
 
+  drawSlow();
   drawAim();
   drawGuardHud();
   drawWarNote(now);
@@ -183,6 +184,7 @@ function drawHud(px, py, now) {
   set('tankLabel', cop ? 'TEMPO ' + Math.max(0, Math.ceil(clock_)) + 's' : foot ? 'FÔLEGO' : P.kind === 'dragao' ? 'BATERIA' : 'GASOLINA', txt);
   dragonButtons();
   townButtons();
+  skillButton();
   set('life', Math.ceil(clamp((P.hp / P.max) * 100, 0, 100)), (e, v) => {
     e.firstChild.style.transform = `scaleX(${v / 100})`;
     e.firstChild.style.background = v < 35 ? '#ff4438' : '#43d17a';

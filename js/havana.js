@@ -546,7 +546,7 @@ function leaveInTown() {
     exitButton();
   });
   addEventListener('keydown', (e) => {
-    if (!e.repeat && e.key.toLowerCase() === 'e' && !/INPUT/.test(e.target.tagName)) exitButton();
+    if (!e.repeat && e.key.toLowerCase() === 'c' && !/INPUT/.test(e.target.tagName)) exitButton();
   });
 }
 function townButtons() {

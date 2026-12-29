@@ -279,6 +279,7 @@ function drivePlayer(dt, alive) {
   P.dryT = dry ? (P.dryT || 0) + dt : 0;
   const push = P.push || 0; // só o carro elétrico acelera a mais
   let max = P.nitro > 0 ? P.vmax * (1.42 + 0.08 * push) : P.vmax * (1 + (DRAGON.boost - 1) * push);
+  if (P.jetT > 0) max *= 1.2;
   if (off) max *= 0.9;
   if (P.flat > 0) max *= 0.66;
   if (P.jam > 0) max *= 0.62;
@@ -455,7 +456,7 @@ function update(dt) {
         dt,
         clamp(diff * 3, -1, 1),
         c.t.acc * boost * pace() * 1.25,
-        c.t.max * pace() * boost * (goal ? clamp(1.15 - Math.abs(diff), 0.34, 1) : Math.abs(diff) > 1.6 ? 0.55 : 1),
+        c.t.max * pace() * boost * (goal ? clamp(1.15 - Math.abs(diff), 0.34, 1) : Math.abs(diff) > 1.6 ? 0.55 : 1) * (P.slowT > 0 ? 0.4 : 1),
         c.t.turn * (goal ? 1.9 : 1),
         (goal ? 8 : Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
@@ -497,7 +498,7 @@ function update(dt) {
     const h = collide(P, c);
     if (h) {
       touching = true;
-      if (h > 80) {
+      if (h > 80 && !(P.ramT > 0)) {
         /* o blindado empurra encostado: conta uma batida de cada vez, e com teto menor */
         const heavy = c.t.mass > 3;
         if (!heavy || T - (c.hitAt ?? -9) > 0.6) {
@@ -513,6 +514,7 @@ function update(dt) {
   if (arrest) updateArrest(dt);
   updateGuns(dt, alive);
   updatePeels(dt, alive);
+  updateSkill(dt, alive);
   updateGuards(dt, alive);
   updateBiker(dt, alive);
   for (const u of units) {

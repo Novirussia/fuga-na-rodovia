@@ -50,7 +50,7 @@ function updateGun(c, list, dt, fire) {
   /* rajada de 14 tiros e pausa para esfriar o cano */
   if (c.gunT > 0) return;
   c.belt = (c.belt || 0) + 1;
-  c.gunT = c.belt % 14 ? 0.1 : 1.3;
+  c.gunT = c.rage > 0 ? 0.045 : c.belt % 14 ? 0.1 : 1.3;
   c.recoil = 1.8;
   const a = c.turret + rnd(-0.045, 0.045),
     x = c.x + Math.cos(c.a) * GUN.x + Math.cos(a) * 24,

@@ -142,7 +142,7 @@ function readPad(now) {
   }
 
   /* menus: A/X ou Start joga, B/círculo volta */
-  if (down(3) && !pad.hop && !cop) hop();
+  if (down(3) && !pad.hop && !cop) hop(), useSkill();
   if (down(4) && !pad.auto && !cop) pilot();
   pad.hop = down(3);
   pad.auto = down(4);

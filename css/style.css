@@ -418,7 +418,7 @@ h1 {
 }
 
 /* o painel só aparece depois que a partida começa */
-#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp, #bGuard, #bExit) {
+#game.menu > :is(#hud, #mute, #zone, #pad, #bDrift, #bBrake, #tools, #bFire, #bGiveUp, #bGuard, #bExit, #bSkill) {
   visibility: hidden;
 }
 
@@ -1080,7 +1080,7 @@ body.cop #tools {
 }
 
 /* ---------- fuga a pé ---------- */
-#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #bGuard, #bExit, #mute) {
+#game.arrest > :is(#zone, #pad, #bDrift, #bFire, #bGiveUp, #bGuard, #bExit, #bSkill, #mute) {
   visibility: hidden;
 }
 #bFire,
@@ -1603,5 +1603,47 @@ body.town #bPilot {
   #bExit {
     right: 226px;
     bottom: 38px;
+  }
+}
+
+/* ---------- habilidade do carro ---------- */
+#bSkill {
+  position: absolute;
+  z-index: 2;
+  right: calc(max(20px, env(safe-area-inset-right, 0px)) + 108px);
+  bottom: 28px;
+  width: 80px;
+  height: 80px;
+  padding: 0;
+  border: 3px solid #b58cff;
+  border-radius: 50%;
+  background: #2a1650cc;
+  color: var(--paper);
+  font: 12px/1.2 var(--display);
+  white-space: pre-line;
+  touch-action: none;
+}
+#bSkill.ready {
+  background: #6a3fd0;
+  box-shadow: 0 0 16px #b58cffaa;
+}
+#bSkill.wait {
+  opacity: 0.6;
+}
+#bSkill[hidden] {
+  display: none;
+}
+.info.skill {
+  color: #c9b0ff;
+}
+@media (max-height: 560px) {
+  #bSkill {
+    bottom: 116px;
+    right: max(30px, env(safe-area-inset-right, 0px));
+    width: 72px;
+    height: 72px;
+  }
+  body.town #bSkill {
+    bottom: 124px;
   }
 }

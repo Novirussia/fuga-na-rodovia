@@ -398,6 +398,7 @@ function renderShop() {
     const t = el('div', '', null, head);
     el('div', 'name', c.name, t);
     el('div', 'info', c.info, t);
+    if (SKILLS[c.id]) el('div', 'info skill', '⚡ ' + SKILLS[c.id].name + ': ' + SKILLS[c.id].info, t);
     const now = stats(c, u || {});
     el('div', 'info', num(now.vmax * 0.4) + ' km/h · Lataria ' + now.hp, t);
     if (!u)

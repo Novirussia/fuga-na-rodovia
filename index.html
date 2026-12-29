@@ -39,6 +39,7 @@
       <button id="bDrift">DRIFT</button>
       <button id="bBrake">FREIO</button>
       <button id="bExit" hidden>DESCER</button>
+      <button id="bSkill" hidden></button>
       <button id="bHop" hidden>SALTO</button>
       <button id="bPilot" hidden>PILOTO</button>
       <button id="bFire" hidden>ATIRAR</button>
@@ -149,7 +150,7 @@
         </div>
         <div id="modes" role="radiogroup" aria-label="Tipo de controle"></div>
         <p class="info" id="padStatus" role="status"></p>
-        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. No modo fugitivo, G chama a segurança privada a partir dos 5 minutos. Com o Dragão E9: seta para cima acelera, E salta e Q liga ou desliga o piloto. A pé: espaço corre, X atira, golpeia, dá soco ou usa o taser e R se rende.</p>
+        <p class="info">No teclado, dirija com as setas ou WASD e faça drift com espaço ou Shift. No modo polícia: F freia, 1 chama reforço, 2 joga spikes e 3 monta o bloqueio. No modo fugitivo, G chama a segurança privada a partir dos 5 minutos. Q usa a habilidade do carro. Em Havana, F freia e C desce ou volta para o carro. Com o Dragão E9: seta para cima acelera, E salta e Q liga ou desliga o piloto. A pé: espaço corre, X atira, golpeia, dá soco ou usa o taser e R se rende.</p>
         <button class="mode" id="voice" role="switch"><b>Voz do rádio da polícia</b><span></span></button>
         <button class="mode" id="ghostOn" role="switch"><b>Carro fantasma</b><span></span></button>
         <form id="codeForm">
@@ -269,6 +270,7 @@
     <script src="js/boxing.js"></script>
     <script src="js/foot.js"></script>
     <script src="js/war.js"></script>
+    <script src="js/skills.js"></script>
     <script src="js/f35.js"></script>
     <script src="js/suspect.js"></script>
     <script src="js/firefight.js"></script>
