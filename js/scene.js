@@ -243,8 +243,8 @@ function drawEffects(px, py, ph, now) {
   for (const o of barriers) put(barrierMesh, o.x, groundAt(o.x, o.y), o.y, o.a);
   for (const o of boxes) {
     const y = groundAt(o.x, o.y),
-      up = 9 + Math.sin(now / 260 + o.x) * 4;
-    put(itemMesh(o.k), o.x, y + up, o.y, now / 900 + o.x, { s: o.k === 'G' && electric() ? 1.6 : 1.15 });
+      up = 9 + Math.sin(now / 260 + o.x - carried[0]) * 4;
+    put(itemMesh(o.k), o.x, y + up, o.y, now / 900 + o.x - carried[0], { s: o.k === 'G' && electric() ? 1.6 : 1.15 });
     decal(CELL.soft, o.x, o.y, 62, itemColor(o.k), 0.55, true);
     decal(CELL.ring, o.x, o.y, 34 + Math.sin(now / 220) * 3, itemColor(o.k), 0.9, false);
     billboard(CELL[o.k === 'G' && electric() ? 'raio' : o.k], o.x, y + up + 50, o.y, 13, '#ffffff', 1, false);
@@ -257,7 +257,7 @@ function drawEffects(px, py, ph, now) {
     (w.model.draw || putVehicle)(w.model, w.x, y + up + (t < 1 ? 8 : 0), w.y, w.a, { roll: t < 1 ? t * TAU : 0, tint: CHAR, now });
     const burn = clamp(w.life - 1.5, 0, 1);
     for (let i = 0; burn > 0 && i < 3; i++) {
-      const q = (now / 520 + i / 3 + w.x) % 1;
+      const q = (now / 520 + i / 3 + Math.abs(w.x - carried[0])) % 1;
       billboard(CELL.smoke, w.x + Math.sin(i * 4) * 8, y + up + 14 + q * 26, w.y + Math.cos(i * 4) * 6, 17 * (1.2 - q), q < 0.4 ? '#ffc04a' : '#ff5a1a', burn * (1 - q), true);
     }
     if (burn) addLight(w.x, y + 30, w.y, 190, '#ff8a3a', burn * 1.6);
@@ -327,9 +327,9 @@ function draw(k, fd, now) {
   drawPeople(k, fd, now);
   if (heli) drawHeli(heli, now);
   drawWar(k, now);
-  drawVillage(now);
+  if (!loop_) drawVillage(now);
   if (state !== 'menu') drawTown(now, fd);
-  if (state !== 'menu') drawTrechos(now, fd, pal);
+  if (state !== 'menu' && !loop_) drawTrechos(now, fd, pal);
   drawGhost(now);
   drawDragon(px, py, ph, now);
   if (!foot) drawSkill(px, py, now);

@@ -91,6 +91,7 @@ function groundAt(x, y) {
 /* ---------- objetos ao lado da pista ---------- */
 const cells = new Map();
 function cell(i) {
+  if (loop_) return loopCell(i);
   let c = cells.get(i);
   if (c) return c;
   c = [];

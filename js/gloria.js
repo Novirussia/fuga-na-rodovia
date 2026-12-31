@@ -5,7 +5,7 @@ const GLORIA_RULES = { stay: 180, prize: 100000, most: [4, 5, 6], every: 2.2, po
 const CAATINGA_CAR = { name: 'Caatinga', at: 1e9, max: 452, acc: 410, turn: 2.95, l: 61, w: 28, mass: 1.9, hp: 170, dmg: 0.6, model: CAATINGA.model, gun: true, hot: true };
 const inGloria = () => Boolean(hunt && hunt.in && town && town.place.force);
 let gloria = null;
-const resetGloria = () => (gloria = { t: 0, on: false, out: 0, from: 0, won: false, owed: 0, gasT: 6, kitT: 20, sent: false, fade: 0, snipers: [], sniperT: 14 });
+const resetGloria = () => (gloria = { t: 0, on: false, out: 0, from: 0, won: false, owed: 0, gasT: 6, kitT: 20, sent: false, snipers: [], sniperT: 14 });
 const gloriaClosed = () => inGloria() && gloria && !gloria.won;
 /* o relógio que vale para o prêmio é o do servidor */
 function gloriaCall(name) {
@@ -37,7 +37,7 @@ function enterGloria() {
 function winGloria() {
   gloria.won = true;
   gloria.owed = Math.min(GLORIA_RULES.points, Math.max(0, Math.floor(score - gloria.from)));
-  say('3 MINUTOS! SAÍDAS ABERTAS');
+  say('3 MINUTOS! PONTOS EM DOBRO');
   [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.16, i * 0.09, 0.05, 'triangle'));
   for (let i = 0; i < 40; i++) part(1, P.x, P.y, rnd(-320, 320), rnd(-320, 320), rnd(0.6, 1.2), 3, ['#ffd23f', '#43d17a', '#ff4f5e', '#3fb8ff'][i % 4]);
   gloriaCall('gloria_win')
@@ -55,7 +55,7 @@ function updateGloria(dt, alive) {
   /* viatura que não é dali vai embora assim que sai da tela; a Caatinga não passa da entrada */
   for (const c of cops) if (c.t.hot && !inGloria()) c.quit = true;
   if (cops.some((c) => c.quit)) cops = cops.filter((c) => !c.quit || onScreen(c.x, c.y, 40));
-  if (!alive) return void (gloria.fade = 0);
+  if (!alive) return;
   /* os pontos em dobro entram aos poucos no placar */
   if (gloria.owed > 0) {
     const k = Math.min(gloria.owed, Math.ceil(dt * 1500));
@@ -64,7 +64,6 @@ function updateGloria(dt, alive) {
   }
   if (!inGloria()) {
     /* uma escapada curta não zera a contagem */
-    gloria.fade = 0;
     if (gloria.on && (gloria.out += dt) > 4) {
       gloria.on = false;
       if (!gloria.won) say('VOCÊ SAIU DE GLÓRIA');
@@ -80,7 +79,7 @@ function updateGloria(dt, alive) {
   sky.next = Math.max(sky.next, T + 15);
   for (const k of ['rain', 'fog', 'storm', 'dark']) sky[k] *= Math.exp(-1.4 * dt);
   heli = null;
-  gloriaLoop(dt);
+  loopTown();
   if (!arrest) updateSnipers(dt);
   if (!gloria.won && gloria.t >= GLORIA_RULES.stay) winGloria();
   /* três minutos gastam mais de um tanque: gasolina e conserto aparecem nas ruas */
@@ -97,72 +96,103 @@ function updateGloria(dt, alive) {
   }
 }
 /* ---------- a cidade não tem fim ----------
-   Enquanto ela está fechada, quem chega na ponta de uma rua entra pelo outro lado da cidade, na rua mais parecida, no mesmo embalo */
-const gloriaEnds = (() => {
-  const [V0, V1, , U1] = GLORIA.size,
-    wide = U1 - GLORIA.size[2],
-    rim = 153,
-    out = { left: [], right: [], up: [], down: [] };
-  for (const s of PLACES.gloria.map.streets)
-    for (const [a, b] of [[s.pts[0], s.pts[1]], [s.pts[s.pts.length - 1], s.pts[s.pts.length - 2]]]) {
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        end = { x: a[0], y: a[1], dx: (b[0] - a[0]) / len, dy: (b[1] - a[1]) / len, half: s.half },
-        side = a[0] < 25 ? 'left' : a[0] > wide - rim - 25 ? 'right' : a[1] < V0 + rim + 25 ? 'up' : a[1] > V1 - rim - 25 ? 'down' : '';
-      if (side && !out[side].some((q) => Math.hypot(q.x - end.x, q.y - end.y) < 60)) out[side].push(end);
-    }
-  return out;
-})();
-const ACROSS = { left: 'right', right: 'left', up: 'down', down: 'up' };
-function gloriaLoop(dt) {
-  gloria.fade = Math.max(0, gloria.fade - dt * 2.6);
-  if (!gloriaClosed()) return;
-  const [u, v] = toTown(town, P.x, P.y);
-  if (foot) {
-    if (u < 14) P.x += (14 - u) * town.side; // a pé ninguém sai
-    return;
+   Enquanto ela está fechada, o mapa se repete dos quatro lados: passou da avenida de contorno, é Glória de novo.
+   A troca liga e desliga só quando as bordas estão fora da tela, e a volta é uma soma exata: nada muda na imagem */
+function loopTown() {
+  if (!town || !town.place.loop) return;
+  const [w, h] = town.place.loop,
+    [u, v] = toTown(town, P.x, P.y),
+    wide = clamp(W / zoom / 2 + 260, 700, w * 0.4),
+    /* a câmera vê mais longe para cima do que para baixo; com a cidade girada, inverte */
+    far = clamp(H / zoom / 2 + 420, 850, h * 0.4),
+    near = far * 0.72,
+    [up, down] = town.side > 0 ? [far, near] : [near, far],
+    deep = u > wide && u < w - wide && v > TV0 + up && v < TV1 - down;
+  if (!loop_ && deep && !gloria.won) {
+    loop_ = [w, h];
+    town.flat0 = town.flat;
+    town.flat = [-1e7, -1e7, 1e7, 1e7];
+    boxes = boxes.filter((o) => toTown(town, o.x, o.y)[0] > 0);
+    units = [];
+    barriers = [];
+    loopCells.clear();
+    nextBox = Math.min(nextBox, P.y - 500);
+  } else if (loop_ && deep && gloria.won) {
+    loop_ = null;
+    town.flat = town.flat0;
+    cells.clear();
+    nextBox = P.y - 600;
+    nextGas = P.y - 2600;
+    say('SAÍDAS ABERTAS');
   }
-  const vu = P.vx * town.side,
-    vv = P.vy * town.side;
-  for (const side in gloriaEnds)
-    for (const e of gloriaEnds[side]) {
-      const deep = (u - e.x) * e.dx + (v - e.y) * e.dy, // quanto falta para a ponta
-        off = Math.abs((v - e.y) * e.dx - (u - e.x) * e.dy);
-      if (off > e.half + 30 || deep > 190 || deep < -120) continue;
-      const going = -(vu * e.dx + vv * e.dy);
-      if (going < 20) continue;
-      /* a poeira sobe antes de a rua acabar: por isso a passagem não dá tranco */
-      gloria.fade = Math.max(gloria.fade, clamp((190 - deep) / 120, 0, 1));
-      if (deep > 70) continue;
-      const list = gloriaEnds[ACROSS[side]],
-        key = side === 'left' || side === 'right' ? 'y' : 'x',
-        size = key === 'y' ? [GLORIA.size[0], GLORIA.size[1]] : [0, GLORIA.size[3] - GLORIA.size[2]],
-        to = list.reduce((p, q) => (Math.abs(q[key] - e[key]) < Math.abs(p[key] - e[key]) ? q : p));
-      return jumpAcross(to, going, size);
+  if (!loop_) return;
+  const dx = (wrapTo(u, 0, w) - u) * town.side,
+    dy = (wrapTo(v, TV0, h) - v) * town.side;
+  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) carryAll(dx, dy);
+  /* quem ficou para trás aparece na cópia mais perto de você */
+  for (const list of [cops, boxes, officers, wrecks, guards, guardMen])
+    for (const o of list) {
+      const ox = nearU(o.x - P.x) - (o.x - P.x),
+        oy = nearV(o.y - P.y) - (o.y - P.y);
+      if (Math.abs(ox) < 1 && Math.abs(oy) < 1) continue;
+      carry(o, ox, oy);
+      o.way = o.patrol = null;
     }
+  if (foot && foot.car) carry(foot.car, nearU(foot.car.x - P.x) - (foot.car.x - P.x), nearV(foot.car.y - P.y) - (foot.car.y - P.y));
 }
-function jumpAcross(to, speed) {
-  const [x, y] = fromTown(town, to.x + to.dx * 105, to.y + to.dy * 105),
-    a = Math.atan2(to.dy * town.side, to.dx * town.side),
-    v = Math.max(speed, 260);
-  P.x = P.px = x;
-  P.y = P.py = y;
-  P.a = P.pa = a;
-  P.guide = undefined;
-  P.vx = Math.cos(a) * v;
-  P.vy = Math.sin(a) * v;
-  camX = x;
-  camY = y;
-  lookX = lookY = 0;
-  gloria.fade = 1;
-  shots = [];
-  skids.length = 0;
-  gloria.snipers = [];
-  hunt.flow = null;
-  hunt.last = { x, y };
-  P.way = null;
-  /* quem vinha atrás dá a volta e reaparece por perto */
-  for (const c of cops) placeInTown(c);
-  for (const o of officers) o.leave = true;
+function carry(o, dx, dy) {
+  for (const k of ['x', 'px', 'tx', 'ox']) if (typeof o[k] === 'number') o[k] += dx;
+  for (const k of ['y', 'py', 'ty', 'oy']) if (typeof o[k] === 'number') o[k] += dy;
+  if (Array.isArray(o.way)) o.way = [o.way[0] + dx, o.way[1] + dy];
+  if (o.patrol) (o.patrol.x += dx), (o.patrol.y += dy);
+}
+/* todo mundo anda junto a mesma distância */
+function carryAll(dx, dy) {
+  const all = new Set([P, foot && foot.car, hunt.last, keeper && keeper.bird, ...[cops, units, allies, runners, officers, guards, guardMen, boxes, shots, parts, skids, wrecks, oils, strips, barriers, peels, gloria.snipers].flat()]);
+  for (const o of all) if (o) carry(o, dx, dy);
+  camX += dx;
+  camY += dy;
+  carried[0] += dx;
+  carried[1] += dy;
+  nextBox += dy;
+  nextGas += dy;
+  if (season && season.carry) season.carry(dx, dy);
+}
+/* postes, carros parados e árvores: os da cidade e as cópias do outro lado da borda */
+const loopCells = new Map();
+function loopCell(i) {
+  const [w, h] = loop_,
+    [u] = toTown(town, P.x, P.y),
+    half = u > w / 2 ? 1 : 0,
+    key = i * 2 + half,
+    old = loopCells.get(key);
+  if (old) return old;
+  const base = townProps(town),
+    turn = Math.round(h / 150),
+    out = [];
+  for (const n of [-turn, 0, turn])
+    for (const o of base.get(i + n) || []) {
+      const [q] = toTown(town, o.x, o.y),
+        far = half ? (q < w * 0.3 ? w : 0) : q > w * 0.7 ? -w : 0;
+      if (!n && !far) {
+        out.push(o);
+        continue;
+      }
+      const copy = Object.create(o, { x: { value: o.x + far * town.side }, y: { value: o.y - n * 150 } });
+      for (const k of ['gone', 'fall', 'push']) Object.defineProperty(copy, k, { get: () => o[k], set: (v) => (o[k] = v) });
+      out.push(copy);
+    }
+  loopCells.set(key, out);
+  if (loopCells.size > 160) loopCells.clear();
+  return out;
+}
+function drawLoopLines(t, mesh, yaw, reach) {
+  const [w, h] = loop_;
+  for (const i of [-1, 0, 1])
+    for (const j of [-1, 0, 1]) {
+      const [u, v] = toTown(t, camX - i * w * t.side, camY - j * h * t.side);
+      if (u > -reach && u < w + reach && v > TV0 - reach && v < TV1 + reach) put(mesh, t.X + i * w * t.side, 0, t.Y + j * h * t.side, yaw);
+    }
 }
 
 /* ---------- atirador de elite ----------
@@ -172,12 +202,12 @@ function addSniper() {
   const [pu, pv] = toTown(town, P.x, P.y),
     spots = [];
   for (const b of town.place.look.blocks) {
-    if (Math.abs(b.x - pu) > 700 || Math.abs(b.y - pv) > 700) continue;
+    if (Math.abs(nearU(b.x - pu)) > 700 || Math.abs(nearV(b.y - pv)) > 700) continue;
     for (const h of b.homes) {
       const x = (h.x0 + h.x1) / 2,
         y = (h.y0 + h.y1) / 2,
-        d = Math.hypot(x - pu, y - pv),
-        [wx, wy] = fromTown(town, x, y);
+        d = Math.hypot(nearU(x - pu), nearV(y - pv)),
+        [wx, wy] = nearMe(x, y);
       if (d > 170 && d < 420 && onScreen(wx, wy, -30)) spots.push([wx, wy, Math.min(h.top, 60)]);
     }
   }
@@ -243,10 +273,6 @@ function drawSnipers(now) {
 }
 /* quanto falta, no alto da tela */
 function drawGloriaHud() {
-  if (gloria && gloria.fade > 0 && state === 'play') {
-    g.fillStyle = `rgba(214,184,136,${(gloria.fade * 0.98).toFixed(3)})`;
-    g.fillRect(0, 0, W, H);
-  }
   if (!gloriaClosed() || arrest || state !== 'play') return;
   const s = Math.max(0, Math.ceil(GLORIA_RULES.stay - gloria.t)),
     text = 'AGUENTE ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + '  •  $ 100 MIL',

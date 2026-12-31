@@ -346,6 +346,7 @@ const bunting = new Mesh((m) => {
 {
   const G = PLACES.gloria,
     marks = GLORIA.marks.map(([kind, v, u, w, h]) => ({ kind, x: u - GLORIA.size[2], y: v, w, h }));
+  /* a avenida de contorno não existe no mapa: ela fecha a volta na cidade */
   Object.assign(G, { floors: gloriaFloors, kerb: 1.2, kerbCol: '#cfc2a4', trees: 9 });
   const blocks = townBlocksOf(G, raiseCasa);
   for (const k of marks) {

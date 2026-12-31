@@ -422,7 +422,7 @@ function townLight(pal) {
   if (!t) return pal;
   const [u, v] = toTown(t, camX, camY),
     CARIBE = t.place.look.light,
-    k = clamp((u + 500) / 420, 0, 1) * clamp((v - TV0 + 420) / 420, 0, 1) * clamp((TV1 + 420 - v) / 420, 0, 1);
+    k = loop_ ? 1 : clamp((u + 500) / 420, 0, 1) * clamp((v - TV0 + 420) / 420, 0, 1) * clamp((TV1 + 420 - v) / 420, 0, 1);
   if (k <= 0) return pal;
   /* em Glória é sempre fim de tarde, com o sol do sertão */
   if (t.place.force) pal.night *= 1 - k;
@@ -438,10 +438,12 @@ function townLight(pal) {
 }
 /* prédio entre a câmera e você abaixa, para o carro nunca sumir atrás dele */
 function liftView(t, fd) {
-  const [px, py] = toTown(t, P.x, P.y),
+  const [px0, py0] = toTown(t, P.x, P.y),
     way = t.side, // para onde fica a câmera, nas medidas da cidade
     slope = Math.tan(cam.pitch);
   for (const [i, b] of t.place.look.blocks.entries()) {
+    const px = b.x + nearU(px0 - b.x),
+      py = b.y + nearV(py0 - b.y);
     let low = t.ruins && t.ruins.has(i) ? 0.2 : 1; // escombro
     if (Math.abs(b.x - px) < b.r + 40 && Math.abs(b.y - py) < b.r + 190)
       for (const h of b.homes)
@@ -460,23 +462,33 @@ function drawTown(now, fd) {
   const L = t.place.look;
   sheets[t.place.id] ||= texture(L.facades(), gl.CLAMP_TO_EDGE);
   const reach = cam.range + 260,
+    /* na cidade que se repete, vale a cópia mais perto da câmera */
+    seen = (x, y) => [camX + nearU(x - camX), camY + nearV(y - camY)],
     yaw = t.side > 0 ? 0 : Math.PI;
   for (const [i, b] of L.blocks.entries()) {
-    const [x, y] = fromTown(t, b.x, b.y),
+    const [x, y] = seen(...fromTown(t, b.x, b.y)),
       ruin = t.ruins && t.ruins.has(i);
     if (Math.abs(x - camX) < reach + b.r && Math.abs(y - camY) < reach + b.r) put(b.mesh, x, 0, y, yaw, b.sy < 0.99 || ruin ? { sy: b.sy, tint: ruin ? [0.3, 0.27, 0.25] : undefined } : undefined);
   }
   liftView(t, fd);
   const [u] = toTown(t, camX, camY);
-  if (u > -reach) {
+  if (loop_) drawLoopLines(t, L.lines, yaw, reach);
+  else if (u > -reach) {
     put(L.lines, t.X, 0, t.Y, yaw);
     if (townMap.coast.length) put(seaWall, t.X, 0, t.Y, yaw);
   }
   drawRuins(t, now, reach);
   if (t.place.force) drawSnipers(now);
   townProps(t);
-  for (const o of t.over || []) if (Math.abs(o.x - camX) < reach && Math.abs(o.y - camY) < reach) put(bunting, o.x, 0, o.y, o.yaw, { sz: o.s });
-  for (const s of t.signs) if (Math.abs(s.x - camX) < reach && Math.abs(s.y - camY) < reach) put(townPanel([[s.name, 1.5]], '#15479c', 30), s.x, 0, s.y);
+  for (const o of t.over || []) {
+    const [x, y] = seen(o.x, o.y);
+    if (Math.abs(x - camX) < reach && Math.abs(y - camY) < reach) put(bunting, x, 0, y, o.yaw, { sz: o.s });
+  }
+  for (const s of t.signs) {
+    const [x, y] = seen(s.x, s.y);
+    if (Math.abs(x - camX) < reach && Math.abs(y - camY) < reach) put(townPanel([[s.name, 1.5]], '#15479c', 30), x, 0, y);
+  }
+  if (loop_) return;
   /* placas verdes na rodovia: uma antes e outra em cada entrada */
   for (const y of [t.south + 1250, t.south + 420])
     if (Math.abs(y - camY) < reach + 200) {
@@ -490,6 +502,7 @@ function useTown(G) {
   const t = townAt(origin.z);
   gl.uniform4f(G.uTown, t ? t.X : 0, t ? t.Y : 0, t ? t.side : 1, t && townField ? 1 : 0);
   gl.uniform1i(G.uTownMap, 3);
+  gl.uniform3f(G.uLoop, ...(loop_ || [1, 1]), loop_ ? 1 : 0);
   if (!t || !townField) return;
   if (!townField.tex) {
     townField.tex = texture(townField.px, gl.CLAMP_TO_EDGE);

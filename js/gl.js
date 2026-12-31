@@ -460,7 +460,7 @@ void main(){
   RELIEF +
     LIGHTING +
     `uniform vec3 uGround,uSpeck,uEdge,uRoad;uniform float uSnow,uWet,uMelt,uTime;uniform vec3 uThaw;
-uniform vec4 uTown,uTownBox;uniform float uWays[16];uniform sampler2D uTownMap;
+uniform vec4 uTown,uTownBox;uniform vec3 uLoop;uniform float uWays[16];uniform sampler2D uTownMap;
 in vec3 vW;in vec2 vP;out vec4 o;
 float pool0(vec2 t){return uWet<.01?0.:uWet*smoothstep(.5,.6,texture(uNoise,t/512.+vec2(.37,.61)).r+texture(uNoise,t/128.).r*.1-.03);}
 float onRoad0(float e){return 1.-smoothstep(HALF-2.,HALF+2.,e);}
@@ -507,15 +507,19 @@ void main(){
   vec3 c=mix(mix(land,kerb,onKerb),road,onRoad);
   /* Havana: asfalto, calçada, quintal, gramado e mar vêm do mapa de distâncias */
   if(uTown.w>.5){
-    vec2 q=(vP-uTown.xy)*uTown.z,k=(q-uTownBox.xy)/uTownBox.zw;
+    vec2 q=(vP-uTown.xy)*uTown.z;
+    /* cidade sem fim: o mesmo mapa se repete dos dois lados, por cima da rodovia */
+    if(uLoop.z>.5)q=vec2(mod(q.x,uLoop.x),uTownBox.y+900.+mod(q.y-uTownBox.y-900.,uLoop.y));
+    vec2 k=(q-uTownBox.xy)/uTownBox.zw;
     if(k.y>0.&&k.y<1.&&q.x>-1500.&&q.x*uTown.z>-1e6){
       vec4 m=(textureLod(uTownMap,k,0.)*255.-128.)/1.6;
       if(k.x<0.)m=vec4(79.);
       float ways=1e6;
       for(int i=0;i<16;i++)ways=min(ways,abs(q.y-uWays[i])-42.);
-      bool link=q.x<60.&&e>HALF-3.&&d*uTown.z>0.;
+      bool link=uLoop.z<.5&&q.x<60.&&e>HALF-3.&&d*uTown.z>0.;
       if(link)m.r=min(m.r,max(ways,q.x-60.));
       float in_=smoothstep(-34.,-26.,q.x)*smoothstep(0.,8.,q.y-uTownBox.y-900.+4.)*smoothstep(0.,8.,uTownBox.y+uTownBox.w-900.+4.-q.y);
+      if(uLoop.z>.5)in_=1.;
       float w=.7+aa*.5,grain=.8+.3*b.r;
       vec2 slab=abs(fract(q/13.)-.5);
       vec3 pave=vec3(.47,.42,.34)*grain*(1.-.22*smoothstep(.46,.49,max(slab.x,slab.y)));
@@ -526,7 +530,7 @@ void main(){
       float street=1.-smoothstep(-w,w,m.r),rim=(1.-smoothstep(3.-w,3.+w,m.r))*(1.-street);
       t2=mix(t2,vec3(.62,.59,.52),rim);
       t2=mix(t2,tar*(1.-.2*smoothstep(-9.,-1.,m.r)),street);
-      float off2=link&&ways<4.?1.:step(HALF+10.,e);
+      float off2=uLoop.z>.5||(link&&ways<4.)?1.:step(HALF+10.,e);
       float g2=mix(.03+uWet*.12,.1+uWet*.3+pool*.5,street);
       vec3 n2=normalize(vec3(a.g-.5,0.,a.b-.5)*.12+vec3(b.g-.5,0.,b.b-.5)*.16+vec3(0.,1.,0.));
       float sea=1.-smoothstep(-1.,1.,m.b);
@@ -965,6 +969,7 @@ function ribbon(x1, z1, x2, z2, w, col, a, glow, y1 = groundAt(x1, z1) + 1, y2 =
 /* ---------- quadro ---------- */
 const lights = [];
 const addLight = (x, y, z, r, col, power) => lights.push({ x, y, z, r, c: rgb(col), power });
+const carried = [0, 0]; // quanto o mundo já andou ao dar a volta na cidade: a textura do chão não pula
 const tileOf = (v) => v - Math.floor(v / 460800) * 460800; // múltiplo de todas as medidas de ruído
 function setLighting({ u }, env, eye, shadowMat, beam) {
   gl.uniform3fv(u.uSun, env.dir);
@@ -984,7 +989,7 @@ function setLighting({ u }, env, eye, shadowMat, beam) {
     gl.uniform4f(u.uFlat, ...(t ? t.flat : [1e7, 1e7, 1e7, 1e7]));
   }
   if (u.uTrecho) gl.uniform4f(u.uTrecho, ...trechoUniform(origin.z));
-  gl.uniform2f(u.uTile, tileOf(origin.x), tileOf(origin.z));
+  gl.uniform2f(u.uTile, tileOf(origin.x - carried[0]), tileOf(origin.z - carried[1]));
   const near = lights
     .sort((a, b) => Math.hypot(a.x - origin.x, a.z - origin.z) - Math.hypot(b.x - origin.x, b.z - origin.z))
     .slice(0, MAX_LIGHTS);

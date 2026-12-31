@@ -615,7 +615,7 @@ function update(dt) {
         sparks(P.x, P.y, 7);
         bulletHit();
         if (s.ns) war.downAt = T;
-        hurt(s.ns ? 3.2 + 0.3 * warHeat() : (s.hot ? 2.7 : 1.8) * harm(), 'tiro');
+        hurt(s.ns ? 3.2 + 0.3 * warHeat() : (s.hot ? 1.9 : 1.8) * harm(), 'tiro');
       }
     }
   }

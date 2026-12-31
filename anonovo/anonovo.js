@@ -251,9 +251,9 @@ function newYear() {
       top = Math.min(cam.dist * 0.45, 380),
       fit = (v, m) => ((v % m) + m) % m;
     for (let i = 0; i < n; i++) {
-      const x = camX - R + fit(hash(i, 1) * R * 2 + Math.sin(now / 700 + i) * 18 - camX, R * 2),
+      const x = camX - R + fit(hash(i, 1) * R * 2 + Math.sin(now / 700 + i) * 18 - camX + carried[0], R * 2),
         h = fit(hash(i, 3) * top - (now / 1000) * (26 + hash(i, 7) * 26), top),
-        z = camY - R + fit(hash(i, 2) * R * 2 - camY, R * 2);
+        z = camY - R + fit(hash(i, 2) * R * 2 - camY + carried[1], R * 2);
       if (Math.hypot(x - camX - cam.eye[0], h - cam.eye[1], z - camY - cam.eye[2]) < 170) continue; // colado na câmera vira um borrão
       billboard(
         CELL.solid,
@@ -290,6 +290,9 @@ function newYear() {
       for (let i = shells.length - 1; i >= 0; i--) if (!drawShell(shells[i], now)) shells.splice(i, 1);
       if (partying()) confetti(now, gfx.fx ? 170 : 60);
       else if (!snowy && gfx.fx) confetti(now, 34);
+    },
+    carry(dx, dy) {
+      for (const f of shells) (f.x += dx), (f.z += dy);
     },
     /* no início a câmera baixa um pouco e deixa o céu aparecer */
     camera(goal) {

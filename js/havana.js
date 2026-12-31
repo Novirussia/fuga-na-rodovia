@@ -4,6 +4,12 @@
    (js/havana-data.js). Entra quem quiser: as esquinas escondem o carro e a polícia precisa procurar */
 const TOWN = { gap: 190, cell: 10, hide: 6, calm: 13, stay: 70, prizes: 2, view: 640 };
 /* medidas da cidade: x cresce para o mar, y acompanha a rodovia */
+/* cidade que se repete: enquanto "loop_" vale, passar da borda é entrar na mesma cidade de novo, sem emenda */
+let loop_ = null;
+const around = (d, size) => d - size * Math.round(d / size), // caminho mais curto dando a volta
+  wrapTo = (v, from, size) => from + (((v - from) % size) + size) % size,
+  nearU = (d) => (loop_ ? around(d, loop_[0]) : d),
+  nearV = (d) => (loop_ ? around(d, loop_[1]) : d);
 function readTown(DATA, ways_) {
   const [TV0, TV1, TU0] = DATA.size;
   const pts = (a, from = 0) => {
@@ -19,7 +25,8 @@ function readTown(DATA, ways_) {
   for (const _ of nodes) links.push([]);
   for (let i = 0; i < DATA.edges.length; i += 2) {
     const [a, b] = [DATA.edges[i], DATA.edges[i + 1]],
-      d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]);
+      gap = (k) => (DATA.loop ? around(nodes[a][k] - nodes[b][k], DATA.loop[k]) : nodes[a][k] - nodes[b][k]),
+      d = Math.hypot(gap(0), gap(1));
     links[a].push([b, d]);
     links[b].push([a, d]);
   }
@@ -46,7 +53,7 @@ function readTown(DATA, ways_) {
 const makePlace = (id, DATA, o) => ({ id, V0: DATA.size[0], V1: DATA.size[1], box: { x: -120, y: DATA.size[0] - 900, w: o.wide, h: DATA.size[1] - DATA.size[0] + 1800 }, map: readTown(DATA, o.ways), field: null, look: null, ...o });
 const PLACES = {
   havana: makePlace('havana', HAVANA, { wide: 5720, label: 'HAVANA', hello: 'LA HABANA', f35: true }),
-  gloria: makePlace('gloria', GLORIA, { wide: 6080, label: 'GLÓRIA', hello: 'NOSSA SENHORA DA GLÓRIA', force: true, ways: [-2690, -1487, 5, 1014] }),
+  gloria: makePlace('gloria', GLORIA, { wide: 6130, loop: GLORIA.loop, label: 'GLÓRIA', hello: 'NOSSA SENHORA DA GLÓRIA', force: true, ways: [-2690, -1487, 5, 1014] }),
 };
 /* onde cada uma aparece na partida: Havana duas vezes, Glória uma */
 const TOWN_STOPS = [
@@ -150,6 +157,10 @@ function* fieldSteps(place) {
 }
 /* valor suave do mapa no ponto; fora dele não há parede */
 function fieldAt(list, x, y) {
+  if (loop_) {
+    x = wrapTo(x, 0, loop_[0]);
+    y = wrapTo(y, TV0, loop_[1]);
+  }
   const F = townField,
     i = (x - TOWN_BOX.x) / TOWN.cell - 0.5,
     j = (y - TOWN_BOX.y) / TOWN.cell - 0.5;
@@ -169,6 +180,7 @@ let townSeed = 0,
   hunt = null; // estado da perseguição lá dentro
 const towns = new Map();
 function resetTown() {
+  loop_ = null;
   townSeed = Math.random() * 900;
   towns.clear();
   town = null;
@@ -219,6 +231,7 @@ function townFlat(x, y) {
 }
 /* onde não pode nascer árvore, pedra ou placa da rodovia */
 function onTown(x, y, extra = 0) {
+  if (loop_) return true;
   const t = townAt(y);
   if (!t) return false;
   const [u, v] = toTown(t, x, y);
@@ -230,6 +243,7 @@ function onTown(x, y, extra = 0) {
 const inTown = (o) => {
   const t = town;
   if (!t) return false;
+  if (loop_) return true;
   const [u, v] = toTown(t, o.x, o.y);
   return u > -20 && v > TV0 - 30 && v < TV1 + 30;
 };
@@ -239,7 +253,7 @@ const inTown = (o) => {
 function townPush(c) {
   if (!town || !townField) return 0;
   const [u, v] = toTown(town, c.x, c.y);
-  if (u < -60 || v < TOWN_BOX.y || v > TOWN_BOX.y + TOWN_BOX.h || wallAt(u, v) > c.l * 0.5 + c.w + 12) return 0;
+  if ((!loop_ && (u < -60 || v < TOWN_BOX.y || v > TOWN_BOX.y + TOWN_BOX.h)) || wallAt(u, v) > c.l * 0.5 + c.w + 12) return 0;
   const reach = Math.max(0, (c.l - c.w) * 0.42),
     r = c.w * 0.5 + 2;
   let hit = 0;
@@ -276,7 +290,7 @@ function townPush(c) {
 function townClear(x0, y0, x1, y1, room = 3) {
   if (!town || !townField) return true;
   const [ax, ay] = toTown(town, x0, y0),
-    [bx, by] = toTown(town, x1, y1),
+    [bx, by] = [ax + (x1 - x0) * town.side, ay + (y1 - y0) * town.side],
     len = Math.hypot(bx - ax, by - ay);
   for (let s = 0; s < len; ) {
     const d = wallAt(ax + ((bx - ax) * s) / len, ay + ((by - ay) * s) / len);
@@ -293,8 +307,10 @@ function townFlow(x, y) {
     open = [];
   let near = 1e9,
     first = 0;
-  nodes.forEach(([a, b], i) => {
-    const d = Math.hypot(a - u, b - v);
+  nodes.forEach(([a_, b_], i) => {
+    const a = u + nearU(a_ - u),
+      b = v + nearV(b_ - v),
+      d = Math.hypot(a - u, b - v);
     if (d < near) [near, first] = [d, i];
     if (d < 420 && townClear(x, y, ...fromTown(town, a, b), 12)) open.push(((dist_[i] = d), i));
   });
@@ -322,8 +338,10 @@ function townWay(c, x, y, flow) {
   const [u, v] = toTown(town, c.x, c.y);
   let best = 1e9,
     pick = null;
-  townMap.nodes.forEach(([a, b], i) => {
-    const d = Math.hypot(a - u, b - v);
+  townMap.nodes.forEach(([a_, b_], i) => {
+    const a = u + nearU(a_ - u),
+      b = v + nearV(b_ - v),
+      d = Math.hypot(a - u, b - v);
     if (d > 760 || flow[i] > 1e8) return;
     const cost = d * 0.97 + flow[i];
     if (cost < best && (d < 30 || townClear(c.x, c.y, ...fromTown(town, a, b), room))) [best, pick] = [cost, [a, b]];
@@ -342,9 +360,14 @@ function townWay(c, x, y, flow) {
 const flowTo = () => (hunt.flow ||= townFlow(P.x, P.y));
 /* caminho de quem corre atrás de você: policial a pé, escolta */
 const townPath = (c, x, y) => (town && inTown(P) ? townWay(c, x, y, flowTo()) : [x, y]);
+/* ponto da cidade no mundo, na repetição mais perto do jogador */
+const nearMe = (a, b) => {
+  const [u, v] = toTown(town, P.x, P.y);
+  return fromTown(town, u + nearU(a - u), v + nearV(b - v));
+};
 const randomCorner = (min, max, ok = () => true) => {
   for (let i = 0; i < 60; i++) {
-    const [x, y] = fromTown(town, ...townMap.nodes[(Math.random() * townMap.nodes.length) | 0]),
+    const [x, y] = nearMe(...townMap.nodes[(Math.random() * townMap.nodes.length) | 0]),
       d = Math.hypot(x - P.x, y - P.y);
     if (d > min && d < max && ok(x, y)) return [x, y];
   }
@@ -415,7 +438,7 @@ function townBox(k, min = 420, max = 1100) {
     if (!link) continue;
     const t = rnd(0.2, 0.8),
       [a, b] = [townMap.nodes[n], townMap.nodes[link[0]]],
-      [x, y] = fromTown(town, lerp(a[0], b[0], t), lerp(a[1], b[1], t)),
+      [x, y] = nearMe(a[0] + nearU(b[0] - a[0]) * t, a[1] + nearV(b[1] - a[1]) * t),
       d = Math.hypot(x - P.x, y - P.y),
       off = Math.abs(wrap(Math.atan2(y - P.y, x - P.x) - head));
     if (d < min || d > max || boxes.some((o) => Math.hypot(o.x - x, o.y - y) < 260)) continue;
@@ -622,7 +645,7 @@ function drawTownHud(arrow, px, py, now) {
       d = Math.hypot(x - px, y - py);
     if (d < near) [near, exit] = [d, [x, y]];
   }
-  if (exit && !gloriaClosed()) arrow(...exit, '#43d17a', 'S');
+  if (exit && !loop_) arrow(...exit, '#43d17a', 'S');
   const y = 262;
   g.save();
   g.textAlign = 'center';
