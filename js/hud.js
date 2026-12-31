@@ -48,6 +48,7 @@ function drawHud(px, py, now) {
   g.clearRect(0, 0, W, H);
   if (state === 'menu') return;
   if (!trechoRoof()) drawRain(now);
+  drawGloriaHud();
   if (P.nitro > 0) {
     g.strokeStyle = '#ffffff55';
     g.lineWidth = 2;

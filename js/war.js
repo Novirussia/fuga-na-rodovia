@@ -48,7 +48,7 @@ function callStalkers() {
 }
 function updateStalkers(dt, alive) {
   /* eles vêm uma vez só por partida */
-  if (alive && !foot)
+  if (alive && !foot && !inGloria())
     warOnce('ns', WAR.stalkers, () => {
       callStalkers();
       warn('NIGHT STALKERS! 5 helicópteros', 3.5);
@@ -249,7 +249,7 @@ function updateWar(dt, alive) {
   updateGuided(dt, alive);
   if (!alive) return;
   warOnce('intel', WAR.intel, startIntel);
-  if (foot || P.ghost > 0 || trechoHide()) return; // a pé, o céu espera
+  if (foot || P.ghost > 0 || trechoHide() || inGloria()) return; // a pé, o céu espera
   warOnce('air', WAR.air, () => {
     warn('FORÇA AÉREA ACIONADA!', 1.5);
     radio('fab');

@@ -1787,3 +1787,6 @@ body.town #bCoffee {
 #skim.hot {
   color: var(--amber);
 }
+.town #skim {
+  top: 356px;
+}

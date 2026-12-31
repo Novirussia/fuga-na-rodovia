@@ -136,7 +136,9 @@ function raiseHome(m, home, seed) {
   if (h(7) < 0.35 && inside(inner, mid[0] + 12, mid[1] + 9)) m.box(mid[0] + 12, rim, mid[1] + 9, 13, 12, 12, TOWN_WALLS[Math.floor(h(8) * 8)]);
 }
 /* uma malha por quadra: a que está longe nem é desenhada */
-const townBlocks = townMap.blocks.map((poly, i) => {
+const townBlocksOf = (place, raise) => {
+  const townMap = place.map;
+  return townMap.blocks.map((poly, i) => {
   const xs = poly.map((p) => p[0]),
     ys = poly.map((p) => p[1]),
     x = (Math.min(...xs) + Math.max(...xs)) / 2,
@@ -144,16 +146,16 @@ const townBlocks = townMap.blocks.map((poly, i) => {
     list = townMap.homes.filter((h) => inside(poly, ...h.pts.reduce((s, p) => [s[0] + p[0] / h.pts.length, s[1] + p[1] / h.pts.length], [0, 0]))),
     local = (p) => [p[0] - x, p[1] - y],
     mesh = new Mesh((m) => {
-      list.forEach((h, k) => raiseHome(m, { ...h, pts: h.pts.map(local) }, i * 40 + k));
+      list.forEach((h, k) => raise(m, { ...h, pts: h.pts.map(local) }, i * 40 + k));
       /* mureta dos jardins na calçada */
       const edge = poly.map(local);
       edge.forEach((a, k) => {
         const b = edge[(k + 1) % edge.length],
           len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (len > 6) m.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, 1, Math.atan2(b[1] - a[1], b[0] - a[0]), () => m.box(0, 0, 0, len + 3, 8, 3.4, '#efe6d2'));
+        if (len > 6) m.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, 1, Math.atan2(b[1] - a[1], b[0] - a[0]), () => m.box(0, 0, 0, len + 3, place.kerb || 8, 3.4, place.kerbCol || '#efe6d2'));
       });
       /* árvores de quintal onde sobra espaço */
-      for (let k = 0, n = 0; k < 40 && n < 7; k++) {
+      for (let k = 0, n = 0; k < 40 && n < (place.trees || 7); k++) {
         const px = lerp(Math.min(...xs), Math.max(...xs), hash(i, k)),
           py = lerp(Math.min(...ys), Math.max(...ys), hash(k, i + 0.5));
         if (!inside(poly, px, py) || poly.some((a, q) => segDist(px, py, a, poly[(q + 1) % poly.length]) < 15) || list.some((h) => inside(h.pts, px, py) || h.pts.some((a, q) => segDist(px, py, a, h.pts[(q + 1) % h.pts.length]) < 9))) continue;
@@ -161,32 +163,34 @@ const townBlocks = townMap.blocks.map((poly, i) => {
         m.ball(px - x, 20 + hash(k, 4) * 10, py - y, 11 + hash(k, 5) * 7, ['#3f7a35', '#4d8a3c', '#356b33'][k % 3], MATTE, 8, 0.8);
       }
     });
-  mesh.sheet = 'havana';
-  const homes = list.map((h, k) => ({ pts: h.pts, x0: Math.min(...h.pts.map((p) => p[0])), x1: Math.max(...h.pts.map((p) => p[0])), y0: Math.min(...h.pts.map((p) => p[1])), y1: Math.max(...h.pts.map((p) => p[1])), top: homeFloors(h, i * 40 + k) * TOWN_FLOOR + 14 }));
+  mesh.sheet = place.id;
+  const homes = list.map((h, k) => ({ pts: h.pts, x0: Math.min(...h.pts.map((p) => p[0])), x1: Math.max(...h.pts.map((p) => p[0])), y0: Math.min(...h.pts.map((p) => p[1])), y1: Math.max(...h.pts.map((p) => p[1])), top: (place.floors || homeFloors)(h, i * 40 + k) * TOWN_FLOOR + 14 }));
   return { mesh, homes, sy: 1, x, y, r: Math.hypot(Math.max(...xs) - x, Math.max(...ys) - y) };
-});
+  });
+};
 /* faixas pintadas no asfalto e a mureta do Malecón */
-const townLines = new Mesh((m) => {
+const townLinesOf = (townMap, wideFrom, thin) => new Mesh((m) => {
   const cross_ = townMap.nodes.filter((_, i) => townMap.links[i].length > 2);
   for (const s of townMap.streets)
     for (let i = 0; i + 1 < s.pts.length; i++) {
       const [a, b] = [s.pts[i], s.pts[i + 1]],
         len = Math.hypot(b[0] - a[0], b[1] - a[1]),
         yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      if (!thin && s.half <= wideFrom) continue;
       for (let d = 24; d < len - 20; d += 44) {
         const x = lerp(a[0], b[0], d / len),
           y = lerp(a[1], b[1], d / len);
         if (cross_.some((q) => Math.abs(q[0] - x) < 74 && Math.abs(q[1] - y) < 74)) continue;
-        const wide = s.half > 41 ? 1.7 : 1.2,
+        const wide = s.half > wideFrom ? 1.7 : 1.2,
           c = Math.cos(yaw),
           e = Math.sin(yaw),
           at = (u, v) => [x + u * c - v * e, 0.7, y + u * e + v * c];
-        m.face([at(-10, -wide), at(10, -wide), at(10, wide), at(-10, wide)], s.half > 41 ? '#e9b23a' : '#d9d5c8', MATTE, [x, -9, y]);
+        m.face([at(-10, -wide), at(10, -wide), at(10, wide), at(-10, wide)], s.half > wideFrom ? '#e9b23a' : '#d9d5c8', MATTE, [x, -9, y]);
       }
     }
 });
 const seaWall = new Mesh((m) => {
-  const c = townMap.coast;
+  const c = PLACES.havana.map.coast;
   for (let i = 0; i + 1 < c.length; i++) {
     const [a, b] = [c[i], c[i + 1]],
       len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -339,7 +343,7 @@ function drawMouth(t, y, now, reach) {
     decal(CELL.soft, x, z, 80, '#2bff7a', 0.5, true);
   }
   addLight(edge(y) + s * 40, 70, y, 280, '#4dff94', 1.1 + scene.night * 1.5);
-  put(townPanel([['HAVANA', 4.6]], '#0f8a45', 58, s), edge(y - 62) + s * 128, 0, y - 62);
+  put(townPanel([[t.place.label, 4.6]], '#0f8a45', 58, s), edge(y - 62) + s * 128, 0, y - 62);
 }
 /* ---------- o que fica nas ruas ---------- */
 function townProps(t) {
@@ -353,14 +357,15 @@ function townProps(t) {
     t.cells.get(i).push({ x, y, b: 2, sc: 1, v: hash(u, v), yaw: 0, ...o });
   };
   const F = townField;
-  for (let u = 40; u < 5300; u += 88)
+  const L = t.place.look;
+  for (let u = 40; u < t.place.wide - 420; u += 88)
     for (let v = TV0; v < TV1; v += 88) {
       const a = u + (hash(u, v) - 0.5) * 34,
         b = v + (hash(v, u) - 0.5) * 34;
-      if (fieldAt(F.grass, a, b) > -11 || fieldAt(F.road, a, b) < 16 || fieldAt(F.sea, a, b) < 40) continue;
+      if (fieldAt(F.grass, a, b) > -11 || fieldAt(F.road, a, b) < 16 || fieldAt(F.sea, a, b) < 40 || (L.keepOff && L.keepOff(a, b))) continue;
       if (hash(a, b) < 0.22) continue;
       const palm = hash(b, a) < 0.68;
-      add({ mesh: palm ? royalPalm : flameTree, r: palm ? 6 : 8, yaw: hash(a, 2) * TAU, sc: 0.85 + hash(2, b) * 0.35, t: 3 }, a, b);
+      add({ mesh: palm ? L.palm : L.tree[Math.floor(hash(a, b + 3) * L.tree.length)], r: palm ? 6 : 8, yaw: hash(a, 2) * TAU, sc: 0.85 + hash(2, b) * 0.35, t: 3 }, a, b);
     }
   townMap.streets.forEach((s, n) => {
     for (let i = 0; i + 1 < s.pts.length; i++) {
@@ -376,15 +381,15 @@ function townProps(t) {
         const lamp = far(s.half + 6);
         if (((d / 128) | 0) % 2 === 0) {
           if (fieldAt(F.road, ...lamp) > 3 && fieldAt(F.block, ...lamp) > 3) add({ t: 1, r: 4 }, ...lamp);
-        } else if (s.half <= 43 && k % 0.1 < 0.062) {
+        } else if (s.half <= L.parkOn && k % 0.1 < 0.062) {
           const spot = far(s.half - 13);
-          if (fieldAt(F.road, ...spot) < -9) add({ mesh: oldCars[Math.floor(hash(d, n) * 6)], r: 13, yaw: Math.atan2(e * t.side, c * t.side) + (k < 0.25 ? Math.PI : 0), t: 3 }, ...spot);
+          if (fieldAt(F.road, ...spot) < -9) add({ mesh: L.cars[Math.floor(hash(d, n) * L.cars.length)], r: 13, yaw: Math.atan2(e * t.side, c * t.side) + (k < 0.25 ? Math.PI : 0), t: 3 }, ...spot);
         }
       }
     }
   });
   /* placas azuis nas esquinas das avenidas */
-  const big = ['Calle 23', 'Línea', 'Malecón', 'Avenida de los Presidentes', 'Calle 17', 'Calzada', 'Calle L'],
+  const big = L.signs,
     done = [];
   t.signs = [];
   for (const s of townMap.streets)
@@ -401,21 +406,26 @@ function townProps(t) {
             if (fieldAt(F.road, ...p) < 4 || fieldAt(F.block, ...p) < 3 || fieldAt(F.sea, ...p) < 8) continue;
             done.push([u, v, s.name]);
             const [x, y] = fromTown(t, ...p);
-            t.signs.push({ x, y, name: s.name === 'Avenida de los Presidentes' ? 'Avenida G' : s.name });
+            t.signs.push({ x, y, name: L.short[s.name] || s.name });
             break;
           }
         }
       }
+  if (L.extra) L.extra(t, add);
   return t.cells;
 }
 /* luz de fim de tarde no Caribe, misturada conforme a câmera entra na cidade */
 const CARIBE = { ground: '#8fa35c', speck: '#6f8a48', edge: '#b7a67e', road: '#4c4e55', sun: [2.95, 2.45, 1.75], sky: [0.46, 0.64, 0.84], bounce: [0.36, 0.32, 0.24], fog: [0.62, 0.78, 0.88] };
+PLACES.havana.look = { light: CARIBE, facades: drawFacades, blocks: townBlocksOf(PLACES.havana, raiseHome), lines: townLinesOf(PLACES.havana.map, 41, true), palm: royalPalm, tree: [flameTree], cars: oldCars, parkOn: 43, signs: ['Calle 23', 'Línea', 'Malecón', 'Avenida de los Presidentes', 'Calle 17', 'Calzada', 'Calle L'], short: { 'Avenida de los Presidentes': 'Avenida G' } };
 function townLight(pal) {
   const t = state === 'menu' ? null : townAt(camY);
   if (!t) return pal;
   const [u, v] = toTown(t, camX, camY),
+    CARIBE = t.place.look.light,
     k = clamp((u + 500) / 420, 0, 1) * clamp((v - TV0 + 420) / 420, 0, 1) * clamp((TV1 + 420 - v) / 420, 0, 1);
   if (k <= 0) return pal;
+  /* em Glória é sempre fim de tarde, com o sol do sertão */
+  if (t.place.force) pal.night *= 1 - k;
   const day = k * (1 - pal.night);
   for (const n of ['ground', 'speck', 'edge', 'road']) {
     const to = linear(CARIBE[n]);
@@ -431,7 +441,7 @@ function liftView(t, fd) {
   const [px, py] = toTown(t, P.x, P.y),
     way = t.side, // para onde fica a câmera, nas medidas da cidade
     slope = Math.tan(cam.pitch);
-  for (const [i, b] of townBlocks.entries()) {
+  for (const [i, b] of t.place.look.blocks.entries()) {
     let low = t.ruins && t.ruins.has(i) ? 0.2 : 1; // escombro
     if (Math.abs(b.x - px) < b.r + 40 && Math.abs(b.y - py) < b.r + 190)
       for (const h of b.homes)
@@ -447,10 +457,11 @@ function drawTown(now, fd) {
   const t = townAt(camY);
   if (!t) return;
   if (!townField) buildField();
-  sheets.havana ||= texture(drawFacades(), gl.CLAMP_TO_EDGE);
+  const L = t.place.look;
+  sheets[t.place.id] ||= texture(L.facades(), gl.CLAMP_TO_EDGE);
   const reach = cam.range + 260,
     yaw = t.side > 0 ? 0 : Math.PI;
-  for (const [i, b] of townBlocks.entries()) {
+  for (const [i, b] of L.blocks.entries()) {
     const [x, y] = fromTown(t, b.x, b.y),
       ruin = t.ruins && t.ruins.has(i);
     if (Math.abs(x - camX) < reach + b.r && Math.abs(y - camY) < reach + b.r) put(b.mesh, x, 0, y, yaw, b.sy < 0.99 || ruin ? { sy: b.sy, tint: ruin ? [0.3, 0.27, 0.25] : undefined } : undefined);
@@ -458,17 +469,19 @@ function drawTown(now, fd) {
   liftView(t, fd);
   const [u] = toTown(t, camX, camY);
   if (u > -reach) {
-    put(townLines, t.X, 0, t.Y, yaw);
-    put(seaWall, t.X, 0, t.Y, yaw);
+    put(L.lines, t.X, 0, t.Y, yaw);
+    if (townMap.coast.length) put(seaWall, t.X, 0, t.Y, yaw);
   }
   drawRuins(t, now, reach);
+  if (t.place.force) drawSnipers(now);
   townProps(t);
+  for (const o of t.over || []) if (Math.abs(o.x - camX) < reach && Math.abs(o.y - camY) < reach) put(bunting, o.x, 0, o.y, o.yaw, { sz: o.s });
   for (const s of t.signs) if (Math.abs(s.x - camX) < reach && Math.abs(s.y - camY) < reach) put(townPanel([[s.name, 1.5]], '#15479c', 30), s.x, 0, s.y);
   /* placas verdes na rodovia: uma antes e outra em cada entrada */
   for (const y of [t.south + 1250, t.south + 420])
     if (Math.abs(y - camY) < reach + 200) {
       put(townGantry, roadX(y), 0, y);
-      put(townPanel([['HAVANA', 7]], '#0f8a45', 92, t.side), roadX(y) + t.side * 96, 0, y);
+      put(townPanel([[t.place.label, 7]], '#0f8a45', 92, t.side), roadX(y) + t.side * 96, 0, y);
     }
   for (const w of townMap.ways) drawMouth(t, fromTown(t, 0, w)[1], now, reach);
 }

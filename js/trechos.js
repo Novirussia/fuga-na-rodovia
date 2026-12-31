@@ -19,7 +19,7 @@ function trechoOf(n) {
     mid = south - TRECHO.len / 2,
     tunnel = (n + (hash(trechoSeed, 7.1) < 0.5 ? 0 : 1)) % 2 === 0;
   let t = null;
-  if (![south, mid, north].some((y) => townAt(y, 2300)) && !nearVillage(mid, 2000))
+  if (![south, mid, north].some((y) => townSpot(y, 2300)) && !nearVillage(mid, 2000))
     t = {
       n,
       kind: tunnel ? 'tunel' : 'ponte',

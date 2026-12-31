@@ -135,6 +135,7 @@ function segHit(c, s) {
   return Math.abs(c.y - s.y) < c.l * 0.45 && Math.abs(c.x - s.x) < s.len / 2 + c.w * 0.3;
 }
 function updateHeli(dt) {
+  if (inGloria()) return;
   if (!heli) {
     heliT -= dt;
     if (heliT <= 0 && T > 110 && !(war && war.ns.length)) {
@@ -176,7 +177,7 @@ function aimAt(c, dt, dist) {
   if (c.aim > 0) {
     c.aim -= dt;
     if (c.aim <= 0) {
-      c.burst = Math.min(7 + Math.floor(T / 14), 18); // rajada cresce com o tempo
+      c.burst = Math.min((c.t && c.t.hot ? 12 : 7) + Math.floor(T / 14), 18); // rajada cresce com o tempo
       c.shotT = 0;
       const t = d / 850;
       c.sa = Math.atan2(P.y + P.vy * t * 0.75 - c.y, P.x + P.vx * t * 0.75 - c.x);
@@ -188,7 +189,9 @@ function aimAt(c, dt, dist) {
       c.shotT = 0.08;
       /* a mira corrige devagar durante a rajada: dá para escapar mudando de direção */
       c.sa += clamp(wrap(Math.atan2(P.y - c.y, P.x - c.x) - c.sa), -0.03, 0.03);
-      const a = c.sa + rnd(-0.08, 0.08);
+      const hot = Boolean(c.t && c.t.hot),
+        wide = hot ? 0.05 : 0.08,
+        a = c.sa + rnd(-wide, wide);
       shots.push({
         x: c.x + Math.cos(a) * 30,
         y: c.y + Math.sin(a) * 30,
@@ -196,6 +199,7 @@ function aimAt(c, dt, dist) {
         vy: Math.sin(a) * 850,
         life: 1,
         ns: c.ns,
+        hot,
         high: c === heli,
       });
       part(3, c.x + Math.cos(a) * 32, c.y + Math.sin(a) * 32, 0, 0, 0.08, 16);
@@ -204,8 +208,9 @@ function aimAt(c, dt, dist) {
   } else {
     c.cool -= dt;
     if (c.cool <= 0 && d < dist && d > 110) {
-      c.aim = 0.6;
-      c.cool = rnd(2, 3.2) / Math.min(2, harm() * 0.8 + 0.2);
+      const hot = c.t && c.t.hot;
+      c.aim = hot ? 0.42 : 0.6;
+      c.cool = (hot ? rnd(0.9, 1.7) : rnd(2, 3.2)) / Math.min(2, harm() * 0.8 + 0.2);
     }
   }
 }
@@ -220,7 +225,7 @@ function wheel(dt) {
   P.side = side;
   const goal = side * (0.36 + 0.36 * clamp(P.held / 0.35, 0, 1));
   P.wheel = (P.wheel || 0) + (goal - (P.wheel || 0)) * (1 - Math.exp(-dt * (side ? 15 : 18)));
-  if (side || input.drift || keys.d) return P.wheel;
+  if (side || input.drift || keys.d || inGloria()) return P.wheel;
   const way = Math.sin(P.a) < 0 ? -1 : 1,
     road = Math.atan2(way * 60, roadX(P.y + way * 60) - roadX(P.y)),
     miss = wrap(road - P.a);
@@ -273,7 +278,7 @@ function drivePlayer(dt, alive) {
   if (alive && !policeMode()) {
     if (P.fuel < 25 && !P.warned) radio(electric() ? 'bateria' : 'gasolina');
     P.warned = P.fuel < 25;
-    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4) * (P.kind === 'dragao' ? 0.75 + 0.45 * P.push : 1));
+    P.fuel = Math.max(0, P.fuel - dt * (P.nitro > 0 ? 3.6 : 2.4) * (P.kind === 'dragao' ? 0.75 + 0.45 * P.push : 1) * (inGloria() ? 0.55 : 1));
     if (P.fuel <= 0) P.nitro = 0;
   }
   const dry = P.fuel <= 0;
@@ -286,7 +291,8 @@ function drivePlayer(dt, alive) {
   if (P.jam > 0) max *= 0.62;
   const braking = alive && !P.air && (P.giveUp || P.leaving || (hunt.in && (input.brake || keys.b)) || (policeMode() && (input.brake || keys.b || pullOver())));
   if (P.leaving && (!alive || !hunt.in)) P.leaving = false;
-  const guide = alive && hunt.in && townField && !drift && !P.air && !P.giveUp && !(P.slip > 0) ? townGuide() : null;
+  const guide = alive && hunt.in && townField && !inGloria() && // em Glória as ruas são largas e a direção é toda sua
+     !drift && !P.air && !P.giveUp && !(P.slip > 0) ? townGuide() : null;
   if (guide) max = Math.min(max, guide.max);
   if (braking) max = 60;
   if (!alive || dry) max = 0;
@@ -365,8 +371,8 @@ function update(dt) {
   if (lv > level && !policeMode()) {
     const n = TYPES.find((t) => t.at && t.at > T - 18 && t.at <= T);
     level = lv;
-    say(n ? 'Chegou: ' + n.name + '!' : 'Procurado nível ' + lv);
-    if (n) radio('reforco', { name: n.name });
+    if (!inGloria()) say(n ? 'Chegou: ' + n.name + '!' : 'Procurado nível ' + lv);
+    if (n && !inGloria()) radio('reforco', { name: n.name });
   }
   const b = biomeAt(P.y);
   if (b !== biome && !inTown(P)) {
@@ -376,6 +382,7 @@ function update(dt) {
   }
 
   updateTown(dt, alive);
+  updateGloria(dt, alive);
   updateTrechos(dt, alive);
   /* jogador */
   P.nitro -= dt;
@@ -464,7 +471,7 @@ function update(dt) {
         (goal ? 8 : Math.abs(diff) > 1 ? 3 : 6) * wetGrip(),
       );
       if (retreat) c.aim = c.burst = c.charge = 0;
-      else if (c.t.gun && alive) aimAt(c, dt, 520 * sight());
+      else if (c.t.gun && alive && !c.quit) aimAt(c, dt, (c.t.hot ? 640 : 520) * sight());
       if (c.t.jam && alive && !lost) jamPulse(c, dt, d);
       if (alive && !lost && (c.t.ram || c.t.spiker)) {
         c.skill -= dt;
@@ -552,8 +559,9 @@ function update(dt) {
     for (let j = i + 1; j < cops.length; j++) {
       const h = collide(cops[i], cops[j]);
       if (h > 110) {
-        cops[i].hp -= h * 0.13;
-        cops[j].hp -= h * 0.13;
+        const k = cops[i].t.hot && cops[j].t.hot ? 0.04 : 0.13; // a Caatinga sabe andar junta
+        cops[i].hp -= h * k;
+        cops[j].hp -= h * k;
       }
     }
   for (const w of wrecks) {
@@ -607,7 +615,7 @@ function update(dt) {
         sparks(P.x, P.y, 7);
         bulletHit();
         if (s.ns) war.downAt = T;
-        hurt(s.ns ? 3.2 + 0.3 * warHeat() : 1.8 * harm(), 'tiro');
+        hurt(s.ns ? 3.2 + 0.3 * warHeat() : (s.hot ? 2.7 : 1.8) * harm(), 'tiro');
       }
     }
   }

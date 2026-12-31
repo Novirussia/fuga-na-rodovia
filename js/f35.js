@@ -141,7 +141,7 @@ function f35Strike() {
 /* o resto do bombardeio cai nos quarteirões em volta: o prédio vira escombro e fica soltando fumaça */
 function hitBlock() {
   const [pu, pv] = toTown(town, P.x, P.y),
-    list = townBlocks.map((b, i) => [b, i, Math.hypot(b.x - pu, b.y - pv)]).filter(([b, i, d]) => b.homes.length && d > 330 && d < 1000 && !town.ruins.has(i));
+    list = PLACES.havana.look.blocks.map((b, i) => [b, i, Math.hypot(b.x - pu, b.y - pv)]).filter(([b, i, d]) => b.homes.length && d > 330 && d < 1000 && !town.ruins.has(i));
   if (!list.length || town.ruins.size > 60) return;
   const [b, i] = list[(Math.random() * list.length) | 0],
     [x, y] = fromTown(town, b.x, b.y);
@@ -155,7 +155,8 @@ function hitBlock() {
   bombSound(x, y);
 }
 function updateF35(dt, alive) {
-  if (town && !bombs.clips.length) loadBombs();
+  if (!town || !town.place.f35) return;
+  if (!bombs.clips.length) loadBombs();
   if (!alive || !hunt.in || !town || !townField || nsHere() || arrest) return;
   town.ruins ||= new Map();
   hunt.cityT = (hunt.cityT ?? 1.5) - dt;
@@ -233,7 +234,7 @@ function drawF35(j, now) {
 function drawRuins(t, now, reach) {
   if (!t.ruins) return;
   for (const i of t.ruins.keys()) {
-    const b = townBlocks[i],
+    const b = PLACES.havana.look.blocks[i],
       [x, y] = fromTown(t, b.x, b.y);
     if (Math.abs(x - camX) > reach || Math.abs(y - camY) > reach) continue;
     for (const [n, h] of b.homes.entries()) {

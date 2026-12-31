@@ -78,6 +78,7 @@ function reset() {
   resetSky();
   resetFair();
   resetSkim();
+  resetGloria();
   resetHands();
   resetDragon();
   resetSkill();
@@ -228,7 +229,7 @@ function place(c) {
 }
 function spawnCop(type) {
   const avail = TYPES.filter((t) => T >= t.at && !(t.few && cops.filter((c) => c.t === t).length >= t.few)),
-    t = type || plannedType(avail) || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
+    t = type || (inGloria() ? CAATINGA_CAR : null) || plannedType(avail) || (Math.random() < 0.35 ? avail[avail.length - 1] : avail[(Math.random() * avail.length) | 0]);
   const c = car(0, 0, 0, {
     t,
     l: t.l,

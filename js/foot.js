@@ -157,7 +157,7 @@ function addOfficer(x, y, a) {
   const tac = T > 90 && Math.random() < 0.4;
   officers.push(
     car(x, y, a, {
-      who: tac ? CAST.tactical : CAST.officers[(Math.random() * 3) | 0],
+      who: inGloria() ? CAATINGA.who : tac ? CAST.tactical : CAST.officers[(Math.random() * 3) | 0],
       tac,
       l: 10,
       w: 10,
@@ -187,7 +187,7 @@ function unload(c) {
 function footCars(dt, alive) {
   spawnT -= dt;
   if (alive && spawnT <= 0 && !nsHere() && !(hunt.in && hunt.calm > 0) && cops.length < Math.min(hunt.in ? 3 : 5, 2 + foot.t / 14)) {
-    spawnCop(TYPES.filter((t) => T >= t.at && t.mass < 2)[0]);
+    spawnCop(inGloria() ? CAATINGA_CAR : TYPES.filter((t) => T >= t.at && t.mass < 2)[0]);
     spawnT = 3;
   }
   for (const c of cops) {

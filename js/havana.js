@@ -1,11 +1,11 @@
-/* ---------- Havana ----------
+/* ---------- cidades ----------
+   Havana e Nossa Senhora da Glória usam o mesmo motor. Cada uma tem mapa, luz, casas e regras próprias.
    Um pedaço de verdade do Vedado ao lado da rodovia: ruas, quadras, prédios e mar saem do OpenStreetMap
    (js/havana-data.js). Entra quem quiser: as esquinas escondem o carro e a polícia precisa procurar */
-const TOWN = { first: 9000, second: 31200, times: 2, gap: 190, cell: 10, hide: 6, calm: 13, stay: 70, prizes: 2, view: 640 };
-const [TV0, TV1, TU0] = HAVANA.size;
-const TOWN_BOX = { x: -120, y: TV0 - 900, w: 5720, h: TV1 - TV0 + 1800 }; // área coberta pelo mapa de distâncias
+const TOWN = { gap: 190, cell: 10, hide: 6, calm: 13, stay: 70, prizes: 2, view: 640 };
 /* medidas da cidade: x cresce para o mar, y acompanha a rodovia */
-const townMap = (() => {
+function readTown(DATA, ways_) {
+  const [TV0, TV1, TU0] = DATA.size;
   const pts = (a, from = 0) => {
       const o = [];
       let u = 0,
@@ -15,21 +15,23 @@ const townMap = (() => {
     },
     nodes = [],
     links = [];
-  for (let i = 0; i < HAVANA.nodes.length; i += 2) nodes.push([HAVANA.nodes[i + 1] - TU0, HAVANA.nodes[i]]);
+  for (let i = 0; i < DATA.nodes.length; i += 2) nodes.push([DATA.nodes[i + 1] - TU0, DATA.nodes[i]]);
   for (const _ of nodes) links.push([]);
-  for (let i = 0; i < HAVANA.edges.length; i += 2) {
-    const [a, b] = [HAVANA.edges[i], HAVANA.edges[i + 1]],
+  for (let i = 0; i < DATA.edges.length; i += 2) {
+    const [a, b] = [DATA.edges[i], DATA.edges[i + 1]],
       d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]);
     links[a].push([b, d]);
     links[b].push([a, d]);
   }
-  const coast = pts(HAVANA.coast).filter((p) => p[1] > TV0 - 60 && p[1] < TV1 + 40),
-    streets = HAVANA.streets.map((s) => ({ name: HAVANA.names[s[0]], half: s[1], pts: pts(s, 2) })),
+  const coast = pts(DATA.coast).filter((p) => p[1] > TV0 - 60 && p[1] < TV1 + 40),
+    streets = DATA.streets.map((s) => ({ name: DATA.names[s[0]], half: s[1], pts: pts(s, 2) })),
     ways = [], // entradas com placa
     gates = []; // toda rua que chega até a rodovia
   /* nas pontas a costa abre para fora, e o mar nunca chega perto da rodovia */
-  coast.unshift([5700, TV0 - 860]);
-  coast.push([5700, TV1 + 860]);
+  if (coast.length) {
+    coast.unshift([5700, TV0 - 860]);
+    coast.push([5700, TV1 + 860]);
+  }
   for (const s of streets)
     for (let i = 0; i + 1 < s.pts.length; i++) {
       const [a, b] = [s.pts[i], s.pts[i + 1]];
@@ -38,8 +40,33 @@ const townMap = (() => {
       if (!gates.some((w) => Math.abs(w - at) < 40)) gates.push(at);
       if (!ways.some((w) => Math.abs(w - at) < 700)) ways.push(at);
     }
-  return { nodes, links, coast, streets, gates, ways: ways.sort((a, b) => a - b), blocks: HAVANA.blocks.map((b) => pts(b)), grass: HAVANA.grass.map((b) => pts(b)), homes: HAVANA.homes.map((h) => ({ floors: h[0], pts: pts(h, 1) })) };
-})();
+  return { nodes, links, coast, streets, gates, ways: ways_ || ways.sort((a, b) => a - b), blocks: DATA.blocks.map((b) => pts(b)), grass: DATA.grass.map((b) => pts(b)), homes: DATA.homes.map((h) => ({ floors: h[0], pts: pts(h, 1) })) };
+}
+/* área coberta pelo mapa de distâncias: "box" */
+const makePlace = (id, DATA, o) => ({ id, V0: DATA.size[0], V1: DATA.size[1], box: { x: -120, y: DATA.size[0] - 900, w: o.wide, h: DATA.size[1] - DATA.size[0] + 1800 }, map: readTown(DATA, o.ways), field: null, look: null, ...o });
+const PLACES = {
+  havana: makePlace('havana', HAVANA, { wide: 5720, label: 'HAVANA', hello: 'LA HABANA', f35: true }),
+  gloria: makePlace('gloria', GLORIA, { wide: 6080, label: 'GLÓRIA', hello: 'NOSSA SENHORA DA GLÓRIA', force: true, ways: [-2690, -1487, 5, 1014] }),
+};
+/* onde cada uma aparece na partida: Havana duas vezes, Glória uma */
+const TOWN_STOPS = [
+  [PLACES.havana, 9000],
+  [PLACES.gloria, 31200],
+  [PLACES.havana, 56000],
+];
+/* a cidade em uso. townAt() troca quando o jogador chega perto de outra */
+let place_ = null,
+  TV0,
+  TV1,
+  TOWN_BOX,
+  townMap,
+  townField;
+function usePlace(q) {
+  if (place_ === q) return;
+  place_ = q;
+  [TV0, TV1, TOWN_BOX, townMap, townField] = [q.V0, q.V1, q.box, q.map, q.field];
+}
+usePlace(PLACES.havana);
 const inside = (poly, x, y) => {
   let r = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -56,13 +83,13 @@ const segDist = (x, y, a, b) => {
   return Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
 };
 /* mapa de distâncias: até o asfalto, a quadra, o mar e o gramado. Serve para desenhar o chão e para bater nas paredes */
-let townField = null;
 function buildField() {
-  if (!townField) for (const _ of fieldSteps());
+  if (!townField) for (const _ of fieldSteps(place_));
 }
 /* em pedaços: feito aos poucos enquanto a tela inicial está aberta, para não travar na chegada */
-function* fieldSteps() {
-  const C = TOWN.cell,
+function* fieldSteps(place) {
+  const { map: townMap, box: TOWN_BOX, V0: TV0, V1: TV1 } = place,
+    C = TOWN.cell,
     nx = TOWN_BOX.w / C,
     ny = Math.ceil(TOWN_BOX.h / C),
     FAR = 99,
@@ -98,7 +125,7 @@ function* fieldSteps() {
     }
   /* o mar fica do lado de fora da linha da costa */
   const shore = [...townMap.coast, [9000, TV1 + 900], [9000, TV0 - 900]];
-  for (let j = 0; j < ny; j++) {
+  for (let j = 0; townMap.coast.length && j < ny; j++) {
     const y = TOWN_BOX.y + (j + 0.5) * C,
       near = townMap.coast.map((p, i) => [p, townMap.coast[i + 1]]).filter(([a, b]) => b && Math.min(a[1], b[1]) < y + 100 && Math.max(a[1], b[1]) > y - 100);
     const cuts = []; // onde a linha da costa cruza esta fileira
@@ -118,7 +145,8 @@ function* fieldSteps() {
   }
   const px = new ImageData(nx, ny);
   [road, block, sea, grass].forEach((l, k) => l.forEach((d, i) => (px.data[i * 4 + k] = 128 + d * 1.6)));
-  townField = { nx, ny, road, block, sea, grass, px, tex: null };
+  place.field = { nx, ny, road, block, sea, grass, px, tex: null };
+  if (place === place_) townField = place.field;
 }
 /* valor suave do mapa no ponto; fora dele não há parede */
 function fieldAt(list, x, y) {
@@ -147,27 +175,33 @@ function resetTown() {
   hunt = newHunt();
 }
 const newHunt = () => ({ in: false, seen: 0, lost: 0, last: null, calm: 0, time: 0, prizes: 0, closed: false, chased: false, flowT: 0, flow: null, street: '', streetT: 0, name: '', wide: 0 });
-/* Havana aparece só duas vezes em cada partida.
-   Devolve a cidade cujo trecho passa por y, com folga. "south" é a borda por onde se chega */
-function townAt(y, slack = 1400) {
+/* a cidade cujo trecho passa por y, com folga. "south" é a borda por onde se chega */
+function townSpot(y, slack = 1400) {
   if (policeMode()) return null;
-  for (let n = 0; n < TOWN.times; n++) {
+  for (let n = 0; n < TOWN_STOPS.length; n++) {
     if (!towns.has(n)) towns.set(n, makeTown(n));
     const t = towns.get(n);
     if (y < t.south + slack && y > t.north - slack) return t;
   }
   return null;
 }
+function townAt(y, slack) {
+  const t = townSpot(y, slack);
+  if (t) usePlace(t.place);
+  return t;
+}
 function makeTown(n) {
+  const [place, first] = TOWN_STOPS[n],
+    { V0: TV0, V1: TV1 } = place;
   const h = (k) => hash(n * 5.3 + townSeed, k + 0.9),
     side = h(1) < 0.5 ? -1 : 1,
-    south = -((n ? TOWN.second : TOWN.first) + h(2) * 1000),
+    south = -(first + h(2) * 1000),
     north = south - (TV1 - TV0),
     Y = side > 0 ? south - TV1 : south + TV0;
   let far = -1e9;
   for (let y = south; y >= north; y -= 60) far = Math.max(far, roadX(y) * side);
   const X = side * (far + ROAD / 2 + TOWN.gap),
-    t = { n, side, X, Y, south, north, told: 0, cells: null };
+    t = { n, place, side, X, Y, south, north, told: 0, cells: null };
   /* terreno plano da rodovia até o mar */
   const [a, b] = [X - side * 900, X + side * 8600];
   t.flat = [Math.min(a, b), north - 900, Math.max(a, b), south + 900];
@@ -234,7 +268,7 @@ function townPush(c) {
     sparks(P.x + Math.cos(P.a) * 20, P.y + Math.sin(P.a) * 20, 8);
     P.flash = 0.1;
     crash('metal');
-    hurt(Math.min(4, hit * 0.009));
+    hurt(Math.min(4, hit * 0.009) * (town.place.force ? 0.5 : 1));
   }
   return hit;
 }
@@ -319,6 +353,12 @@ const randomCorner = (min, max, ok = () => true) => {
 const copSees = (c) => !(P.ghost > 0) && c.stun <= 0 && Math.hypot(c.x - P.x, c.y - P.y) < TOWN.view && townClear(c.x, c.y, P.x, P.y);
 /* alvo de cada viatura na cidade: vê, persegue; perdeu de vista, vai até onde viu por último e depois ronda */
 function townGoal(c, d) {
+  /* não pode ficar deste lado da entrada: volta para o seu */
+  if (c.quit && town) {
+    const [x, y] = fromTown(town, c.t.hot ? 700 : -260, town.place.map.ways[2]);
+    c.sees = false;
+    return { x, y, calm: true };
+  }
   if (!town || !townField || !(inTown(P) || inTown(c))) return null;
   c.sees = copSees(c);
   if (c.sees) c.patrol = null;
@@ -358,6 +398,7 @@ function placeInTown(c) {
   return true;
 }
 function sendTown(dt) {
+  if (inGloria()) return sendCaatinga(dt);
   if (P.ghost > 0 || nsHere() || hunt.calm > 0) return;
   spawnT -= dt;
   if (spawnT > 0 || cops.length >= Math.min(hunt.closed ? 5 : 3, 1 + Math.floor(T / 45))) return;
@@ -408,11 +449,11 @@ function updateTown(dt, alive) {
   if (now !== hunt.in && talk) hunt.toldAt = T;
   if (!now && alive && !foot && !town.told && P.y < town.south + 1500 && P.y > town.south) {
     town.told = 1;
-    say(town.side > 0 ? 'HAVANA À DIREITA!' : 'HAVANA À ESQUERDA!');
+    say(town.place.label + (town.side > 0 ? ' À DIREITA!' : ' À ESQUERDA!'));
   }
   if (now !== hunt.in) {
     if (now) {
-      if (talk) say('LA HABANA');
+      if (talk) say(town.place.hello);
       hunt.toldAt = T;
       dragon.pilot = 0;
       units = units.filter((u) => onScreen(u.x, u.y, 60));
@@ -431,7 +472,7 @@ function updateTown(dt, alive) {
   hunt.time += dt;
   hunt.calm -= dt;
   /* sobram poucas viaturas: com as bombas caindo, o resto fica na rodovia */
-  const most = hunt.closed ? 5 : 3;
+  const most = town.place.force ? 6 : hunt.closed ? 5 : 3;
   if (cops.length > most) {
     const extra = cops.find((c) => !c.sees && !onScreen(c.x, c.y, 60));
     if (extra) cops.splice(cops.indexOf(extra), 1);
@@ -441,7 +482,7 @@ function updateTown(dt, alive) {
     hunt.name = streetName(P.x, P.y);
   }
   /* ninguém mora aqui: depois de um tempo cercam o bairro e sabem onde você está */
-  if (!hunt.closed && hunt.time > TOWN.stay) {
+  if (!town.place.force && !hunt.closed && hunt.time > TOWN.stay) {
     hunt.closed = true;
     hunt.calm = 0;
     say('CERCO FECHADO! VOLTE PARA A RODOVIA');
@@ -461,7 +502,7 @@ function updateTown(dt, alive) {
 }
 function escaped() {
   hunt.chased = false;
-  hunt.calm = TOWN.calm;
+  hunt.calm = town && town.place.force ? 5 : TOWN.calm;
   cops = cops.filter((c) => onScreen(c.x, c.y, 60));
   if (heli) heli.life = Math.min(heli.life, 0);
   for (const o of officers) o.leave = true;
@@ -569,7 +610,7 @@ function drawEntrance(me, px, py, rx, ry, now) {
       d = (y - py) * way;
     if (d > -30 && d < best) [best, goal] = [d, { x, y }];
   }
-  if (goal) carArrow(goal, me, px, py, rx, ry, now, { col: '#17a34a', label: best < 120 ? 'ENTRE AQUI' : 'HAVANA ' + Math.round(best / 110) * 10 + ' m', size: 1.05 });
+  if (goal) carArrow(goal, me, px, py, rx, ry, now, { col: '#17a34a', label: best < 120 ? 'ENTRE AQUI' : town.place.label + ' ' + Math.round(best / 110) * 10 + ' m', size: 1.05 });
 }
 /* placa da rua, tempo escondido e a saída mais próxima */
 function drawTownHud(arrow, px, py, now) {
@@ -581,7 +622,7 @@ function drawTownHud(arrow, px, py, now) {
       d = Math.hypot(x - px, y - py);
     if (d < near) [near, exit] = [d, [x, y]];
   }
-  if (exit) arrow(...exit, '#43d17a', 'S');
+  if (exit && !gloriaClosed()) arrow(...exit, '#43d17a', 'S');
   const y = 262;
   g.save();
   g.textAlign = 'center';
@@ -613,10 +654,11 @@ function drawTownHud(arrow, px, py, now) {
 }
 /* prepara o mapa nos momentos livres */
 {
-  const steps = fieldSteps(),
+  const steps = (function* () {
+      for (const q of Object.values(PLACES)) if (!q.field) yield* fieldSteps(q);
+    })(),
     idle = window.requestIdleCallback || ((fn) => setTimeout(() => fn({ timeRemaining: () => 6 }), 60)),
     work = (free) => {
-      if (townField) return;
       do if (steps.next().done) return;
       while (free.timeRemaining() > 4);
       idle(work);

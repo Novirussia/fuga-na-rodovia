@@ -521,6 +521,7 @@ function devTest(root) {
     BIOMES.forEach((b, i) => add(box, b.name, live(() => devTravel(i)), biomeAt(P.y) === i));
     if (!policeMode()) {
       add(box, 'Havana', live(devHavana));
+      add(box, 'Glória', live(() => devTown(1)));
       add(box, 'Túnel', live(() => trechoDev('tunel')));
       add(box, 'Ponte', live(() => trechoDev('ponte')));
     }
@@ -603,11 +604,17 @@ function devTest(root) {
 }
 
 /* deixa o carro na rodovia, pouco antes da próxima Havana */
+/* leva para a entrada de uma cidade da lista */
+function devTown(n) {
+  if (!towns.has(n)) towns.set(n, makeTown(n));
+  devMove(towns.get(n).south + 1300);
+}
 function devHavana() {
   let t = null;
   for (let y = P.y - 300; !t || t.south > P.y - 300; y -= 500) {
     if (y < -60000) return say('Havana já passou as duas vezes');
-    t = townAt(y, 0);
+    t = townSpot(y, 0);
+    if (t && t.place.force) t = null;
   }
   devMove(t.south + 1300);
 }
