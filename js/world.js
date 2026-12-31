@@ -60,12 +60,13 @@ const BIOMES = [
   },
 ];
 const SPAN = 13000,
-  BLEND = 1600;
-const biomeAt = (y) => ((Math.floor(-y / SPAN) % 4) + 4) % 4;
+  BLEND = 1600,
+  LEAD = 1000; // a primeira região já começa antes da largada: é ela que aparece atrás do carro no início
+const biomeAt = (y) => ((Math.floor((LEAD - y) / SPAN) % 4) + 4) % 4;
 const linear = (hex) => rgb(hex).map((v) => v ** 2.2);
 /* cores e luz no ponto y, já misturadas na divisa entre duas regiões */
 function palette(y) {
-  const k = -y / SPAN,
+  const k = (LEAD - y) / SPAN,
     i = Math.floor(k),
     a = BIOMES[((i % 4) + 4) % 4],
     b = BIOMES[(((i + 1) % 4) + 4) % 4],

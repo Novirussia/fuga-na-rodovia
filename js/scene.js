@@ -33,6 +33,7 @@ function moveCamera(px, py, now, s) {
   const goal = menu
     ? { yaw: -2.3 + Math.sin(now / 5200) * 0.5, pitch: 0.36, dist: clamp((150 / Math.min(W / H, 1.3)) * (1 - 0.24 * clamp((0.56 - W / H) / 0.1, 0, 1)), 230, 370), up: -12 }
     : { yaw: 0, pitch: riding ? RIDE.pitch : PITCH, dist: camDist * (1 + 0.14 * clamp((sp - 250) / 450, 0, 1)) * (riding ? RIDE.near : P.air ? 0.68 : 1 - 0.24 * hunt.wide), up: 0 };
+  if (menu && season && season.camera) season.camera(goal);
   if (reveal) revealCamera(goal);
   if (P.air && !menu && !riding) goal.pitch = 0.7;
   if (foot && foot.cop && suspect && suspect.held) Object.assign(goal, { dist: camDist * 0.24, pitch: 0.6, up: 6 });

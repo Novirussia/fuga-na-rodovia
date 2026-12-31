@@ -506,6 +506,10 @@ function devTest(root) {
   make('p', 'info', 'Partida com trapaça não conta no ranking nem dá dinheiro.', cheats);
 
   let box;
+  if (season && season.rehearse) {
+    box = group('Ano Novo');
+    add(box, 'Ver a virada (feche o painel)', () => season.rehearse());
+  }
   if (state === 'play') {
     box = group('Tempo');
     add(box, '+ 30 s', live(() => ((T += 30), (clock_ += 30))));
@@ -613,9 +617,9 @@ function trechoDev(kind) {
 }
 /* leva o carro para o começo da próxima faixa daquela região */
 function devTravel(i) {
-  let n = Math.floor(-P.y / SPAN) + 1;
+  let n = Math.floor((LEAD - P.y) / SPAN) + 1;
   while (((n % 4) + 4) % 4 !== i) n++;
-  devMove(-(n * SPAN + 60));
+  devMove(LEAD - n * SPAN - 60);
 }
 function devMove(y) {
   if (foot) backToCar();

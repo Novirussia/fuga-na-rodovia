@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "true",
-  "buildCommand": "rm -rf site && mkdir site && cp -r index.html baixar.html sw.js css js img som voz natal dev site/ && printf '%s' \"${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}\" > site/versao.txt",
+  "buildCommand": "rm -rf site && mkdir site && cp -r index.html baixar.html sw.js css js img som voz natal anonovo dev site/ && printf '%s' \"${VERCEL_GIT_COMMIT_SHA:-$(date +%s)}\" > site/versao.txt",
   "outputDirectory": "site",
   "headers": [
     {
