@@ -212,6 +212,8 @@ let last = performance.now(),
   due = 0,
   restAt = 0,
   shown = false;
+/* o instante da batida final, antes de abrir o resultado */
+const crashing = () => state === 'over' && P.hp <= 0 && !foot && overT < 0.3 && !calmMotion.matches;
 const covered = () => ['options', 'shop', 'rank', 'badges', 'share', 'end'].some((id) => !$(id).hidden);
 /* bateria: 60 quadros por segundo no máximo (mesmo em tela de 90 ou 120 Hz), 30 na tela inicial,
    e nada é desenhado quando outra tela cobre a cena ou o jogo está escondido */
@@ -237,8 +239,8 @@ function loop(now) {
   else if (now - restAt > 4000) quiet();
   const fd = Math.min(0.1, (now - last) / 1000);
   last = now;
-  timeScale += ((state === 'play' && P.air ? P.slow : 1) - timeScale) * Math.min(1, fd * 9);
-  acc += fd * timeScale; // câmera lenta durante o salto
+  timeScale += ((state === 'play' && P.air ? P.slow : crashing() ? 0.25 : 1) - timeScale) * Math.min(1, fd * 9);
+  acc += fd * timeScale; // câmera lenta durante o salto e na batida final
   /* ritmo médio dos quadros: se ficar lento por um segundo, tira os efeitos; depois, pontos da tela */
   gfx.pace += (fd - gfx.pace) * 0.05;
   if (state === 'play' && gfx.level < GFX_STEPS.length - 1) {

@@ -77,6 +77,7 @@ function reset() {
   makePlan();
   resetSky();
   resetFair();
+  resetSkim();
   resetHands();
   resetDragon();
   resetSkill();

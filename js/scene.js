@@ -44,6 +44,7 @@ function moveCamera(px, py, now, s) {
     if (arrest) Object.assign(goal, { dist: camDist * 0.19, pitch: 0.42, yaw: 0.55 * Math.sin(arrest.t * 0.35 + 0.4), up: 10 });
   }
   if (!menu) trechoCamera(goal);
+  if (state === 'over' && P.hp <= 0 && !foot) goal.dist *= 0.55; // chega perto da batida final
   if (!menu) goal.dist *= 1 - 0.48 * keeper.nap; // chega perto para ver o cochilo
   for (const k in goal) cam[k] += (goal[k] - cam[k]) * ease;
   camX = px + lookX;

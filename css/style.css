@@ -1759,3 +1759,31 @@ body.town #bCoffee {
 #mustSteps[hidden] {
   display: none;
 }
+
+/* ---------- raspão ---------- */
+#skim {
+  position: absolute;
+  left: 50%;
+  top: max(33%, 262px);
+  width: 170px;
+  margin-left: -85px;
+  text-align: center;
+  color: #7fe9ff;
+  pointer-events: none;
+}
+#skim b {
+  display: block;
+  font: 900 21px/1.2 var(--display);
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #000c, 0 0 12px #000a;
+}
+#skim i {
+  display: block;
+  height: 3px;
+  margin: 4px 35px 0;
+  border-radius: 2px;
+  background: currentColor;
+}
+#skim.hot {
+  color: var(--amber);
+}

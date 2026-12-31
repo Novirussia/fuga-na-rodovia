@@ -501,6 +501,7 @@ function update(dt) {
     const h = collide(P, c);
     if (h) {
       touching = true;
+      c.rubAt = T;
       if (h > 80 && !(P.ramT > 0)) {
         /* o blindado empurra encostado: conta uma batida de cada vez, e com teto menor */
         const heavy = c.t.mass > 3;
@@ -534,6 +535,7 @@ function update(dt) {
       }
     }
     const h = collide(P, u);
+    if (h) u.rubAt = T;
     if (h > 80 && !u.ally && !foot) {
       hurt(h * 0.02);
       u.hp -= h * 0.18;
@@ -629,6 +631,7 @@ function update(dt) {
   cops = cops.filter((c) => !dead(c) && !(nsHere() && Math.hypot(c.x - P.x, c.y - P.y) > 420 && !onScreen(c.x, c.y, 60)));
   for (const c of cops)
     if (alive && !(P.ghost > 0) && !nsHere() && !(hunt.in && hunt.calm > 0) && Math.hypot(c.x - P.x, c.y - P.y) > Math.max(1500, Math.hypot(W, H) / zoom)) place(c);
+  updateSkim(alive);
   units = units.filter((c) => !c.chase && !dead(c) && Math.abs(c.y - P.y) < 2200);
   boxes = boxes.filter((o) => {
     if (alive && Math.hypot(o.x - P.x, o.y - P.y) < 44) {
