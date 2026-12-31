@@ -605,7 +605,10 @@ function devTest(root) {
 /* deixa o carro na rodovia, pouco antes da próxima Havana */
 function devHavana() {
   let t = null;
-  for (let y = P.y - 300; !t || t.south > P.y - 300; y -= 500) t = townAt(y, 0);
+  for (let y = P.y - 300; !t || t.south > P.y - 300; y -= 500) {
+    if (y < -60000) return say('Havana já passou as duas vezes');
+    t = townAt(y, 0);
+  }
   devMove(t.south + 1300);
 }
 /* leva o carro para antes do próximo túnel ou ponte */

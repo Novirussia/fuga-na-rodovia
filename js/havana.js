@@ -1,7 +1,7 @@
 /* ---------- Havana ----------
    Um pedaço de verdade do Vedado ao lado da rodovia: ruas, quadras, prédios e mar saem do OpenStreetMap
    (js/havana-data.js). Entra quem quiser: as esquinas escondem o carro e a polícia precisa procurar */
-const TOWN = { first: 9000, second: 31200, every: 52000, gap: 190, cell: 10, hide: 6, calm: 13, stay: 70, prizes: 2, view: 640 };
+const TOWN = { first: 9000, second: 31200, times: 2, gap: 190, cell: 10, hide: 6, calm: 13, stay: 70, prizes: 2, view: 640 };
 const [TV0, TV1, TU0] = HAVANA.size;
 const TOWN_BOX = { x: -120, y: TV0 - 900, w: 5720, h: TV1 - TV0 + 1800 }; // área coberta pelo mapa de distâncias
 /* medidas da cidade: x cresce para o mar, y acompanha a rodovia */
@@ -147,12 +147,11 @@ function resetTown() {
   hunt = newHunt();
 }
 const newHunt = () => ({ in: false, seen: 0, lost: 0, last: null, calm: 0, time: 0, prizes: 0, closed: false, chased: false, flowT: 0, flow: null, street: '', streetT: 0, name: '', wide: 0 });
-/* a cidade cujo trecho passa por y, com folga. "south" é a borda por onde se chega */
+/* Havana aparece só duas vezes em cada partida.
+   Devolve a cidade cujo trecho passa por y, com folga. "south" é a borda por onde se chega */
 function townAt(y, slack = 1400) {
   if (policeMode()) return null;
-  const base = Math.floor((-y - TOWN.first + slack + 1300) / TOWN.every);
-  for (const n of [base * 2, base * 2 + 1, base * 2 - 1]) {
-    if (n < 0) continue;
+  for (let n = 0; n < TOWN.times; n++) {
     if (!towns.has(n)) towns.set(n, makeTown(n));
     const t = towns.get(n);
     if (y < t.south + slack && y > t.north - slack) return t;
@@ -162,7 +161,7 @@ function townAt(y, slack = 1400) {
 function makeTown(n) {
   const h = (k) => hash(n * 5.3 + townSeed, k + 0.9),
     side = h(1) < 0.5 ? -1 : 1,
-    south = -((n >> 1) * TOWN.every + (n % 2 ? TOWN.second : TOWN.first) + h(2) * 1000),
+    south = -((n ? TOWN.second : TOWN.first) + h(2) * 1000),
     north = south - (TV1 - TV0),
     Y = side > 0 ? south - TV1 : south + TV0;
   let far = -1e9;
